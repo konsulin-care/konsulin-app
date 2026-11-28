@@ -1,9 +1,13 @@
 'use client';
 
 import EmptyState from '@/components/general/empty-state';
+import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/i18n';
 import type { ResearchStudyWithBatches } from '@/services/api/researcher';
 import type { StudyProgress } from '@/utils/fhir/research';
+import { researcherStudyStatus } from '@/utils/fhir/researcher-study-status';
+import { localDateOf } from '@/utils/local-date';
+import { useState } from 'react';
 import ResearchSkeleton from './research-skeleton';
 import AtAGlance from './researcher/at-a-glance';
 import GetStartedCard from './researcher/get-started-card';
@@ -38,6 +42,43 @@ interface StudiesSectionProps {
   studies: ResearchStudyWithBatches[];
 }
 
+/** Rank of each study status on the researcher home, lowest first. */
+const STATUS_RANK = {
+  'finding-due': 0,
+  open: 1,
+  upcoming: 2,
+  finished: 3
+} as const;
+
+/** A study entry paired with its computed status rank. */
+interface RankedStudy {
+  entry: ResearchStudyWithBatches;
+  rank: number;
+  index: number;
+}
+
+/**
+ * Ranks each study by status and returns them sorted stably (page order ties).
+ *
+ * @param studies - Researcher studies with their batches.
+ * @param today - Reference date, yyyy-mm-dd.
+ * @returns Entries sorted finding-due, open, upcoming, finished.
+ */
+function rankStudies(
+  studies: readonly ResearchStudyWithBatches[],
+  today: string
+): RankedStudy[] {
+  return studies
+    .map((entry, index) => ({
+      entry,
+      index,
+      rank: STATUS_RANK[
+        researcherStudyStatus(entry.study, entry.batches, today).kind
+      ]
+    }))
+    .toSorted((a, b) => a.rank - b.rank || a.index - b.index);
+}
+
 /** Maps researcher study data to the StudyProgress format used by hooks. */
 export function mapResearcherStudyToProgress(
   study: ResearchStudyWithBatches | null
@@ -65,6 +106,7 @@ export function mapResearcherStudyToProgress(
  */
 function StudiesSection({ studies }: Readonly<StudiesSectionProps>) {
   const t = useTranslations('research');
+  const [showFinished, setShowFinished] = useState(false);
 
   if (studies.length === 0) {
     return (
@@ -76,14 +118,36 @@ function StudiesSection({ studies }: Readonly<StudiesSectionProps>) {
     );
   }
 
+  const today = localDateOf(new Date().toISOString());
+  const ranked = rankStudies(studies, today);
+  const finishedCount = ranked.filter(item => item.rank === 3).length;
+  const visible = showFinished
+    ? ranked
+    : ranked.filter(item => item.rank !== 3);
+
   return (
-    <ul className='grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-6'>
-      {studies.map((entry, index) => (
-        <li key={entry.study.id ?? String(index)} className='h-full'>
-          <ResearcherStudyCard study={entry} />
-        </li>
-      ))}
-    </ul>
+    <div className='flex flex-col gap-4'>
+      <ul className='grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-6'>
+        {visible.map(({ entry, index }) => (
+          <li key={entry.study.id ?? String(index)} className='h-full'>
+            <ResearcherStudyCard study={entry} today={today} />
+          </li>
+        ))}
+      </ul>
+      {finishedCount > 0 ? (
+        <div>
+          <Button
+            type='button'
+            variant='link'
+            onClick={() => setShowFinished(current => !current)}
+          >
+            {showFinished
+              ? t('researcher_card.hide_finished')
+              : t('researcher_card.show_finished', { count: finishedCount })}
+          </Button>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
