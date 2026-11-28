@@ -29,7 +29,9 @@ export const FhirExtensionUrls = {
   researchSharesFindings:
     'http://konsulin.care/fhir/StructureDefinition/researchSharesFindings', //NOSONAR
   findingParticipantCount:
-    'http://konsulin.care/fhir/StructureDefinition/findingParticipantCount' //NOSONAR
+    'http://konsulin.care/fhir/StructureDefinition/findingParticipantCount', //NOSONAR
+  findingBatch: 'http://konsulin.care/fhir/StructureDefinition/findingBatch', //NOSONAR
+  findingEdited: 'http://konsulin.care/fhir/StructureDefinition/findingEdited' //NOSONAR
 } as const;
 
 /**

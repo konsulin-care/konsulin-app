@@ -10,10 +10,12 @@ import {
 type WithExtension = { resourceType?: string; extension?: Extension[] };
 
 describe('FhirExtensionUrls', () => {
-  it('defines the eleven canonical extension URLs without duplication', () => {
+  it('defines the thirteen canonical extension URLs without duplication', () => {
     expect(new Set(Object.keys(FhirExtensionUrls))).toEqual(
       new Set([
         'fee',
+        'findingBatch',
+        'findingEdited',
         'findingParticipantCount',
         'locationImage',
         'questionnaireEstimatedDuration',
