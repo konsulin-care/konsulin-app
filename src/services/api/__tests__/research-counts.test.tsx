@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as researchCounts from '../research-counts';
 import {
   COMPLETION_COUNT_FLOOR,
+  useBatchParticipantCount,
   usePerQuestionnaireCounts,
   useStudyParticipantCount,
   withKAnonymityFloor
@@ -202,6 +203,67 @@ describe('useStudyParticipantCount', () => {
       () => useStudyParticipantCount('study-1', { enabled: false }),
       { wrapper: makeWrapper(makeQueryClient()) }
     );
+
+    expect(result.current.isPending).toBe(true);
+    expect(mockAxios.get).not.toHaveBeenCalled();
+  });
+});
+
+describe('useBatchParticipantCount', () => {
+  const batch = {
+    id: 'batch-1',
+    start: '2026-01-01',
+    end: '2026-01-31',
+    questionnaireIds: ['phq2', 'soap']
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getAPI).mockResolvedValue(
+      mockAxios as unknown as Awaited<ReturnType<typeof getAPI>>
+    );
+  });
+
+  it('issues one count request per batch questionnaire with status and window', async () => {
+    mockAxios.get.mockResolvedValue({ data: { total: 3 } });
+
+    const { result } = renderHook(() => useBatchParticipantCount(batch), {
+      wrapper: makeWrapper(makeQueryClient())
+    });
+
+    await waitFor(() => {
+      expect(result.current.data).toBe(3);
+    });
+
+    const suffix =
+      '&status=completed&authored=ge2026-01-01&authored=le2026-01-31';
+    expect(mockAxios.get).toHaveBeenCalledWith(
+      `/fhir/QuestionnaireResponse?_summary=count&questionnaire=${CANONICAL}/phq2${suffix}`
+    );
+    expect(mockAxios.get).toHaveBeenCalledWith(
+      `/fhir/QuestionnaireResponse?_summary=count&questionnaire=${CANONICAL}/soap${suffix}`
+    );
+    expect(mockAxios.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('returns the highest total across the batch questionnaires', async () => {
+    mockAxios.get
+      .mockResolvedValueOnce({ data: { total: 2 } })
+      .mockResolvedValueOnce({ data: { total: 9 } });
+
+    const { result } = renderHook(() => useBatchParticipantCount(batch), {
+      wrapper: makeWrapper(makeQueryClient())
+    });
+
+    await waitFor(() => {
+      expect(result.current.data).toBe(9);
+    });
+  });
+
+  it('does not query when the batch is null', () => {
+    const { result } = renderHook(() => useBatchParticipantCount(null), {
+      wrapper: makeWrapper(makeQueryClient())
+    });
 
     expect(result.current.isPending).toBe(true);
     expect(mockAxios.get).not.toHaveBeenCalled();
