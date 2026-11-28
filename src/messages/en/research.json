@@ -212,7 +212,6 @@
   "researcher_card": {
     "count": "{count} of {target} participants",
     "count_no_target": "{count} participants",
-    "manage_study": "Manage study",
     "count_no_target_one": "{count} participant",
     "batch_open": "Batch {index} of {total} · closes {date}",
     "batch_upcoming": "Batch {index} of {total} · opens {date}",
@@ -283,7 +282,6 @@
     "title": "Your studies. People give you their answers. This page keeps track of what you owe them back.",
     "heading_get_started": "Get started",
     "heading_at_a_glance": "At a glance",
-    "heading_next_step": "Your next step",
     "heading_your_studies": "Your studies · {count}",
     "heading_given_back": "What you have given back"
   },
@@ -305,29 +303,19 @@
     "empty": "Nothing posted yet."
   },
   "finding_composer": {
-    "intro": "A finding from {title}. Write it the way you would tell a friend. It appears on participants' home pages.",
     "text_label": "What did you learn, and how sure are you?",
     "count_label": "Based on how many participants?",
-    "submit": "Post to participants",
     "posted": "Finding posted.",
     "conflict": "This study changed while you were writing. Reload and try again."
   },
   "manage": {
     "back": "Your studies",
     "not_found": "Study not found.",
-    "overview_heading": "Overview",
     "batch_closed": "Closed",
     "batch_open": "Open",
     "batch_upcoming": "Upcoming",
-    "share_heading": "Share",
-    "copy_link": "Copy link",
     "link_copied": "Link copied.",
-    "copy_failed": "Could not copy. Copy the link above.",
-    "edit_heading": "Edit study",
-    "edit_body": "Title, questionnaires and batches. Batches that have started are locked.",
     "edit_action": "Edit study",
-    "export_heading": "Export data",
-    "export_body": "Download participant answers, anonymised.",
     "export_action": "Export data",
     "export_coming_soon": "Export is coming soon.",
     "share_link": "Share study link",
@@ -362,14 +350,5 @@
     "open_batches": "Open batches",
     "participants": "Participants",
     "findings_due": "Findings due"
-  },
-  "next_step_card": {
-    "share": "Share what you found in batch {index} of {title}. The batch has closed. Participants are waiting to hear what their answers showed.",
-    "open": "Batch {index} of {title} closes {date}. When it closes, tell participants what you found. Until then, nothing is due from you.",
-    "register": "Register your first study. Describe it once. The same words become the page people read before taking part.",
-    "upcoming": "Batch {index} of {title} opens {date}. Nothing is due from you until then.",
-    "all_closed": "All batches of your studies have closed. Thank you for giving back what you found.",
-    "post_finding": "Post a finding",
-    "register_study": "Register study"
   }
 }

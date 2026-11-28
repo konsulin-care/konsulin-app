@@ -212,7 +212,6 @@
   "researcher_card": {
     "count": "{count} dari {target} peserta",
     "count_no_target": "{count} peserta",
-    "manage_study": "Kelola studi",
     "count_no_target_one": "{count} peserta",
     "batch_open": "Batch {index} dari {total} · tutup {date}",
     "batch_upcoming": "Batch {index} dari {total} · dibuka {date}",
@@ -283,7 +282,6 @@
     "title": "Studi Anda. Peserta memberikan jawaban mereka. Halaman ini membantu Anda melacak apa yang perlu Anda kembalikan kepada mereka.",
     "heading_get_started": "Mulai dari sini",
     "heading_at_a_glance": "Sekilas",
-    "heading_next_step": "Langkah Anda berikutnya",
     "heading_your_studies": "Studi Anda · {count}",
     "heading_given_back": "Yang telah Anda kembalikan"
   },
@@ -305,29 +303,19 @@
     "empty": "Belum ada yang dibagikan."
   },
   "finding_composer": {
-    "intro": "Temuan dari {title}. Tulis seperti bercerita kepada teman. Temuan ini muncul di beranda peserta.",
     "text_label": "Apa yang Anda pelajari, dan seberapa yakin Anda?",
     "count_label": "Berdasarkan berapa peserta?",
-    "submit": "Bagikan kepada peserta",
     "posted": "Temuan telah dibagikan.",
     "conflict": "Studi ini berubah saat Anda menulis. Muat ulang lalu coba lagi."
   },
   "manage": {
     "back": "Studi Anda",
     "not_found": "Studi tidak ditemukan.",
-    "overview_heading": "Ringkasan",
     "batch_closed": "Ditutup",
     "batch_open": "Terbuka",
     "batch_upcoming": "Akan datang",
-    "share_heading": "Bagikan",
-    "copy_link": "Salin tautan",
     "link_copied": "Tautan disalin.",
-    "copy_failed": "Tidak dapat menyalin. Salin tautan di atas.",
-    "edit_heading": "Edit studi",
-    "edit_body": "Judul, kuesioner, dan batch. Batch yang sudah dimulai terkunci.",
     "edit_action": "Edit studi",
-    "export_heading": "Ekspor data",
-    "export_body": "Unduh jawaban peserta, sudah dianonimkan.",
     "export_action": "Ekspor data",
     "export_coming_soon": "Ekspor segera hadir.",
     "share_link": "Bagikan tautan studi",
@@ -362,14 +350,5 @@
     "open_batches": "Batch yang terbuka",
     "participants": "Peserta",
     "findings_due": "Temuan tertunda"
-  },
-  "next_step_card": {
-    "share": "Bagikan temuan Anda dari batch {index} {title}. Batch sudah ditutup. Peserta menunggu kabar tentang apa yang ditunjukkan jawaban mereka.",
-    "open": "Batch {index} dari {title} tutup {date}. Setelah ditutup, bagikan temuan Anda kepada peserta. Sampai saat itu, tidak ada yang perlu Anda lakukan.",
-    "register": "Daftarkan studi pertama Anda. Jelaskan sekali saja. Kata-kata yang sama akan menjadi halaman yang dibaca orang sebelum ikut serta.",
-    "upcoming": "Batch {index} dari {title} dibuka {date}. Sampai saat itu, tidak ada yang perlu Anda lakukan.",
-    "all_closed": "Semua batch studi Anda sudah ditutup. Terima kasih telah mengembalikan temuan Anda.",
-    "post_finding": "Bagikan temuan",
-    "register_study": "Daftarkan studi"
   }
 }
