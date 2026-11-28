@@ -4,7 +4,8 @@ import SectionHeader from '@/app/research/section-header';
 import { useTranslations } from '@/i18n';
 
 /** Kinds of section heading rendered by the researcher home. */
-export type ResearcherSectionKind = 'next-step' | 'your-studies' | 'given-back';
+export type ResearcherSectionKind =
+  'get-started' | 'at-a-glance' | 'next-step' | 'your-studies' | 'given-back';
 
 /** Props of a researcher home section heading. */
 export interface ResearcherSectionHeadingProps {
@@ -19,6 +20,8 @@ const SECTIONS: Record<
   ResearcherSectionKind,
   { number: number; key: string; usesCount: boolean }
 > = {
+  'get-started': { number: 1, key: 'heading_get_started', usesCount: false },
+  'at-a-glance': { number: 1, key: 'heading_at_a_glance', usesCount: false },
   'next-step': { number: 1, key: 'heading_next_step', usesCount: false },
   'your-studies': { number: 2, key: 'heading_your_studies', usesCount: true },
   'given-back': { number: 3, key: 'heading_given_back', usesCount: false }

@@ -21,10 +21,22 @@ describe('ResearcherIntro', () => {
 });
 
 describe('ResearcherSectionHeading', () => {
-  it('renders the exact next-step heading', () => {
-    render(<ResearcherSectionHeading kind='next-step' />);
+  it('renders the get-started heading as section 01', () => {
+    render(<ResearcherSectionHeading kind='get-started' />);
 
-    expect(screen.getByText('Your next step')).toBeInTheDocument();
+    expect(screen.getByText('Get started')).toBeInTheDocument();
+    expect(screen.getByTestId('section-header-1')).toHaveTextContent(
+      '01Get started'
+    );
+  });
+
+  it('renders the at-a-glance heading as section 01', () => {
+    render(<ResearcherSectionHeading kind='at-a-glance' />);
+
+    expect(screen.getByText('At a glance')).toBeInTheDocument();
+    expect(screen.getByTestId('section-header-1')).toHaveTextContent(
+      '01At a glance'
+    );
   });
 
   it('renders the your-studies heading with the count', () => {
