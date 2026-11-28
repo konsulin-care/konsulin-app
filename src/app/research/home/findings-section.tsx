@@ -5,6 +5,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useTranslations } from '@/i18n';
 import type { FindingsFeedItem } from '@/utils/fhir/findings-feed';
 import { useState } from 'react';
+import ReactMarkdown from 'react-markdown';
 
 /** Number of findings shown before the show-more button. */
 const VISIBLE_LIMIT = 3;
@@ -17,6 +18,30 @@ export interface FindingsSectionProps {
   isLoading?: boolean;
   /** True when the underlying research data failed to load. */
   isError?: boolean;
+}
+
+/**
+ * Blurred placeholder shown in place of a finding the viewer cannot read,
+ * plus the hint to join the study. The real text never enters the DOM.
+ *
+ * @returns The locked finding body.
+ */
+function LockedText() {
+  const t = useTranslations('research');
+
+  return (
+    <div className='flex flex-col gap-2'>
+      <div
+        data-testid='findings-locked'
+        aria-hidden='true'
+        className='flex flex-col gap-1 blur-sm select-none'
+      >
+        <Skeleton className='h-4 w-4/5 rounded' />
+        <Skeleton className='h-4 w-3/5 rounded' />
+      </div>
+      <p className='text-charcoal-700 text-sm'>{t('findings.locked')}</p>
+    </div>
+  );
 }
 
 /**
@@ -42,7 +67,21 @@ function FindingCard({ item }: Readonly<{ item: FindingsFeedItem }>) {
       data-testid='findings-item'
       className='border-border flex flex-col gap-1 border-b py-3 last:border-b-0'
     >
-      <p className='text-charcoal-700 text-sm'>{item.text}</p>
+      {item.batchIndex === undefined ? null : (
+        <span
+          data-testid='findings-batch'
+          className='text-muted-foreground text-xs'
+        >
+          {t('findings.batch_label', { index: item.batchIndex })}
+        </span>
+      )}
+      {item.locked ? (
+        <LockedText />
+      ) : (
+        <div data-testid='findings-text' className='text-charcoal-700 text-sm'>
+          <ReactMarkdown>{item.text}</ReactMarkdown>
+        </div>
+      )}
       <p
         data-testid='findings-source'
         className='text-muted-foreground text-xs'

@@ -15,16 +15,22 @@ vi.mock('@/i18n', async () => {
  *
  * @param index - Position used for ids and time.
  * @param participantCount - Optional participant count on the note.
+ * @param overrides - Fields to override on the base item.
  * @returns The feed item.
  */
-function item(index: number, participantCount?: number): FindingsFeedItem {
+function item(
+  index: number,
+  participantCount?: number,
+  overrides: Partial<FindingsFeedItem> = {}
+): FindingsFeedItem {
   return {
     studyId: `study-${index}`,
     studyTitle: `Study ${index}`,
     groupName: 'Konsulin Research',
     text: `Finding number ${index}`,
     time: `2024-03-0${index + 1}T00:00:00Z`,
-    participantCount
+    participantCount,
+    ...overrides
   };
 }
 
@@ -68,5 +74,44 @@ describe('FindingsSection', () => {
       )
     ).toBeInTheDocument();
     expect(screen.queryByTestId('findings-item')).toBeNull();
+  });
+
+  it('shows Batch {index} on a finding mapped to a batch', () => {
+    render(<FindingsSection items={[item(0, undefined, { batchIndex: 2 })]} />);
+
+    expect(screen.getByText('Batch 2')).toBeInTheDocument();
+    expect(screen.queryByTestId('findings-batch')).not.toBeNull();
+  });
+
+  it('renders a locked finding as a blurred placeholder without its text', () => {
+    render(
+      <FindingsSection
+        items={[
+          item(0, undefined, { locked: true, text: 'Hidden secret finding' })
+        ]}
+      />
+    );
+
+    expect(
+      screen.getByText('Join this study to read its findings.')
+    ).toBeInTheDocument();
+    const placeholder = screen.getByTestId('findings-locked');
+    expect(placeholder).toHaveAttribute('aria-hidden', 'true');
+    expect(placeholder.className).toContain('blur-sm');
+    expect(placeholder.className).toContain('select-none');
+    expect(placeholder.children).toHaveLength(2);
+    expect(screen.queryByText(/Hidden secret finding/)).toBeNull();
+    expect(screen.queryByTestId('findings-text')).toBeNull();
+  });
+
+  it('renders finding text as markdown so bold becomes a strong element', () => {
+    render(
+      <FindingsSection
+        items={[item(0, undefined, { text: 'Feeling **bold** today' })]}
+      />
+    );
+
+    const text = screen.getByTestId('findings-text');
+    expect(text.querySelector('strong')).toHaveTextContent('bold');
   });
 });
