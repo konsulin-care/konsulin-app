@@ -10,6 +10,13 @@ vi.mock('@/i18n', async () => {
   return { useTranslations: createUseTranslationsMock() };
 });
 
+vi.mock('@/services/api/researcher', () => ({
+  useResearcherDashboard: () => ({
+    data: { studies: [], totalParticipants: 12 },
+    isLoading: false
+  })
+}));
+
 vi.mock('@/services/api/research-counts', () => ({
   useStudyParticipantCount: () => ({ data: 12, isLoading: false }),
   useBatchParticipantCount: () => ({ data: 0, isLoading: false })
@@ -56,7 +63,7 @@ function makeStudy(id: string, title: string): ResearchStudyWithBatches {
 }
 
 describe('ResearcherContent', () => {
-  it('renders one h1 and the next-step, studies and given-back sections in order', () => {
+  it('renders the at-a-glance, studies and given-back sections in order', () => {
     render(
       <ResearcherContent
         isLoading={false}
@@ -66,12 +73,14 @@ describe('ResearcherContent', () => {
     );
 
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(screen.getByText('Your next step')).toBeInTheDocument();
+    expect(screen.getByText('At a glance')).toBeInTheDocument();
     expect(screen.getByText('Your studies · 1')).toBeInTheDocument();
     expect(screen.getByText('What you have given back')).toBeInTheDocument();
+    expect(screen.queryByTestId('researcher-next-step')).toBeNull();
+    expect(screen.queryByTestId('next-step-card')).toBeNull();
 
     const sections = [
-      screen.getByTestId('researcher-next-step'),
+      screen.getByTestId('at-a-glance'),
       screen.getByTestId('researcher-studies'),
       screen.getByTestId('researcher-given-back')
     ];
@@ -92,8 +101,15 @@ describe('ResearcherContent', () => {
     expect(screen.queryByTestId('researcher-home')).toBeNull();
   });
 
-  it('shows the empty states when the researcher has no studies', () => {
+  it('renders the get-started section and empty states without studies', () => {
     render(<ResearcherContent isLoading={false} studies={[]} />, { wrapper });
+
+    expect(screen.getByText('Get started')).toBeInTheDocument();
+    const register = screen.getByRole('link', { name: 'Register study' });
+    expect(register).toHaveAttribute('href', '/research/register?page=title');
+    expect(screen.queryByTestId('researcher-next-step')).toBeNull();
+    expect(screen.queryByTestId('next-step-card')).toBeNull();
+    expect(screen.queryByTestId('at-a-glance')).toBeNull();
 
     expect(
       screen.getByText('Register your first study to get started.')

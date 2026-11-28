@@ -5,8 +5,9 @@ import { useTranslations } from '@/i18n';
 import type { ResearchStudyWithBatches } from '@/services/api/researcher';
 import type { StudyProgress } from '@/utils/fhir/research';
 import ResearchSkeleton from './research-skeleton';
+import AtAGlance from './researcher/at-a-glance';
+import GetStartedCard from './researcher/get-started-card';
 import GivenBackList from './researcher/given-back-list';
-import NextStepCard from './researcher/next-step-card';
 import ResearcherIntro, {
   ResearcherSectionHeading
 } from './researcher/researcher-intro';
@@ -78,7 +79,7 @@ function StudiesSection({ studies }: Readonly<StudiesSectionProps>) {
   return (
     <ul className='grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-6'>
       {studies.map((entry, index) => (
-        <li key={entry.study.id ?? String(index)}>
+        <li key={entry.study.id ?? String(index)} className='h-full'>
           <ResearcherStudyCard study={entry} />
         </li>
       ))}
@@ -87,32 +88,40 @@ function StudiesSection({ studies }: Readonly<StudiesSectionProps>) {
 }
 
 /**
- * Researcher home: the intro, next step, study cards and the read-only list of
- * findings the researcher gave back.
+ * Researcher home: the intro, the get-started or at-a-glance section, study
+ * cards and the read-only list of findings the researcher gave back.
  *
- * @param props - Loading flag, studies and error flag.
+ * @param props - Loading flag, studies, error flag and practitioner id.
  * @returns The researcher home element or its loading skeleton.
  */
 export default function ResearcherContent({
   isLoading,
   studies,
-  isError = false
+  isError = false,
+  practitionerId
 }: Readonly<ResearcherContentProps>) {
   if (isLoading) {
     return <ResearchSkeleton />;
   }
 
   const studyResources = studies.map(entry => entry.study);
+  const hasStudies = studies.length > 0;
 
   return (
     <div data-testid='researcher-home' className='flex flex-col gap-6'>
       <ResearcherIntro />
       <section
-        data-testid='researcher-next-step'
+        data-testid='researcher-section-one'
         className='flex flex-col gap-3'
       >
-        <ResearcherSectionHeading kind='next-step' />
-        <NextStepCard studies={studies} />
+        <ResearcherSectionHeading
+          kind={hasStudies ? 'at-a-glance' : 'get-started'}
+        />
+        {hasStudies ? (
+          <AtAGlance studies={studies} practitionerId={practitionerId} />
+        ) : (
+          <GetStartedCard />
+        )}
       </section>
       <section data-testid='researcher-studies' className='flex flex-col gap-3'>
         <ResearcherSectionHeading kind='your-studies' count={studies.length} />
