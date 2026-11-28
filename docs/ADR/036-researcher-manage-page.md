@@ -73,3 +73,18 @@ anonymisation are deferred to a future ADR.
 - This ADR amends ADR 034: secondary card buttons on the manage page use
   the charcoal `default` variant, while the single turquoise action rule
   still holds.
+
+# Amendment
+
+Batch mapping and the revamped research surfaces land in
+`@docs/ADR/038-batch-mapped-findings.md`. It changes the parts above:
+
+- The home card is one stretched link over the whole card plus a share
+  footer; the "Manage study" button is gone.
+- Home section 01 becomes "Get started" (no studies) or "At a glance"
+  (studies), followed by "02 Your studies" and "03 What you have given
+  back".
+- The manage cards are replaced by header icons (share, edit), an "Export
+  data" button, a Batches timeline and a finding drawer with a batch
+  picker.
+- Exactly one turquoise "Post finding" action remains on the manage page.
