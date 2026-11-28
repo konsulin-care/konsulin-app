@@ -12,10 +12,10 @@ export type ResearcherStudyStatus =
 /**
  * Derives the status of one researcher study; first match wins.
  *
- * A batch whose window ended before today and that has no finding posted after
- * its end makes the study `finding-due`. Otherwise an ongoing batch wins, then
- * a future batch, then `finished`. The `finding-due` rule mirrors
- * `nextResearcherStep`.
+ * A closed batch (end before today) makes the study `finding-due` unless a
+ * finding is mapped to that batch or a legacy unmapped finding is dated after
+ * the batch end. Otherwise an ongoing batch wins, then a future batch, then
+ * `finished`.
  *
  * @param study - The ResearchStudy, whose notes hold the posted findings.
  * @param batches - The study batches.
@@ -27,9 +27,15 @@ export function researcherStudyStatus(
   batches: readonly ResearchBatch[],
   today: string
 ): ResearcherStudyStatus {
-  const times = readFindings(study).map(f => f.time.slice(0, 10));
+  const findings = readFindings(study);
   const batchIndex = batches.findIndex(
-    b => b.end < today && !times.some(t => t > b.end)
+    b =>
+      b.end < today &&
+      !findings.some(
+        f =>
+          f.batchId === b.id ||
+          (f.batchId === undefined && f.time.slice(0, 10) > b.end)
+      )
   );
   if (batchIndex !== -1) return { kind: 'finding-due', batchIndex };
 
