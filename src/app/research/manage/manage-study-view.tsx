@@ -1,16 +1,14 @@
 'use client';
 
-import { StudyStatusChip } from '@/app/research/researcher/study-status-chip';
+import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/i18n';
 import type { ResearchStudyWithBatches } from '@/services/api/researcher';
 import { researcherStudyStatus } from '@/utils/fhir/researcher-study-status';
 import { localDateOf } from '@/utils/local-date';
-import Link from 'next/link';
-import EditCard from './edit-card';
-import ExportCard from './export-card';
-import FindingsCard from './findings-card';
-import OverviewCard from './overview-card';
-import ShareCard from './share-card';
+import { useState } from 'react';
+import BatchTimeline from './batch-timeline';
+import FindingDrawer from './finding-drawer';
+import ManageHeader from './manage-header';
 
 /** Props of the manage-study view. */
 export interface ManageStudyViewProps {
@@ -20,53 +18,23 @@ export interface ManageStudyViewProps {
   today?: string;
 }
 
-/** Grid slot classes that place a card in the main column. */
-const MAIN_SLOT = 'min-w-0 lg:col-span-2 lg:col-start-1';
-
-/** Grid slot classes for the side column cards. */
-const SIDE_SLOT = 'min-w-0 lg:col-start-3';
-
-/**
- * Header of the manage page: back link to the researcher home, sponsor, study
- * title and status chip.
- *
- * @param props - Study and its derived status.
- * @returns The header element.
- */
-function ManageHeader({
-  study,
-  status
-}: Readonly<{
-  study: ResearchStudyWithBatches;
-  status: ReturnType<typeof researcherStudyStatus>;
-}>) {
-  const t = useTranslations('research');
-
-  return (
-    <header className='flex flex-col gap-2'>
-      <Link
-        href='/'
-        className='text-turquoise-deep w-fit text-sm font-medium underline-offset-4 hover:underline'
-      >
-        {t('manage.back')}
-      </Link>
-      <p className='text-muted-foreground text-xs'>
-        {study.study.sponsor?.display ?? t('side_facts.run_by_fallback')}
-      </p>
-      <h1 className='text-foreground text-2xl font-bold'>
-        {study.study.title ?? ''}
-      </h1>
-      <StudyStatusChip status={status} />
-    </header>
-  );
+/** State of the single findable drawer of the manage page. */
+interface DrawerState {
+  /** Whether the drawer is visible. */
+  open: boolean;
+  /** Batch preselected in the drawer, absent when the batch is picked inside. */
+  batchId?: string;
 }
 
+/** Drawer state before any interaction. */
+const CLOSED: DrawerState = { open: false };
+
 /**
- * Manage page for one researcher study: header with status, read-only overview,
- * findings composer, and the share, edit and export actions.
+ * Manage page for one researcher study: the header with its actions, the
+ * "Post finding" action and the batches timeline.
  *
- * The turquoise action card is rendered directly after the overview in DOM
- * order, so it also appears directly below it on phones.
+ * A single finding drawer serves the action button and every timeline row; the
+ * view owns its open state and the preselected batch.
  *
  * @param props - Study and optional reference date.
  * @returns The manage-study view.
@@ -75,43 +43,37 @@ export default function ManageStudyView({
   study,
   today
 }: Readonly<ManageStudyViewProps>) {
+  const t = useTranslations('research');
   const reference = today ?? localDateOf(new Date().toISOString());
   const status = researcherStudyStatus(study.study, study.batches, reference);
-  const findingPrimary = status.kind === 'finding-due';
-  const studyId = study.study.id ?? '';
+  const [drawer, setDrawer] = useState<DrawerState>(CLOSED);
+  const hasStartedBatch = study.batches.some(batch => batch.start <= reference);
+
+  const closeDrawer = () => setDrawer(CLOSED);
 
   return (
     <div className='flex flex-col gap-6'>
       <ManageHeader study={study} status={status} />
-      <div className='grid gap-6 lg:grid-cols-3'>
-        <div className={`${MAIN_SLOT} lg:row-start-1`}>
-          <OverviewCard study={study} today={reference} />
-        </div>
-        {findingPrimary ? (
-          <div className={`${MAIN_SLOT} lg:row-start-2`}>
-            <FindingsCard study={study.study} primary />
-          </div>
-        ) : (
-          <div className={`${SIDE_SLOT} lg:row-start-1`}>
-            <ShareCard studyId={studyId} primary />
-          </div>
-        )}
-        {findingPrimary ? (
-          <div className={`${SIDE_SLOT} lg:row-start-1`}>
-            <ShareCard studyId={studyId} />
-          </div>
-        ) : (
-          <div className={`${MAIN_SLOT} lg:row-start-2`}>
-            <FindingsCard study={study.study} />
-          </div>
-        )}
-        <div className={`${SIDE_SLOT} lg:row-start-2`}>
-          <EditCard studyId={studyId} />
-        </div>
-        <div className={`${SIDE_SLOT} lg:row-start-3`}>
-          <ExportCard />
-        </div>
-      </div>
+      <Button
+        type='button'
+        variant='action'
+        disabled={!hasStartedBatch}
+        onClick={() => setDrawer({ open: true })}
+      >
+        {t('manage.post_finding')}
+      </Button>
+      <BatchTimeline
+        study={study}
+        today={reference}
+        onWrite={batchId => setDrawer({ open: true, batchId })}
+      />
+      <FindingDrawer
+        study={study}
+        open={drawer.open}
+        onClose={closeDrawer}
+        batchId={drawer.batchId}
+        today={reference}
+      />
     </div>
   );
 }

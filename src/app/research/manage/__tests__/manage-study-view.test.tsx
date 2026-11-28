@@ -1,12 +1,16 @@
 import type { ResearchStudyWithBatches } from '@/services/api/researcher';
-import { render, screen } from '@testing-library/react';
+import { FhirExtensionUrls } from '@/utils/fhir/extensions';
+import type { ResearchBatch } from '@/utils/fhir/research';
+import { fireEvent, render, screen } from '@testing-library/react';
+import type { Annotation } from 'fhir/r4';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ManageStudyView from '../manage-study-view';
 
-const { mockUseStudyParticipantCount, mockUsePostFinding } = vi.hoisted(() => ({
-  mockUseStudyParticipantCount: vi.fn(),
-  mockUsePostFinding: vi.fn()
-}));
+const { mockUseStudyParticipantCount, mockUseBatchParticipantCount } =
+  vi.hoisted(() => ({
+    mockUseStudyParticipantCount: vi.fn(),
+    mockUseBatchParticipantCount: vi.fn()
+  }));
 
 vi.mock('@/i18n', async () => {
   const { createUseTranslationsMock } =
@@ -14,62 +18,82 @@ vi.mock('@/i18n', async () => {
   return { useTranslations: createUseTranslationsMock() };
 });
 
-vi.mock('@/services/api/research-counts', () => ({
-  useStudyParticipantCount: () => mockUseStudyParticipantCount()
+vi.mock('@/lib/locale', () => ({ useLocale: () => 'en' }));
+
+vi.mock('@/hooks/useMediaQuery', () => ({
+  useMediaQuery: () => false
 }));
 
-vi.mock('@/services/api/research-findings', () => {
-  class StudyConflictError extends Error {}
-  return {
-    StudyConflictError,
-    usePostFinding: () => mockUsePostFinding()
-  };
-});
+vi.mock('@/hooks/useShareStudy', () => ({
+  useShareStudy: () => ({ handleShare: vi.fn() })
+}));
+
+vi.mock('react-toastify', () => ({
+  toast: { success: vi.fn() }
+}));
+
+vi.mock('@/services/api/research-counts', () => ({
+  useStudyParticipantCount: (studyId?: string) =>
+    mockUseStudyParticipantCount(studyId),
+  useBatchParticipantCount: (batch: ResearchBatch | null) =>
+    mockUseBatchParticipantCount(batch)
+}));
+
+vi.mock('../finding-drawer', () => ({
+  default: ({ open, batchId }: { open: boolean; batchId?: string }) =>
+    open ? (
+      <div data-testid='finding-drawer' data-batch-id={batchId ?? ''} />
+    ) : null
+}));
 
 const TODAY = '2026-02-10';
 
+/** Builds a batch window fixture. */
+function batch(id: string, start: string, end: string): ResearchBatch {
+  return { id, start, end, questionnaireIds: ['phq2'] };
+}
+
+/** Builds a note mapped to a batch. */
+function batchNote(batchId: string, text: string): Annotation {
+  return {
+    text,
+    time: '2026-02-01T10:00:00Z',
+    extension: [
+      {
+        url: FhirExtensionUrls.findingBatch,
+        valueReference: { reference: `PlanDefinition/${batchId}` }
+      }
+    ]
+  };
+}
+
 /**
- * Builds a study fixture with the given batches.
+ * Builds a study fixture with the given notes.
  *
- * @param batches - Batch windows of the study.
+ * @param notes - Findings stored on the study.
  * @returns The study fixture.
  */
-function makeStudy(
-  batches: ResearchStudyWithBatches['batches']
-): ResearchStudyWithBatches {
+function makeStudy(notes: Annotation[] = []): ResearchStudyWithBatches {
   return {
     study: {
       resourceType: 'ResearchStudy',
       id: 'study-1',
       status: 'active',
       title: 'Sleep and Mood',
-      sponsor: { display: 'Konsulin Lab' }
+      sponsor: { display: 'Konsulin Lab' },
+      note: notes
     },
-    batches,
+    batches: [batch('batch-1', '2026-01-01', '2026-01-31')],
     currentBatch: null,
     daysRemaining: 0
   };
 }
 
-/** Study whose only batch closed without a posted finding. */
-const FINDING_DUE = makeStudy([
-  {
-    id: 'batch-1',
-    start: '2026-01-01',
-    end: '2026-01-31',
-    questionnaireIds: []
-  }
-]);
-
-/** Study with a batch currently running, so no finding is due. */
-const OPEN = makeStudy([
-  {
-    id: 'batch-1',
-    start: '2026-02-01',
-    end: '2026-02-28',
-    questionnaireIds: []
-  }
-]);
+/** Study whose only batch has not started yet. */
+const UPCOMING = {
+  ...makeStudy(),
+  batches: [batch('batch-1', '2026-03-01', '2026-03-31')]
+};
 
 /**
  * Counts the buttons rendered with the turquoise action variant.
@@ -82,77 +106,84 @@ function countActionButtons(): number {
     .filter(button => button.classList.contains('bg-secondary')).length;
 }
 
-/**
- * Reads the test id of the card that directly follows the overview card in DOM
- * order.
- *
- * @returns The next card's test id, or null when there is no next card.
- */
-function cardAfterOverview(): string | null {
-  const overview = screen.getByTestId('overview-card');
-  const next = overview.parentElement?.nextElementSibling;
-  const card = next?.querySelector('[data-testid$="-card"]');
-  return card?.getAttribute('data-testid') ?? null;
-}
-
 describe('ManageStudyView', () => {
   beforeEach(() => {
     mockUseStudyParticipantCount.mockReturnValue({
       data: 12,
       isLoading: false
     });
-    mockUsePostFinding.mockReturnValue({
-      mutate: vi.fn(),
-      isPending: false,
-      isSuccess: false,
-      error: null
+    mockUseBatchParticipantCount.mockReturnValue({
+      data: 7,
+      isLoading: false
     });
   });
 
-  it('renders the back link, sponsor, title and status chip', () => {
-    render(<ManageStudyView study={FINDING_DUE} today={TODAY} />);
-
-    expect(screen.getByRole('link', { name: 'Your studies' })).toHaveAttribute(
-      'href',
-      '/'
-    );
-    expect(screen.getByText('Konsulin Lab')).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Sleep and Mood' })
-    ).toBeInTheDocument();
-    expect(screen.getByTestId('study-status-chip')).toHaveAttribute(
-      'data-status',
-      'finding-due'
-    );
-  });
-
-  it('renders Post to participants as the only action when a finding is due', () => {
-    render(<ManageStudyView study={FINDING_DUE} today={TODAY} />);
+  it('renders exactly one action-variant button, Post finding', () => {
+    render(<ManageStudyView study={makeStudy()} today={TODAY} />);
 
     expect(countActionButtons()).toBe(1);
-    const button = screen.getByRole('button', {
-      name: 'Post to participants'
-    });
+    const button = screen.getByRole('button', { name: 'Post finding' });
     expect(button).toHaveClass('bg-secondary');
+    expect(button).toBeEnabled();
   });
 
-  it('renders Copy link as the only action otherwise', () => {
-    render(<ManageStudyView study={OPEN} today={TODAY} />);
+  it('disables Post finding when no batch has started', () => {
+    render(<ManageStudyView study={UPCOMING} today={TODAY} />);
 
-    expect(countActionButtons()).toBe(1);
-    const button = screen.getByRole('button', { name: 'Copy link' });
-    expect(button).toHaveClass('bg-secondary');
+    expect(screen.getByRole('button', { name: 'Post finding' })).toBeDisabled();
   });
 
-  it('places the finding card directly after overview when a finding is due', () => {
-    render(<ManageStudyView study={FINDING_DUE} today={TODAY} />);
+  it('opens the finding drawer without a preselected batch', () => {
+    render(<ManageStudyView study={makeStudy()} today={TODAY} />);
 
-    expect(cardAfterOverview()).toBe('findings-card');
+    expect(screen.queryByTestId('finding-drawer')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Post finding' }));
+
+    expect(screen.getByTestId('finding-drawer')).toHaveAttribute(
+      'data-batch-id',
+      ''
+    );
   });
 
-  it('places the share card directly after overview otherwise', () => {
-    render(<ManageStudyView study={OPEN} today={TODAY} />);
+  it('opens the finding drawer preselected to the batch of a Write action', () => {
+    render(<ManageStudyView study={makeStudy()} today={TODAY} />);
 
-    expect(cardAfterOverview()).toBe('share-card');
+    fireEvent.click(screen.getByRole('button', { name: 'Write finding' }));
+
+    expect(screen.getByTestId('finding-drawer')).toHaveAttribute(
+      'data-batch-id',
+      'batch-1'
+    );
+  });
+
+  it('opens the finding drawer preselected to the batch of an Edit action', () => {
+    render(
+      <ManageStudyView
+        study={makeStudy([batchNote('batch-1', 'Improved sleep')])}
+        today={TODAY}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit finding' }));
+
+    expect(screen.getByTestId('finding-drawer')).toHaveAttribute(
+      'data-batch-id',
+      'batch-1'
+    );
+  });
+
+  it('renders no overview, findings, share, edit or export cards', () => {
+    render(<ManageStudyView study={makeStudy()} today={TODAY} />);
+
+    for (const testId of [
+      'overview-card',
+      'findings-card',
+      'share-card',
+      'edit-card',
+      'export-card'
+    ]) {
+      expect(screen.queryByTestId(testId)).not.toBeInTheDocument();
+    }
   });
 });
