@@ -32,7 +32,7 @@ describe('ParticipantProgress', () => {
   it('shows the count without a bar when the target is 0', () => {
     render(<ParticipantProgress count={1} target={0} />);
 
-    expect(screen.getByText('1 participants')).toBeInTheDocument();
+    expect(screen.getByText('1 participant')).toBeInTheDocument();
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });
 
@@ -41,6 +41,33 @@ describe('ParticipantProgress', () => {
 
     expect(screen.getByText('4 participants')).toBeInTheDocument();
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+  });
+
+  it('uses the singular message for a single participant without a target', () => {
+    const { rerender } = render(<ParticipantProgress count={1} />);
+
+    expect(screen.getByText('1 participant')).toBeInTheDocument();
+
+    rerender(<ParticipantProgress count={5} />);
+
+    expect(screen.getByText('5 participants')).toBeInTheDocument();
+  });
+
+  it('shows a non-zero progress value when the rounded percent is 0', () => {
+    render(<ParticipantProgress count={1} target={1000} />);
+
+    expect(screen.getByRole('progressbar')).toHaveAttribute(
+      'aria-valuenow',
+      '1'
+    );
+  });
+
+  it('renders the scope label when provided', () => {
+    render(
+      <ParticipantProgress count={3} target={10} scopeLabel='In batch 2' />
+    );
+
+    expect(screen.getByText('In batch 2')).toBeInTheDocument();
   });
 
   it('shows a skeleton while loading', () => {
