@@ -287,7 +287,10 @@ export function useParticipantHome(): ParticipantHomeData {
         studies: studies.map(study => study.study),
         joinedIds,
         floor: COMPLETION_COUNT_FLOOR,
-        konsulinOrgId: konsulinOrganizationId
+        konsulinOrgId: konsulinOrganizationId,
+        batchesByStudy: Object.fromEntries(
+          studies.map(s => [s.study.id ?? '', s.batches])
+        )
       }),
     [studies, joinedIds, konsulinOrganizationId]
   );

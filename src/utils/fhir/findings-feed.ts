@@ -1,4 +1,5 @@
 import type { ResearchStudy } from 'fhir/r4';
+import type { ResearchBatch } from './research';
 import { readFindings } from './study-findings';
 
 /** One finding in the feed. */
@@ -9,6 +10,10 @@ export interface FindingsFeedItem {
   text: string;
   time: string;
   participantCount?: number;
+  /** 1-based index of the finding's batch within the study's batches. */
+  batchIndex?: number;
+  /** True when the viewer has not joined the study; text is then empty. */
+  locked?: boolean;
 }
 
 /** Input for buildFindingsFeed. */
@@ -17,6 +22,7 @@ export interface FindingsFeedInput {
   joinedIds: string[];
   floor: number;
   konsulinOrgId: string;
+  batchesByStudy?: Record<string, readonly ResearchBatch[]>;
 }
 
 function isKonsulin(study: ResearchStudy, orgId: string): boolean {
@@ -25,10 +31,22 @@ function isKonsulin(study: ResearchStudy, orgId: string): boolean {
   return ref === `Organization/${orgId}`;
 }
 
+/** 1-based batch index of a finding's batch, or undefined when unmapped. */
+function batchIndexOf(
+  batchId: string | undefined,
+  batches: readonly ResearchBatch[] | undefined
+): number | undefined {
+  if (!batchId || !batches) return undefined;
+  const index = batches.findIndex(batch => batch.id === batchId);
+  return index === -1 ? undefined : index + 1;
+}
+
 function itemsOf(
   study: ResearchStudy,
   floor: number,
-  orgId: string
+  orgId: string,
+  joined: boolean,
+  batches: readonly ResearchBatch[] | undefined
 ): FindingsFeedItem[] {
   const groupName = isKonsulin(study, orgId)
     ? undefined
@@ -37,12 +55,14 @@ function itemsOf(
     studyId: study.id ?? '',
     studyTitle: study.title ?? '',
     groupName,
-    text: f.text,
+    text: joined ? f.text : '',
     time: f.time,
     participantCount:
       f.participantCount !== undefined && f.participantCount >= floor
         ? f.participantCount
-        : undefined
+        : undefined,
+    batchIndex: batchIndexOf(f.batchId, batches),
+    locked: joined ? false : true
   }));
 }
 
@@ -55,10 +75,14 @@ function itemsOf(
 export function buildFindingsFeed(
   input: FindingsFeedInput
 ): FindingsFeedItem[] {
-  const { studies, joinedIds, floor, konsulinOrgId } = input;
+  const { studies, joinedIds, floor, konsulinOrgId, batchesByStudy } = input;
   const all = studies.flatMap(s => {
     const joined = joinedIds.includes(s.id ?? '');
-    return itemsOf(s, floor, konsulinOrgId).map(item => ({ item, joined }));
+    const batches = batchesByStudy?.[s.id ?? ''];
+    return itemsOf(s, floor, konsulinOrgId, joined, batches).map(item => ({
+      item,
+      joined
+    }));
   });
   const byTime = (a: FindingsFeedItem, b: FindingsFeedItem): number =>
     Date.parse(b.time) - Date.parse(a.time);
