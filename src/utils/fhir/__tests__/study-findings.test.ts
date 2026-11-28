@@ -1,7 +1,7 @@
 import type { ResearchStudy } from 'fhir/r4';
 import { describe, expect, it } from 'vitest';
 import { FhirExtensionUrls } from '../extensions';
-import { appendFinding, readFindings, upsertFinding } from '../study-findings';
+import { readFindings, upsertFinding } from '../study-findings';
 
 const base: ResearchStudy = {
   resourceType: 'ResearchStudy',
@@ -10,8 +10,8 @@ const base: ResearchStudy = {
 };
 
 describe('study-findings', () => {
-  it('appendFinding adds a note and keeps existing notes', () => {
-    const out = appendFinding(base, {
+  it('upsertFinding without batchId appends an unmapped note', () => {
+    const out = upsertFinding(base, {
       text: 'new',
       time: '2024-02-01T00:00:00Z',
       authorReference: 'Practitioner/1',
@@ -31,7 +31,7 @@ describe('study-findings', () => {
   });
 
   it('readFindings returns newest first', () => {
-    const out = appendFinding(base, {
+    const out = upsertFinding(base, {
       text: 'new',
       time: '2024-02-01T00:00:00Z',
       authorReference: 'Practitioner/1',

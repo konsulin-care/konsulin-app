@@ -1,4 +1,4 @@
-import { appendFinding } from '@/utils/fhir/study-findings';
+import { upsertFinding } from '@/utils/fhir/study-findings';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type {
   Bundle,
@@ -16,6 +16,7 @@ export interface PostFindingInput {
   authorReference: string;
   authorDisplay?: string;
   participantCount?: number;
+  batchId?: string;
 }
 
 /** Raised when the study changed on the server since it was read (HTTP 412). */
@@ -55,10 +56,11 @@ function buildEntry(study: ResearchStudy): BundleEntry<ResearchStudy> {
 }
 
 /**
- * Reads the study, appends the finding and writes it back through a
- * transaction bundle whose PUT carries the loaded version as ifMatch.
+ * Reads the study, upserts the finding for its batch and writes it back
+ * through a transaction bundle whose PUT carries the loaded version as
+ * ifMatch.
  *
- * @param input - Study id plus the finding to append.
+ * @param input - Study id plus the finding to upsert.
  * @returns The updated ResearchStudy.
  */
 async function postFinding(input: PostFindingInput): Promise<ResearchStudy> {
@@ -66,7 +68,7 @@ async function postFinding(input: PostFindingInput): Promise<ResearchStudy> {
   const loaded = await API.get<ResearchStudy>(
     `/fhir/ResearchStudy/${input.studyId}`
   );
-  const updated = appendFinding(loaded.data, input);
+  const updated = upsertFinding(loaded.data, input);
   const bundle: Bundle = {
     resourceType: 'Bundle',
     type: 'transaction',

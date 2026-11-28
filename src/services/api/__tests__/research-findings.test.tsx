@@ -27,7 +27,8 @@ const INPUT = {
   time: '2026-02-01T09:00:00Z',
   authorReference: 'Practitioner/p1',
   authorDisplay: 'Dr. Ani',
-  participantCount: 12
+  participantCount: 12,
+  batchId: 'b1'
 };
 
 function makeWrapper() {
@@ -76,7 +77,7 @@ describe('usePostFinding', () => {
     expect(httpPost.mock.calls[0][0]).toBe('/fhir');
   });
 
-  it('appends a note carrying the text and participant count', async () => {
+  it('posts a note mapped to the input batch with text and count', async () => {
     const { result } = renderHook(() => usePostFinding(), {
       wrapper: makeWrapper()
     });
@@ -93,8 +94,50 @@ describe('usePostFinding', () => {
       {
         url: 'http://konsulin.care/fhir/StructureDefinition/findingParticipantCount',
         valueInteger: 12
+      },
+      {
+        url: 'http://konsulin.care/fhir/StructureDefinition/findingBatch',
+        valueReference: { reference: 'PlanDefinition/b1' }
       }
     ]);
+  });
+
+  it('replaces the note already mapped to the batch instead of adding one', async () => {
+    httpGet.mockResolvedValue({
+      data: {
+        ...STUDY,
+        note: [
+          ...(STUDY.note ?? []),
+          {
+            text: 'Earlier finding',
+            time: '2026-01-15T08:00:00Z',
+            extension: [
+              {
+                url: 'http://konsulin.care/fhir/StructureDefinition/findingBatch',
+                valueReference: { reference: 'PlanDefinition/b1' }
+              }
+            ]
+          }
+        ]
+      } satisfies ResearchStudy
+    });
+    const { result } = renderHook(() => usePostFinding(), {
+      wrapper: makeWrapper()
+    });
+
+    await result.current.mutateAsync(INPUT);
+
+    const notes = postedStudy().note ?? [];
+    expect(notes).toHaveLength(2);
+    expect(notes[1].text).toBe(INPUT.text);
+    expect(notes[1].extension).toContainEqual({
+      url: 'http://konsulin.care/fhir/StructureDefinition/findingBatch',
+      valueReference: { reference: 'PlanDefinition/b1' }
+    });
+    expect(notes[1].extension).toContainEqual({
+      url: 'http://konsulin.care/fhir/StructureDefinition/findingEdited',
+      valueBoolean: true
+    });
   });
 
   it('rejects a 412 with a conflict error without retrying', async () => {

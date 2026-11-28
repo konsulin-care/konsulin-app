@@ -94,23 +94,6 @@ function buildNote(finding: NewFinding, edited: boolean): Annotation {
 }
 
 /**
- * Append a finding note to a study, keeping existing notes.
- *
- * @param study - The ResearchStudy
- * @param finding - Finding text, time, author and participant count
- * @returns A new ResearchStudy with the note added
- */
-export function appendFinding(
-  study: ResearchStudy,
-  finding: NewFinding
-): ResearchStudy {
-  return {
-    ...study,
-    note: [...(study.note ?? []), buildNote(finding, false)]
-  };
-}
-
-/**
  * Insert or replace a finding for its batch, keeping all other notes.
  *
  * When a note already maps to the same batch id, that note is replaced in
