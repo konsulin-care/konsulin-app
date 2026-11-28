@@ -212,7 +212,17 @@
   "researcher_card": {
     "count": "{count} dari {target} peserta",
     "count_no_target": "{count} peserta",
-    "manage_study": "Kelola studi"
+    "manage_study": "Kelola studi",
+    "count_no_target_one": "{count} peserta",
+    "batch_open": "Batch {index} dari {total} · tutup {date}",
+    "batch_upcoming": "Batch {index} dari {total} · dibuka {date}",
+    "batch_all_closed": "Semua {total} batch sudah ditutup",
+    "no_batches": "Belum ada batch",
+    "batch_scope": "Di batch {index}",
+    "findings": "Temuan {posted} dari {total}",
+    "share": "Bagikan",
+    "show_finished": "Tampilkan yang selesai ({count})",
+    "hide_finished": "Sembunyikan yang selesai"
   },
   "preview": {
     "heading": "Yang akan dilihat peserta",
@@ -252,6 +262,8 @@
   "findings": {
     "source": "{study} · {group} · berdasarkan {count} peserta",
     "source_no_count": "{study} · {group}",
+    "batch_label": "Batch {index}",
+    "locked": "Ikuti studi ini untuk membaca temuannya.",
     "empty": "Belum ada temuan. Studi masih mengumpulkan jawaban. Saat sebuah batch ditutup, tim peneliti membagikan apa yang mereka pelajari di sini dalam bahasa sehari-hari, beserta jumlah peserta yang menjadi dasarnya.",
     "show_more": "Tampilkan lebih banyak"
   },
@@ -269,6 +281,8 @@
   },
   "researcher_intro": {
     "title": "Studi Anda. Peserta memberikan jawaban mereka. Halaman ini membantu Anda melacak apa yang perlu Anda kembalikan kepada mereka.",
+    "heading_get_started": "Mulai dari sini",
+    "heading_at_a_glance": "Sekilas",
     "heading_next_step": "Langkah Anda berikutnya",
     "heading_your_studies": "Studi Anda · {count}",
     "heading_given_back": "Yang telah Anda kembalikan"
@@ -315,7 +329,39 @@
     "export_heading": "Ekspor data",
     "export_body": "Unduh jawaban peserta, sudah dianonimkan.",
     "export_action": "Ekspor data",
-    "export_coming_soon": "Ekspor segera hadir."
+    "export_coming_soon": "Ekspor segera hadir.",
+    "share_link": "Bagikan tautan studi",
+    "batches_heading": "Batch",
+    "batch_count_one": "{count} batch",
+    "batch_count": "{count} batch",
+    "batch_responses_one": "{count} respons",
+    "batch_responses": "{count} respons",
+    "post_finding": "Bagikan temuan",
+    "write_finding": "Tulis temuan",
+    "edit_finding": "Edit temuan",
+    "no_finding": "Belum ada temuan",
+    "posted_on": "Dibagikan {date}",
+    "edited_at": "Diedit {date}",
+    "general": "Umum"
+  },
+  "finding_drawer": {
+    "title": "Bagikan temuan",
+    "edit_title": "Edit temuan",
+    "batch_label": "Temuan ini tentang batch yang mana?",
+    "markdown_hint": "Anda dapat menggunakan Markdown: **tebal**, daftar, dan tautan.",
+    "submit": "Bagikan kepada peserta",
+    "save": "Simpan perubahan"
+  },
+  "get_started": {
+    "step_register": "Daftarkan studi. Jelaskan sekali saja. Kata-kata yang sama akan menjadi halaman yang dibaca orang sebelum ikut serta.",
+    "step_batches": "Tentukan batch-nya. Setiap batch adalah periode saat peserta menjawab.",
+    "step_share": "Bagikan tautan studi. Setelah setiap batch, bagikan apa yang Anda temukan.",
+    "register_study": "Daftarkan studi"
+  },
+  "glance": {
+    "open_batches": "Batch yang terbuka",
+    "participants": "Peserta",
+    "findings_due": "Temuan tertunda"
   },
   "next_step_card": {
     "share": "Bagikan temuan Anda dari batch {index} {title}. Batch sudah ditutup. Peserta menunggu kabar tentang apa yang ditunjukkan jawaban mereka.",

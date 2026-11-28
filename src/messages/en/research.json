@@ -212,7 +212,17 @@
   "researcher_card": {
     "count": "{count} of {target} participants",
     "count_no_target": "{count} participants",
-    "manage_study": "Manage study"
+    "manage_study": "Manage study",
+    "count_no_target_one": "{count} participant",
+    "batch_open": "Batch {index} of {total} · closes {date}",
+    "batch_upcoming": "Batch {index} of {total} · opens {date}",
+    "batch_all_closed": "All {total} batches closed",
+    "no_batches": "No batches yet",
+    "batch_scope": "In batch {index}",
+    "findings": "Findings {posted} of {total}",
+    "share": "Share",
+    "show_finished": "Show finished ({count})",
+    "hide_finished": "Hide finished"
   },
   "preview": {
     "heading": "What people will see",
@@ -252,6 +262,8 @@
   "findings": {
     "source": "{study} · {group} · based on {count} participants",
     "source_no_count": "{study} · {group}",
+    "batch_label": "Batch {index}",
+    "locked": "Join this study to read its findings.",
     "empty": "No findings yet. Studies are still collecting answers. When a batch closes, the research team posts what they learned here in everyday language, with the number of people it is based on.",
     "show_more": "Show more"
   },
@@ -269,6 +281,8 @@
   },
   "researcher_intro": {
     "title": "Your studies. People give you their answers. This page keeps track of what you owe them back.",
+    "heading_get_started": "Get started",
+    "heading_at_a_glance": "At a glance",
     "heading_next_step": "Your next step",
     "heading_your_studies": "Your studies · {count}",
     "heading_given_back": "What you have given back"
@@ -315,7 +329,39 @@
     "export_heading": "Export data",
     "export_body": "Download participant answers, anonymised.",
     "export_action": "Export data",
-    "export_coming_soon": "Export is coming soon."
+    "export_coming_soon": "Export is coming soon.",
+    "share_link": "Share study link",
+    "batches_heading": "Batches",
+    "batch_count_one": "{count} batch",
+    "batch_count": "{count} batches",
+    "batch_responses_one": "{count} response",
+    "batch_responses": "{count} responses",
+    "post_finding": "Post finding",
+    "write_finding": "Write finding",
+    "edit_finding": "Edit finding",
+    "no_finding": "No finding yet",
+    "posted_on": "Posted {date}",
+    "edited_at": "Edited at {date}",
+    "general": "General"
+  },
+  "finding_drawer": {
+    "title": "Post a finding",
+    "edit_title": "Edit finding",
+    "batch_label": "Which batch is it about?",
+    "markdown_hint": "You can use Markdown: **bold**, lists and links.",
+    "submit": "Post to participants",
+    "save": "Save changes"
+  },
+  "get_started": {
+    "step_register": "Register a study. Describe it once. The same words become the page people read before taking part.",
+    "step_batches": "Set its batches. Each batch is a window when participants answer.",
+    "step_share": "Share the study link. After each batch, post what you found.",
+    "register_study": "Register study"
+  },
+  "glance": {
+    "open_batches": "Open batches",
+    "participants": "Participants",
+    "findings_due": "Findings due"
   },
   "next_step_card": {
     "share": "Share what you found in batch {index} of {title}. The batch has closed. Participants are waiting to hear what their answers showed.",
