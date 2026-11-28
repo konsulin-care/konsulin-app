@@ -11,7 +11,8 @@ vi.mock('@/i18n', async () => {
 });
 
 vi.mock('@/services/api/research-counts', () => ({
-  useStudyParticipantCount: () => ({ data: 12, isLoading: false })
+  useStudyParticipantCount: () => ({ data: 12, isLoading: false }),
+  useBatchParticipantCount: () => ({ data: 0, isLoading: false })
 }));
 
 vi.mock('@/services/api/research-findings', () => {
