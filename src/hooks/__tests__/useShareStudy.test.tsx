@@ -123,4 +123,57 @@ describe('useShareStudy', () => {
     expect(clipboardMock).toHaveBeenCalledWith(MESSAGE);
     expect(result.current.copied).toBe(true);
   });
+
+  it('calls onCopied after copying when the native share sheet is not used', async () => {
+    const clipboardMock = vi.fn(() => Promise.resolve());
+    const onCopied = vi.fn();
+    Object.assign(navigator, {
+      share: undefined,
+      clipboard: { writeText: clipboardMock }
+    });
+
+    const { result } = renderHook(() =>
+      useShareStudy({
+        studyId: 'study-x',
+        isPatient: false,
+        title: TITLE,
+        onCopied
+      })
+    );
+
+    await act(async () => {
+      await result.current.handleShare();
+    });
+
+    expect(onCopied).toHaveBeenCalledTimes(1);
+  });
+
+  it('copies to the clipboard when nativeShare is false even if navigator.share exists', async () => {
+    const shareMock = vi.fn(() => Promise.resolve());
+    const clipboardMock = vi.fn(() => Promise.resolve());
+    const onCopied = vi.fn();
+    Object.assign(navigator, {
+      share: shareMock,
+      clipboard: { writeText: clipboardMock }
+    });
+
+    const { result } = renderHook(() =>
+      useShareStudy({
+        studyId: 'study-x',
+        isPatient: false,
+        title: TITLE,
+        nativeShare: false,
+        onCopied
+      })
+    );
+
+    await act(async () => {
+      await result.current.handleShare();
+    });
+
+    expect(shareMock).not.toHaveBeenCalled();
+    expect(clipboardMock).toHaveBeenCalledWith(MESSAGE);
+    expect(result.current.copied).toBe(true);
+    expect(onCopied).toHaveBeenCalledTimes(1);
+  });
 });
