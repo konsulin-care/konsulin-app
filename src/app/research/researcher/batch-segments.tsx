@@ -9,26 +9,38 @@ export interface BatchSegmentsProps {
   batches: readonly ResearchBatch[];
   /** Reference date, yyyy-mm-dd. */
   today: string;
+  /** Batch ids that already have a mapped finding. */
+  findingBatchIds?: readonly string[];
 }
 
 /** Visual state of one batch segment. */
-type SegmentState = 'closed' | 'current' | 'upcoming';
+type SegmentState = 'closed' | 'current' | 'upcoming' | 'due';
 
 const STATE_CLASS: Record<SegmentState, string> = {
   closed: 'bg-charcoal-400',
   current: 'bg-turquoise-deep',
-  upcoming: 'bg-charcoal-200'
+  upcoming: 'bg-charcoal-200',
+  due: 'bg-accent'
 };
 
 /**
- * Classifies a batch relative to today.
+ * Classifies a batch relative to today, marking closed batches without a
+ * mapped finding as due when the finding batch ids are known.
  *
  * @param batch - The batch to classify.
  * @param today - Reference date, yyyy-mm-dd.
+ * @param findingBatchIds - Batch ids that already have a mapped finding.
  * @returns The segment state.
  */
-function stateOf(batch: ResearchBatch, today: string): SegmentState {
-  if (batch.end < today) return 'closed';
+function stateOf(
+  batch: ResearchBatch,
+  today: string,
+  findingBatchIds?: readonly string[]
+): SegmentState {
+  if (batch.end < today) {
+    const hasFinding = findingBatchIds?.includes(batch.id) ?? true;
+    return hasFinding ? 'closed' : 'due';
+  }
   if (batch.start <= today && today <= batch.end) return 'current';
   return 'upcoming';
 }
@@ -62,9 +74,20 @@ function labelIndexOf(
  */
 export function BatchSegments({
   batches,
-  today
+  today,
+  findingBatchIds
 }: Readonly<BatchSegmentsProps>) {
   const t = useTranslations('research');
+
+  if (batches.length === 0) {
+    return (
+      <div data-testid='batch-segments' className='flex gap-1'>
+        <span className='text-muted-foreground text-xs'>
+          {t('researcher_card.no_batches')}
+        </span>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -76,7 +99,7 @@ export function BatchSegments({
       className='flex gap-1'
     >
       {batches.map(batch => {
-        const state = stateOf(batch, today);
+        const state = stateOf(batch, today, findingBatchIds);
         return (
           <span
             key={batch.id}

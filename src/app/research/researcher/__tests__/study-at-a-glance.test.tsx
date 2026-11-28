@@ -92,6 +92,36 @@ describe('BatchSegments', () => {
     );
   });
 
+  it('renders a muted no-batches message without a batch label when empty', () => {
+    render(<BatchSegments batches={[]} today='2026-02-10' />);
+
+    expect(screen.getByTestId('batch-segments')).toHaveTextContent(
+      'No batches yet'
+    );
+    expect(screen.queryByLabelText('Batch 1 of 0')).not.toBeInTheDocument();
+  });
+
+  it('marks a closed batch without a mapped finding as due', () => {
+    const batches = [
+      makeBatch('closed-with-finding', '2026-01-01', '2026-01-31'),
+      makeBatch('closed-without-finding', '2026-02-01', '2026-02-28')
+    ];
+
+    const { container } = render(
+      <BatchSegments
+        batches={batches}
+        today='2026-03-10'
+        findingBatchIds={['closed-with-finding']}
+      />
+    );
+
+    const segments = container.querySelectorAll('[data-state]');
+    expect(segments[0]).toHaveAttribute('data-state', 'closed');
+    expect(segments[0]).toHaveClass('bg-charcoal-400');
+    expect(segments[1]).toHaveAttribute('data-state', 'due');
+    expect(segments[1]).toHaveClass('bg-accent');
+  });
+
   it('labels with the last closed batch when nothing is running', () => {
     const batches = [
       makeBatch('one', '2026-01-01', '2026-01-31'),
