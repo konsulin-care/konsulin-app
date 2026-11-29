@@ -9,7 +9,7 @@ vi.mock('@/i18n', async () => {
 import { wrapper } from '@/__tests__/react-test-utils';
 import type { ParticipantHomeData } from '@/app/research/home/use-participant-home';
 import type { FabAction } from '@/context/fabContext';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ResearchPage from '../research-page';
 import {
@@ -231,7 +231,17 @@ describe('ResearchPage', () => {
     });
 
     render(<ResearchPage />, { wrapper });
-    fireEvent.click(screen.getByTestId('up-next-start-phq2'));
+
+    const start = dispatchedActions.find(
+      action =>
+        action.type === 'SET_ACTION' &&
+        action.config?.label?.startsWith('Start')
+    );
+    expect(start).toBeDefined();
+    if (start?.type !== 'SET_ACTION' || !start.config) {
+      throw new Error('expected a Start FAB action');
+    }
+    start.config.onAction();
 
     expect(mockPush).toHaveBeenCalledWith(
       '/assessments?id=phq2&study=research'

@@ -8,8 +8,9 @@ vi.mock('@/i18n', async () => {
 
 import { createQueryClient } from '@/__tests__/test-utils';
 import type { ParticipantHomeData } from '@/app/research/home/use-participant-home';
+import type { FabAction } from '@/context/fabContext';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ResearchPage from '../research-page';
@@ -65,6 +66,9 @@ const {
     mockRouter: { push, replace }
   };
 });
+
+/** Dispatched FAB actions captured by the mock, reset per test. */
+let dispatchedActions: FabAction[] = [];
 
 vi.mock('@/services/api/research', () => ({
   useResearchProgress: mockUseResearchProgress,
@@ -189,14 +193,27 @@ beforeEach(() => {
   mockPush.mockReset();
   mockReplace.mockReset();
   mockFabDispatch.mockReset();
+  dispatchedActions = [];
+  mockFabDispatch.mockImplementation((action: FabAction) => {
+    dispatchedActions.push(action);
+  });
   mockSearchParams.delete('id');
   mockSearchParams.delete('view');
   mockSearchParams.delete('ref');
 });
 
-/** Opens the consent drawer by clicking Start on the up-next item. */
+/** Opens the consent drawer by running the Start FAB action. */
 function tapStart(): void {
-  fireEvent.click(screen.getByTestId('up-next-start-phq2'));
+  const start = dispatchedActions.find(
+    action =>
+      action.type === 'SET_ACTION' && action.config?.label?.startsWith('Start')
+  );
+  if (start?.type !== 'SET_ACTION' || !start.config) {
+    throw new Error('expected a Start FAB action');
+  }
+  act(() => {
+    start.config?.onAction();
+  });
 }
 
 describe('ResearchPage consent flow', () => {
