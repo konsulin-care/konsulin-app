@@ -10,8 +10,9 @@ import type { ResearchBatch } from '@/utils/fhir/research';
 import { getResearchTarget } from '@/utils/fhir/research-target';
 import { readFindings, type StudyFinding } from '@/utils/fhir/study-findings';
 import { formatBatchDate } from '@/utils/format-batch-date';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
+import BatchFindingComposer from './batch-finding-composer';
 
 /** Props of the manage-page batch timeline. */
 export interface BatchTimelineProps {
@@ -19,8 +20,6 @@ export interface BatchTimelineProps {
   study: ResearchStudyWithBatches;
   /** Reference date, yyyy-mm-dd. */
   today: string;
-  /** Called with the batch id when a finding is written or edited. */
-  onWrite: (batchId: string) => void;
 }
 
 /** State of one batch relative to the reference date. */
@@ -100,25 +99,28 @@ function FindingBody({ finding }: Readonly<{ finding: StudyFinding }>) {
 
 /**
  * Finding block under one batch row: the mapped finding with its edit button,
- * or the empty state with its write button. Upcoming batches get no button.
+ * or the empty state with its inline composer. Pressing edit swaps the
+ * finding for the composer prefilled with its text; saving returns to read
+ * mode. Upcoming batches get no composer.
  *
- * @param props - Batch, its state, the mapped finding and the write handler.
+ * @param props - Study, batch, its state and the mapped finding.
  * @returns The finding block element.
  */
 function BatchFinding({
+  study,
   batch,
   state,
-  finding,
-  onWrite
+  finding
 }: Readonly<{
+  study: ResearchStudyWithBatches;
   batch: ResearchBatch;
   state: BatchState;
   finding: StudyFinding | undefined;
-  onWrite: (batchId: string) => void;
 }>) {
   const t = useTranslations('research');
+  const [editing, setEditing] = useState(false);
 
-  if (finding) {
+  if (finding && !editing) {
     return (
       <div className='flex flex-col gap-2'>
         <FindingBody finding={finding} />
@@ -128,7 +130,7 @@ function BatchFinding({
             variant='ghost'
             size='sm'
             className='w-fit'
-            onClick={() => onWrite(batch.id)}
+            onClick={() => setEditing(true)}
           >
             {t('manage.edit_finding')}
           </Button>
@@ -137,19 +139,22 @@ function BatchFinding({
     );
   }
 
+  if (finding && editing) {
+    return (
+      <BatchFindingComposer
+        study={study}
+        batch={batch}
+        finding={finding}
+        onDone={() => setEditing(false)}
+      />
+    );
+  }
+
   return (
     <div className='flex flex-col gap-2'>
       <p className={META_CLASS}>{t('manage.no_finding')}</p>
       {state === 'upcoming' ? null : (
-        <Button
-          type='button'
-          variant='ghost'
-          size='sm'
-          className='w-fit'
-          onClick={() => onWrite(batch.id)}
-        >
-          {t('manage.write_finding')}
-        </Button>
+        <BatchFindingComposer study={study} batch={batch} />
       )}
     </div>
   );
@@ -159,22 +164,22 @@ function BatchFinding({
  * One timeline row: number, date range, state, response count when the batch
  * has started, and the batch finding below.
  *
- * @param props - Batch, its position, the reference date, its finding and the
- * write handler.
+ * @param props - Study, batch, its position, the reference date and its
+ * finding.
  * @returns The timeline row element.
  */
 function TimelineRow({
+  study,
   batch,
   index,
   today,
-  finding,
-  onWrite
+  finding
 }: Readonly<{
+  study: ResearchStudyWithBatches;
   batch: ResearchBatch;
   index: number;
   today: string;
   finding: StudyFinding | undefined;
-  onWrite: (batchId: string) => void;
 }>) {
   const t = useTranslations('research');
   const locale = useLocale();
@@ -206,10 +211,10 @@ function TimelineRow({
         ) : null}
       </div>
       <BatchFinding
+        study={study}
         batch={batch}
         state={state}
         finding={finding}
-        onWrite={onWrite}
       />
     </li>
   );
@@ -220,13 +225,12 @@ function TimelineRow({
  * progress, batch count and findings posted, one row per batch with its
  * finding, and the legacy findings without a batch under General.
  *
- * @param props - Study, reference date and the write handler.
+ * @param props - Study and reference date.
  * @returns The batch timeline section.
  */
 export default function BatchTimeline({
   study,
-  today,
-  onWrite
+  today
 }: Readonly<BatchTimelineProps>) {
   const t = useTranslations('research');
   const target = getResearchTarget(study.study) ?? 0;
@@ -267,11 +271,11 @@ export default function BatchTimeline({
         {study.batches.map((batch, index) => (
           <TimelineRow
             key={batch.id}
+            study={study}
             batch={batch}
             index={index}
             today={today}
             finding={byBatch.get(batch.id)}
-            onWrite={onWrite}
           />
         ))}
       </ol>

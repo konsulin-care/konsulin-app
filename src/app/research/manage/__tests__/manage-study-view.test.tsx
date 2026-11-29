@@ -1,8 +1,7 @@
 import type { FabAction } from '@/context/fabContext';
 import type { ResearchStudyWithBatches } from '@/services/api/researcher';
-import { FhirExtensionUrls } from '@/utils/fhir/extensions';
 import type { ResearchBatch } from '@/utils/fhir/research';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import type { Annotation } from 'fhir/r4';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ManageStudyView from '../manage-study-view';
@@ -48,32 +47,21 @@ vi.mock('@/services/api/research-counts', () => ({
   useBatchCounts: (batchId?: string) => mockUseBatchCounts(batchId)
 }));
 
-vi.mock('../finding-drawer', () => ({
-  default: ({ open, batchId }: { open: boolean; batchId?: string }) =>
-    open ? (
-      <div data-testid='finding-drawer' data-batch-id={batchId ?? ''} />
-    ) : null
-}));
+vi.mock('../finding-drawer', () => ({ default: () => null }));
+
+vi.mock('@/services/api/research-findings', () => {
+  class TestStudyConflictError extends Error {}
+  return {
+    StudyConflictError: TestStudyConflictError,
+    usePostFinding: () => ({ mutate: vi.fn(), isPending: false })
+  };
+});
 
 const TODAY = '2026-02-10';
 
 /** Builds a batch window fixture. */
 function batch(id: string, start: string, end: string): ResearchBatch {
   return { id, start, end, questionnaireIds: ['phq2'] };
-}
-
-/** Builds a note mapped to a batch. */
-function batchNote(batchId: string, text: string): Annotation {
-  return {
-    text,
-    time: '2026-02-01T10:00:00Z',
-    extension: [
-      {
-        url: FhirExtensionUrls.findingBatch,
-        valueReference: { reference: `PlanDefinition/${batchId}` }
-      }
-    ]
-  };
 }
 
 /**
@@ -165,31 +153,13 @@ describe('ManageStudyView', () => {
     });
   });
 
-  it('opens the finding drawer preselected to the batch of a Write action', () => {
+  it('renders no finding drawer and no Write finding button', () => {
     render(<ManageStudyView study={makeStudy()} today={TODAY} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Write finding' }));
-
-    expect(screen.getByTestId('finding-drawer')).toHaveAttribute(
-      'data-batch-id',
-      'batch-1'
-    );
-  });
-
-  it('opens the finding drawer preselected to the batch of an Edit action', () => {
-    render(
-      <ManageStudyView
-        study={makeStudy([batchNote('batch-1', 'Improved sleep')])}
-        today={TODAY}
-      />
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: 'Edit finding' }));
-
-    expect(screen.getByTestId('finding-drawer')).toHaveAttribute(
-      'data-batch-id',
-      'batch-1'
-    );
+    expect(screen.queryByTestId('finding-drawer')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Write finding' })
+    ).not.toBeInTheDocument();
   });
 
   it('renders no overview, findings, share, edit or export cards', () => {

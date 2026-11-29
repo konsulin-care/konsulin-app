@@ -24,6 +24,18 @@ vi.mock('@/services/api/research-counts', () => ({
   useBatchCounts: (batchId?: string) => mockUseBatchCounts(batchId)
 }));
 
+vi.mock('react-toastify', () => ({
+  toast: { success: vi.fn() }
+}));
+
+vi.mock('@/services/api/research-findings', () => {
+  class TestStudyConflictError extends Error {}
+  return {
+    StudyConflictError: TestStudyConflictError,
+    usePostFinding: () => ({ mutate: vi.fn(), isPending: false })
+  };
+});
+
 const TODAY = '2026-02-10';
 
 /** Responses and completions per batch fixture. */
@@ -109,9 +121,7 @@ describe('BatchTimeline', () => {
   });
 
   it('renders one row per batch with its number, range, state and responses', () => {
-    render(
-      <BatchTimeline study={makeStudy()} today={TODAY} onWrite={vi.fn()} />
-    );
+    render(<BatchTimeline study={makeStudy()} today={TODAY} />);
 
     const rows = screen.getAllByTestId('timeline-batch');
     expect(rows).toHaveLength(3);
@@ -140,9 +150,7 @@ describe('BatchTimeline', () => {
   });
 
   it('renders the summary strip with focus batch completions, batch count and findings', () => {
-    render(
-      <BatchTimeline study={makeStudy()} today={TODAY} onWrite={vi.fn()} />
-    );
+    render(<BatchTimeline study={makeStudy()} today={TODAY} />);
 
     expect(mockUseBatchCounts).toHaveBeenCalledWith('batch-2');
     const summary = screen.getByTestId('timeline-summary');
@@ -158,7 +166,6 @@ describe('BatchTimeline', () => {
       <BatchTimeline
         study={{ ...study, batches: study.batches.slice(0, 2) }}
         today='2026-03-10'
-        onWrite={vi.fn()}
       />
     );
 
@@ -174,7 +181,6 @@ describe('BatchTimeline', () => {
       <BatchTimeline
         study={{ ...study, batches: study.batches.slice(2) }}
         today={TODAY}
-        onWrite={vi.fn()}
       />
     );
 
@@ -184,10 +190,7 @@ describe('BatchTimeline', () => {
   });
 
   it('renders a batch finding as markdown with its edit time and an edit button', () => {
-    const onWrite = vi.fn();
-    render(
-      <BatchTimeline study={makeStudy()} today={TODAY} onWrite={onWrite} />
-    );
+    render(<BatchTimeline study={makeStudy()} today={TODAY} />);
 
     const row = screen.getAllByTestId('timeline-batch')[0];
     const finding = within(row).getByTestId('timeline-finding');
@@ -195,37 +198,55 @@ describe('BatchTimeline', () => {
     expect(row).toHaveTextContent(
       `Edited at ${formatBatchDate('2026-02-01T10:00:00Z', 'en')}`
     );
+    expect(within(row).queryByRole('textbox')).toBeNull();
+    expect(
+      within(row).getByRole('button', { name: 'Edit finding' })
+    ).toBeInTheDocument();
+  });
 
+  it('swaps in the composer prefilled with the existing finding on edit', () => {
+    render(<BatchTimeline study={makeStudy()} today={TODAY} />);
+
+    const row = screen.getAllByTestId('timeline-batch')[0];
     fireEvent.click(within(row).getByRole('button', { name: 'Edit finding' }));
-    expect(onWrite).toHaveBeenCalledWith('batch-1');
+
+    const textbox = within(row).getByRole('textbox');
+    expect(textbox).toHaveValue('**Improved** sleep');
+    expect(within(row).queryByTestId('timeline-finding')).toBeNull();
+    expect(
+      within(row).queryByRole('button', { name: 'Edit finding' })
+    ).toBeNull();
   });
 
-  it('shows the empty state with a write button for a batch without a finding', () => {
-    const onWrite = vi.fn();
-    render(
-      <BatchTimeline study={makeStudy()} today={TODAY} onWrite={onWrite} />
-    );
+  it('renders the inline composer for closed and open batches without a finding', () => {
+    const study = makeStudy();
+    const withoutFinding: ResearchStudyWithBatches = {
+      ...study,
+      study: { ...study.study, note: [] }
+    };
+    render(<BatchTimeline study={withoutFinding} today={TODAY} />);
 
-    const row = screen.getAllByTestId('timeline-batch')[1];
-    expect(row).toHaveTextContent('No finding yet');
-    fireEvent.click(within(row).getByRole('button', { name: 'Write finding' }));
-    expect(onWrite).toHaveBeenCalledWith('batch-2');
+    const rows = screen.getAllByTestId('timeline-batch');
+    for (const row of rows.slice(0, 2)) {
+      expect(row).toHaveTextContent('No finding yet');
+      expect(within(row).getByRole('textbox')).toBeInTheDocument();
+      expect(
+        within(row).getByRole('button', { name: 'Save finding' })
+      ).toBeInTheDocument();
+    }
   });
 
-  it('renders no button for an upcoming batch', () => {
-    render(
-      <BatchTimeline study={makeStudy()} today={TODAY} onWrite={vi.fn()} />
-    );
+  it('renders no composer for an upcoming batch', () => {
+    render(<BatchTimeline study={makeStudy()} today={TODAY} />);
 
     const row = screen.getAllByTestId('timeline-batch')[2];
     expect(row).toHaveTextContent('No finding yet');
+    expect(within(row).queryByRole('textbox')).toBeNull();
     expect(within(row).queryAllByRole('button')).toHaveLength(0);
   });
 
   it('lists legacy findings without a batch under General', () => {
-    render(
-      <BatchTimeline study={makeStudy()} today={TODAY} onWrite={vi.fn()} />
-    );
+    render(<BatchTimeline study={makeStudy()} today={TODAY} />);
 
     const general = screen.getByTestId('timeline-general');
     expect(within(general).getByText('General')).toBeInTheDocument();
