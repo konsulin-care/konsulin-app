@@ -364,6 +364,14 @@
     "delta_down": "{count} from last week",
     "delta_same": "Same as last week",
     "no_responses": "No responses yet",
-    "findings_due": "Findings due"
+    "closing_next": "Closing next",
+    "days_left": "{count} days left · {title}",
+    "days_left_one": "1 day left · {title}",
+    "closes_today": "Closes today · {title}",
+    "nothing_open": "Nothing open",
+    "next_opens": "Next opens {date}",
+    "findings_to_write": "Findings to write",
+    "oldest": "Oldest: Batch {index}, closed {date}",
+    "all_caught_up": "All caught up"
   }
 }

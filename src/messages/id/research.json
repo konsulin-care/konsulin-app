@@ -364,6 +364,14 @@
     "delta_down": "{count} dari minggu lalu",
     "delta_same": "Sama dengan minggu lalu",
     "no_responses": "Belum ada respons",
-    "findings_due": "Temuan tertunda"
+    "closing_next": "Segera ditutup",
+    "days_left": "{count} hari lagi · {title}",
+    "days_left_one": "1 hari lagi · {title}",
+    "closes_today": "Tutup hari ini · {title}",
+    "nothing_open": "Tidak ada yang terbuka",
+    "next_opens": "Berikutnya dibuka {date}",
+    "findings_to_write": "Temuan untuk ditulis",
+    "oldest": "Tertua: Batch {index}, ditutup {date}",
+    "all_caught_up": "Semua sudah ditulis"
   }
 }
