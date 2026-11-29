@@ -36,10 +36,9 @@ wherever it lives.
 acts on: the study summary card on the study page and the relevant card on
 the home page. It scrolls with the content and never sticks to the viewport.
 
-**No `SET_ACTION` there.** Neither page dispatches `SET_ACTION`. They do not
-register a `ContentActionBar` action and do not drive the FAB action mode, so
-unmounting them needs no null cleanup and the action cannot jump to the bar
-when the shell re-renders. Other pages keep ADR 032 behaviour unchanged.
+**No `SET_ACTION` there.** Superseded by the Amendment below. The home and
+study pages dispatch `SET_ACTION` again; in-card buttons are limited to
+per-item actions in lists.
 
 **Why one.** A screen with a single action cannot present two equally
 weighted turquoise buttons. Card-level links and secondary actions stay
@@ -59,3 +58,24 @@ single turquoise action-variant rule is unchanged.
 - Any new screen that adds a second action-variant button breaks this rule;
   prefer outline buttons for secondary actions.
 - ADR 032 still governs the action bar and FAB for every other page.
+
+# Amendment
+
+`@docs/ADR/038-batch-mapped-findings.md` reverses the "inside the card / no
+`SET_ACTION`" rule for the home and study pages. Every page primary and
+secondary action goes through `SET_ACTION`; in-card buttons are only for
+per-item actions in lists.
+
+- **ActionConfig** gains optional `secondary?: SecondaryAction[]`
+  (`{ label, icon, onAction }`).
+- **Desktop** `ContentActionBar` (CAB) renders the secondaries as outline
+  buttons left of the primary: `[secondary][primary]`.
+- **Mobile** shows the FAB pill only when there is a primary alone. With a
+  secondary, or in selection mode, the FAB renders nothing and the CAB shows
+  on mobile too, sticky in `<main>`: one secondary at natural width and the
+  primary `flex-1`. Selection mode is `[Cancel][Delete (N)]`.
+- **One secondary on mobile.** Its label collapses to the icon below 360px
+  (`max-[359px]:sr-only`), with `aria-label` equal to the label.
+- The participant home and study pages dispatch `SET_ACTION` again. The study
+  primary is Take part/Start with Share as secondary; record detail and
+  report gain Share as a secondary when Share is not already the primary.

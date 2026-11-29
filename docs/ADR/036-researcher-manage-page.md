@@ -8,29 +8,21 @@ date: 2026-11-27
 # Context
 
 The researcher home study card had three equal-weight actions and exposed
-the raw study URL. It was unclear which action mattered. The finding
-composer opened far from its trigger with no feedback, and share, edit and
-export had no home at all.
-
-The home page therefore mixed at-a-glance information with management
-actions that belong to a single study. The actions need a stable, linkable
-destination that can grow without crowding the study catalogue.
+the raw study URL. It was unclear which action mattered, and share, edit and
+export had no home. The home page mixed at-a-glance information with
+management actions that belong to a single study, so those actions need a
+stable, linkable destination.
 
 # Decision
 
-**Route and guard.** The manage page lives at `/research/manage?id=`. The
-static export keeps the study id in a query parameter. The page uses the
-same researcher-only guard as `@src/app/research/edit/page.tsx` and reads
-its data from the researcher dashboard query, selecting the study by `?id`.
+**Route and guard.** The manage page lives at `/research/manage?id=` and
+uses the same researcher-only guard as `@src/app/research/edit/page.tsx`,
+reading the researcher dashboard query and selecting the study by `?id`.
 
 **A page, not a drawer.** ADR 018 standardises drawers for focused tasks,
-but the manage surface needs a directly linkable address and room for the
-export section. A full page also mirrors the participant study page layout
-(`grid gap-6 lg:grid-cols-3`, main column `lg:col-span-2`).
-
-**The home card is at-a-glance.** It shows the sponsor and title, a status
-chip, batch segments and participant progress, followed by one full-width
-charcoal "Manage study" link. It shows no raw URL and no competing actions.
+but manage needs a linkable address and room for the export section. It
+mirrors the participant study page (`grid gap-6 lg:grid-cols-3`, main column
+`lg:col-span-2`).
 
 **Status rule.** `researcherStudyStatus` uses the first match that applies:
 
@@ -41,50 +33,40 @@ charcoal "Manage study" link. It shows no raw URL and no competing actions.
    opening date.
 4. `finished`: none of the above.
 
-**The composer moves here.** The finding composer leaves the home page.
-Home section 03 "What you have given back" becomes a read-only list, and the
-next-step card links to `/research/manage?id=X#finding`.
-
-**Manage cards.** Overview (no button), Findings (composer plus this
-study's findings, `id='finding'`), Share, Edit and Export. Each card owns a
-single button.
+**Home card and composer.** The home card shows the sponsor, title, status
+chip, batch segments and progress with one "Manage study" link. The composer
+lives on the manage page, and home section 03 "What you have given back"
+becomes a read-only list.
 
 **One turquoise action.** Per ADR 034 exactly one `Button variant='action'`
-appears per screen: "Post to participants" when the status is finding-due,
-otherwise "Copy link". Every other button uses the charcoal `default`
-variant. On phones the card holding the turquoise action follows Overview.
-
-**No shell action.** The page dispatches no `SET_ACTION` and registers no
-FAB action (ADR 032/034). It uses design tokens only (ADR 026).
+appears per screen. Every other button uses the charcoal `default` variant.
 
 **Share link.** Share shows the absolute `window.location.origin +
-'/study?id=' + id` as a link that opens the study page; "Copy link" copies
-that absolute URL to the clipboard and confirms with "Link copied.".
+'/study?id=' + id` and "Copy link" copies it, confirming "Link copied.".
 
-**Export is a placeholder.** The Export card shows a "Export data" button
-that reveals an inline `role=status` coming-soon banner. Export format and
-anonymisation are deferred to a future ADR.
+**Export is a placeholder.** The Export button reveals an inline
+`role=status` coming-soon banner; format and anonymisation are deferred.
 
 # Impact
 
-- The home and manage tests change; the composer and its feedback now live
-  on the manage page.
+- The home and manage tests change; the composer now lives on manage.
 - The en and id research messages grow with the new page strings.
-- This ADR amends ADR 034: secondary card buttons on the manage page use
-  the charcoal `default` variant, while the single turquoise action rule
-  still holds.
+- This ADR amends ADR 034: secondary manage card buttons use the charcoal
+  `default` variant, while the single turquoise action rule still holds.
 
 # Amendment
 
-Batch mapping and the revamped research surfaces land in
-`@docs/ADR/038-batch-mapped-findings.md`. It changes the parts above:
+`@docs/ADR/038-batch-mapped-findings.md` supersedes the home-card, composer
+and manage-card sections above; the route, guard and status rule still apply.
 
-- The home card is one stretched link over the whole card plus a share
-  footer; the "Manage study" button is gone.
-- Home section 01 becomes "Get started" (no studies) or "At a glance"
-  (studies), followed by "02 Your studies" and "03 What you have given
-  back".
-- The manage cards are replaced by header icons (share, edit), an "Export
-  data" button, a Batches timeline and a finding drawer with a batch
-  picker.
-- Exactly one turquoise "Post finding" action remains on the manage page.
+- **Page actions.** Update study is the primary and Export data the
+  secondary, both dispatched through `SET_ACTION` (ADR 034 Amendment).
+  Update study opens `/research/edit?id=X&page=title`. Choosing Export data
+  reveals the existing coming-soon status.
+- **Header.** The share icon stays in the header. The pencil edit icon and
+  the separate header export button are removed.
+- **Findings inline.** The finding drawer and "Post finding" button are
+  removed. Each batch row owns a markdown textarea capped at 100 words with
+  an `n/100` counter. Upcoming batches show no composer; open and closed
+  batches stay editable after close.
+- In-card buttons are limited to per-item actions in lists.
