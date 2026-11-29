@@ -1,6 +1,36 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { renderHook, waitFor } from '@testing-library/react';
 import type { Bundle, PlanDefinition, ResearchStudy } from 'fhir/r4';
-import { describe, expect, it, vi } from 'vitest';
-import { parseResearcherDashboardBundle } from '../researcher';
+import { createElement, type ReactNode } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  parseResearcherDashboardBundle,
+  useResearcherDashboard
+} from '../researcher';
+
+vi.mock('@/services/api', () => ({
+  getAPI: vi.fn()
+}));
+
+import { getAPI } from '@/services/api';
+
+const mockAxios = { get: vi.fn() };
+
+function makeWrapper(queryClient: QueryClient) {
+  return function TestWrapper({ children }: { children: ReactNode }) {
+    return createElement(
+      QueryClientProvider,
+      { client: queryClient },
+      children
+    );
+  };
+}
+
+function makeQueryClient() {
+  return new QueryClient({
+    defaultOptions: { queries: { retry: false } }
+  });
+}
 
 function makeStudy(id: string, protocolRefs: string[] = []): ResearchStudy {
   return {
@@ -166,5 +196,49 @@ describe('parseResearcherDashboardBundle', () => {
     expect(result.studies).toHaveLength(1);
     expect(result.studies[0].batches).toEqual([]);
     expect(result.studies[0].currentBatch).toBeNull();
+  });
+});
+
+describe('useResearcherDashboard requests', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getAPI).mockResolvedValue(
+      mockAxios as unknown as Awaited<ReturnType<typeof getAPI>>
+    );
+    mockAxios.get.mockResolvedValue({ data: makeStudiesBundle([], []) });
+  });
+
+  it('queries studies with the lowercase principalinvestigator code', async () => {
+    renderHook(() => useResearcherDashboard('prac-1'), {
+      wrapper: makeWrapper(makeQueryClient())
+    });
+
+    await waitFor(() => {
+      expect(mockAxios.get).toHaveBeenCalledTimes(2);
+    });
+
+    const urls = mockAxios.get.mock.calls.map(call => String(call[0]));
+    const studiesUrl = urls.find(url => url.includes('/fhir/ResearchStudy?'));
+
+    expect(studiesUrl).toContain('principalinvestigator=Practitioner/prac-1');
+    expect(studiesUrl).not.toContain('principalInvestigator');
+  });
+
+  it('counts subjects with the lowercase principalinvestigator code', async () => {
+    renderHook(() => useResearcherDashboard('prac-1'), {
+      wrapper: makeWrapper(makeQueryClient())
+    });
+
+    await waitFor(() => {
+      expect(mockAxios.get).toHaveBeenCalledTimes(2);
+    });
+
+    const urls = mockAxios.get.mock.calls.map(call => String(call[0]));
+    const countUrl = urls.find(url => url.includes('/fhir/ResearchSubject?'));
+
+    expect(countUrl).toContain(
+      'study:ResearchStudy.principalinvestigator=Practitioner/prac-1'
+    );
+    expect(countUrl).not.toContain('principalInvestigator');
   });
 });
