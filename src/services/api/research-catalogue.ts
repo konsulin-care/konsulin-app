@@ -20,7 +20,8 @@ async function fetchAllPages(
   const studies: StudyProgress[] = [];
   let url: string | undefined = firstUrl;
   while (url) {
-    const { data }: { data: Bundle } = await API.get<Bundle>(url);
+    // The next page URL comes from the previous response, so pages cannot be fetched in parallel.
+    const { data }: { data: Bundle } = await API.get<Bundle>(url); // NOSONAR
     studies.push(...parseStudySearchset(data, today));
     const next = data.link?.find(link => link.relation === 'next');
     url = next?.url ? toFhirPath(next.url) : undefined;
@@ -63,7 +64,8 @@ export async function fetchConsentedStudyIds(
   let url: string | undefined =
     `/fhir/ResearchSubject?patient=Patient/${patientId}&_elements=study,status,individual&_count=100`;
   while (url) {
-    const { data }: { data: Bundle } = await API.get<Bundle>(url);
+    // The next page URL comes from the previous response, so pages cannot be fetched in parallel.
+    const { data }: { data: Bundle } = await API.get<Bundle>(url); // NOSONAR
     for (const entry of data.entry ?? []) {
       const subject = entry.resource;
       if (subject?.resourceType !== 'ResearchSubject') continue;

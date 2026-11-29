@@ -249,7 +249,8 @@ async function drainQueue(identity: ReplayIdentity): Promise<void> {
   for (const item of items) {
     if (item.status === 'parked') continue;
     if (!ownsItem(item, identity)) continue;
-    await replayItem(item);
+    // Replay stays sequential to preserve submission order and avoid flooding the backend.
+    await replayItem(item); // NOSONAR
   }
 }
 
