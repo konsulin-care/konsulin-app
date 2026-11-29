@@ -13,11 +13,11 @@ vi.mock('@/i18n', async () => {
 const KONSULIN_ORG = 'konsulin-org';
 
 const TITLE_MAP: ReadonlyMap<string, QuestionnaireInfo> = new Map([
-  ['phq2', { title: 'PHQ-2', durationMinutes: 8 }]
+  ['phq2', { title: 'PHQ-2', durationMinutes: 10 }]
 ]);
 
 /**
- * Builds a catalogue study fixture with one open batch.
+ * Builds a catalogue study fixture with three batches, the first open.
  *
  * @param id - Study id.
  * @param title - Study title.
@@ -35,6 +35,10 @@ function makeProgress(
     end: '2026-08-31',
     questionnaireIds: ['phq2']
   };
+  const later = [
+    { id: `${id}-batch-2`, start: '2026-09-01', end: '2026-09-28' },
+    { id: `${id}-batch-3`, start: '2026-10-01', end: '2026-10-28' }
+  ].map(batch => ({ ...batch, questionnaireIds: [] }));
   return {
     study: {
       resourceType: 'ResearchStudy',
@@ -44,7 +48,7 @@ function makeProgress(
       principalInvestigator: { display: `Lead ${id}` },
       ...(sponsor ? { sponsor } : {})
     },
-    batches: [batch],
+    batches: [batch, ...later],
     currentBatch: batch,
     completedCount: 0,
     totalCount: 1,
@@ -147,14 +151,28 @@ describe('OpenToJoin', () => {
     ).toHaveAttribute('href', '/studies');
   });
 
-  it('links each card to its study', () => {
+  it('links its title to the study and renders no View study button', () => {
     renderSection({ studies: [KONSULIN_STUDY(1)] });
 
-    expect(screen.getByRole('link', { name: 'View study' })).toHaveAttribute(
-      'href',
-      '/study?id=konsulin-1'
-    );
-    expect(screen.getByText('About 8 minutes')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Konsulin study 1' })
+    ).toHaveAttribute('href', '/study?id=konsulin-1');
+    expect(screen.queryByRole('button', { name: 'View study' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'View study' })).toBeNull();
+  });
+
+  it('shows the batch position and time estimate as its meta line', () => {
+    renderSection({ studies: [KONSULIN_STUDY(1)] });
+
+    expect(screen.getByText('Batch 1 of 3 · about 10 min')).toBeInTheDocument();
+  });
+
+  it('ends with the share footer button', () => {
+    renderSection({ studies: [KONSULIN_STUDY(1)] });
+
+    const card = screen.getByTestId('open-to-join-card');
+    const footer = screen.getByRole('button', { name: 'Click to share' });
+    expect(card.lastElementChild).toBe(footer);
   });
 
   it('does not render a shelf without studies', () => {

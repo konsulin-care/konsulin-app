@@ -250,6 +250,10 @@
     "view_study": "View study",
     "browse_all": "Browse all {count} studies"
   },
+  "open_card": {
+    "meta": "Batch {index} of {total} · about {minutes} min",
+    "took_part": "{count} people took part"
+  },
   "up_next": {
     "for_study": "For {study} · {group}",
     "for_studies": "For {count} studies",

@@ -1,13 +1,17 @@
 'use client';
 
+import { BatchSegments } from '@/app/research/researcher/batch-segments';
+import StudyShareButton from '@/app/research/researcher/study-share-button';
+import { StudyStatusChip } from '@/app/research/researcher/study-status-chip';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useTranslations } from '@/i18n';
-import { useLocale } from '@/lib/locale';
 import type { QuestionnaireInfo } from '@/services/api/research';
 import type { StudyProgress } from '@/utils/fhir/research';
+import { researcherStudyStatus } from '@/utils/fhir/researcher-study-status';
 import { readStudyProfile } from '@/utils/fhir/study-profile';
-import { formatBatchDate } from '@/utils/format-batch-date';
+import { localDateOf } from '@/utils/local-date';
+import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 
 /** Studies shown per shelf before the browse-all link. */
@@ -86,31 +90,6 @@ function minutesOf(
 }
 
 /**
- * Current batch line of an open-to-join card.
- *
- * @param props - Study progress.
- * @returns The batch line, or null without an open batch.
- */
-function BatchLine({ progress }: Readonly<{ progress: StudyProgress }>) {
-  const t = useTranslations('research');
-  const locale = useLocale();
-  const batch = progress.currentBatch;
-  if (!batch) return null;
-  return (
-    <p
-      data-testid='open-to-join-batch'
-      className='text-muted-foreground text-xs'
-    >
-      {t('batch_line.current', {
-        index: progress.batches.indexOf(batch) + 1,
-        total: progress.batches.length,
-        date: formatBatchDate(batch.end, locale)
-      })}
-    </p>
-  );
-}
-
-/**
  * Group and lead line of an open-to-join card.
  *
  * @param props - Study progress and configured Konsulin organization id.
@@ -133,8 +112,37 @@ function GroupLead({
 }
 
 /**
- * One open-to-join study card: title, group and lead, batch line, minutes
- * and the link into the study page.
+ * Meta line of an open-to-join card: batch position and time estimate.
+ *
+ * @param props - Study progress and the summed minutes, when known.
+ * @returns The meta line, or null when the duration is unknown.
+ */
+function MetaLine({
+  progress,
+  minutes
+}: Readonly<{ progress: StudyProgress; minutes: number | null }>) {
+  const t = useTranslations('research');
+  if (minutes === null) return null;
+  const index = progress.currentBatch
+    ? progress.batches.indexOf(progress.currentBatch) + 1
+    : 1;
+  return (
+    <p
+      data-testid='open-to-join-batch'
+      className='text-muted-foreground text-xs'
+    >
+      {t('open_card.meta', {
+        index,
+        total: progress.batches.length,
+        minutes
+      })}
+    </p>
+  );
+}
+
+/**
+ * One open-to-join study card: kicker, whole-card title link with chevron,
+ * status chip, batch segments, meta line and the unattributed share footer.
  *
  * @param props - Study progress, organization id and questionnaire metadata.
  * @returns The card element.
@@ -148,31 +156,38 @@ function StudyCard({
   konsulinOrganizationId: string;
   titleMap?: ReadonlyMap<string, QuestionnaireInfo>;
 }>) {
-  const t = useTranslations('research');
-  const minutes = minutesOf(progress, titleMap);
+  const studyId = progress.study.id ?? '';
+  const title = progress.study.title ?? '';
+  const today = localDateOf(new Date().toISOString());
+  const status = researcherStudyStatus(progress.study, progress.batches, today);
+
   return (
     <article
       data-testid='open-to-join-card'
-      className='border-border bg-card flex flex-col gap-2 rounded-lg border p-4'
+      className='border-border bg-card hover:ring-turquoise-deep focus-within:ring-turquoise-deep relative flex h-full flex-col gap-3 rounded-lg border p-4 transition-shadow focus-within:ring-2 hover:ring-2'
     >
-      <h3 className='text-foreground text-base font-bold'>
-        {progress.study.title ?? ''}
-      </h3>
-      <GroupLead
-        progress={progress}
-        konsulinOrganizationId={konsulinOrganizationId}
-      />
-      <BatchLine progress={progress} />
-      {minutes === null ? null : (
-        <p className='text-charcoal-700 text-xs'>
-          {t('overview.time_value', { minutes })}
-        </p>
-      )}
-      <Button variant='action' asChild className='min-h-11 w-fit rounded-lg'>
-        <Link href={`/study?id=${progress.study.id ?? ''}`}>
-          {t('open_to_join.view_study')}
-        </Link>
-      </Button>
+      <div className='flex flex-col gap-1'>
+        <GroupLead
+          progress={progress}
+          konsulinOrganizationId={konsulinOrganizationId}
+        />
+        <h3 className='text-foreground flex min-h-11 items-start gap-1 text-base font-bold'>
+          <Link
+            href={`/study?id=${studyId}`}
+            className='flex items-start gap-1 after:absolute after:inset-0'
+          >
+            <span className='line-clamp-2'>{title}</span>
+            <ChevronRight
+              className='mt-0.5 h-4 w-4 shrink-0'
+              aria-hidden='true'
+            />
+          </Link>
+        </h3>
+      </div>
+      <StudyStatusChip status={status} />
+      <BatchSegments batches={progress.batches} today={today} />
+      <MetaLine progress={progress} minutes={minutesOf(progress, titleMap)} />
+      <StudyShareButton studyId={studyId} title={title} variant='footer' />
     </article>
   );
 }
