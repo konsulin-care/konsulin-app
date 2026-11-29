@@ -55,7 +55,7 @@ const EMPTY_GET_BACK: GetBackItem[] = [];
  * @param props - study fields; any missing field is omitted
  * @returns the overview section
  */
-export default function StudyOverview(props: StudyOverviewProps) {
+export default function StudyOverview(props: Readonly<StudyOverviewProps>) {
   const t = useTranslations('research');
   const Heading = props.headingLevel ?? 'h2';
   const items = props.questionnaires ?? EMPTY_QUESTIONNAIRES;

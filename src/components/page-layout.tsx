@@ -33,7 +33,7 @@ export default function PageLayout({
   aside,
   children,
   className
-}: PageLayoutProps) {
+}: Readonly<PageLayoutProps>) {
   const isSplit = variant === 'split';
   const classes = [isSplit ? GRID_CLASSES : '', className]
     .filter(Boolean)

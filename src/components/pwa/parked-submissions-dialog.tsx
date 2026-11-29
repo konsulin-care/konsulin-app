@@ -85,10 +85,10 @@ interface ParkedRowProps {
 function DiscardAlert({
   itemId,
   onDiscard
-}: {
+}: Readonly<{
   itemId: string;
   onDiscard: (id: string) => Promise<void>;
-}) {
+}>) {
   const t = useTranslations('common');
 
   return (
@@ -131,7 +131,7 @@ function DiscardAlert({
  * @param props.onRetry - Callback that retries the item.
  * @param props.onDiscard - Callback that discards the item after confirmation.
  */
-function ParkedRow({ item, onRetry, onDiscard }: ParkedRowProps) {
+function ParkedRow({ item, onRetry, onDiscard }: Readonly<ParkedRowProps>) {
   const t = useTranslations('common');
 
   return (
@@ -177,7 +177,7 @@ export default function ParkedSubmissionsDialog({
   items,
   onRetry,
   onDiscard
-}: ParkedSubmissionsDialogProps) {
+}: Readonly<ParkedSubmissionsDialogProps>) {
   const t = useTranslations('common');
 
   return (

@@ -29,7 +29,7 @@ export function TakePartPanel({
   nextBatchOpens,
   isClosed,
   isLead
-}: TakePartPanelProps) {
+}: Readonly<TakePartPanelProps>) {
   const t = useTranslations('research');
   const tc = useTranslations('common');
 
