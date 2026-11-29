@@ -1,6 +1,5 @@
 import { FhirSystems } from '@/utils/fhir/extensions';
 import { toCanonicalQuestionnaireUrl } from '@/utils/fhir/questionnaire-url';
-import type { ResearchBatch } from '@/utils/fhir/research';
 import { BATCH_COMPLETE_CODE } from '@/utils/fhir/research-tags';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import type { Bundle } from 'fhir/r4';
@@ -254,42 +253,6 @@ export function usePerQuestionnaireCounts(questionnaireIds: string[]) {
       return new Map(
         entries.filter((entry): entry is [string, number] => entry !== null)
       );
-    }
-  });
-}
-
-/**
- * Fetches the highest completion count across a batch's questionnaires.
- *
- * Issues one `_summary=count&questionnaire=<canonical>&status=completed`
- * request per batch questionnaire within the batch window, in parallel, and
- * returns the highest total (0 when none). Results are cached for 30 minutes.
- *
- * @param batch - Research batch, or null to skip the query.
- * @returns React Query result whose data is the highest completion total.
- */
-export function useBatchParticipantCount(batch: ResearchBatch | null) {
-  const questionnaireIds = batch?.questionnaireIds ?? [];
-
-  return useQuery({
-    queryKey: ['research-counts', 'batch', batch?.id, batch?.start, batch?.end],
-    enabled: batch !== null && questionnaireIds.length > 0,
-    staleTime: COUNT_STALE_TIME,
-    queryFn: async (): Promise<number> => {
-      if (!batch) return 0;
-      const API = await getAPI();
-      const totals = await Promise.all(
-        batch.questionnaireIds.map(async (id): Promise<number | null> => {
-          const canonical = toCanonicalQuestionnaireUrl(id);
-          if (!canonical) return null;
-          const response = await API.get<{ total?: number }>(
-            `/fhir/QuestionnaireResponse?_summary=count&questionnaire=${canonical}&status=completed&authored=ge${batch.start}&authored=le${batch.end}`
-          );
-          return response.data.total ?? 0;
-        })
-      );
-      const valid = totals.filter((total): total is number => total !== null);
-      return valid.length > 0 ? Math.max(...valid) : 0;
     }
   });
 }
