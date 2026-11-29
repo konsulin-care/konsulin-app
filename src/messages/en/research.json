@@ -336,7 +336,9 @@
     "no_finding": "No finding yet",
     "posted_on": "Posted {date}",
     "edited_at": "Edited at {date}",
-    "general": "General"
+    "general": "General",
+    "word_count": "{count}/100 words",
+    "save_finding": "Save finding"
   },
   "finding_drawer": {
     "title": "Post a finding",

@@ -336,7 +336,9 @@
     "no_finding": "Belum ada temuan",
     "posted_on": "Dibagikan {date}",
     "edited_at": "Diedit {date}",
-    "general": "Umum"
+    "general": "Umum",
+    "word_count": "{count}/100 kata",
+    "save_finding": "Simpan temuan"
   },
   "finding_drawer": {
     "title": "Bagikan temuan",
