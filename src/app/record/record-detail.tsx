@@ -8,7 +8,7 @@ import { useAuth } from '@/context/auth/authContext';
 import { useFab } from '@/context/fabContext';
 import { useRecordDetail } from '@/hooks/useRecordDetail';
 import type { Money, Observation } from 'fhir/r4';
-import { PenLine, Repeat2, Sparkles, UsersIcon } from 'lucide-react';
+import { PenLine, Repeat2, Share2, Sparkles, UsersIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import {
   useCallback,
@@ -98,6 +98,18 @@ export default function RecordDetail({
     setCurrentLocation(window.location.href);
   }, []);
 
+  /** Share the current record via Web Share API, falling back to the QR dialog. */
+  const handleShare = useCallback(() => {
+    const shareUrl = currentLocation || window.location.href;
+    if (typeof navigator.share === 'function') {
+      navigator.share({ url: shareUrl }).catch(() => {
+        /* user cancelled — do nothing */
+      });
+    } else {
+      setQrOpen(true);
+    }
+  }, [currentLocation]);
+
   // Check if resource is the current patient's own journal
   const isOwnJournal = useMemo(() => {
     if (data?.resourceType !== 'Observation') return false;
@@ -130,7 +142,10 @@ export default function RecordDetail({
           icon: PenLine,
           onAction: () => router.push(`/record?edit=Observation/${resourceId}`),
           isSaving: false,
-          variant: 'primary'
+          variant: 'primary',
+          secondary: [
+            { label: 'Share Record', icon: Share2, onAction: handleShare }
+          ]
         }
       });
       dispatch({ type: 'SET_MENU', config: null });
@@ -144,7 +159,10 @@ export default function RecordDetail({
           icon: Sparkles,
           onAction: () => setPayOpen(true),
           isSaving: false,
-          variant: 'primary'
+          variant: 'primary',
+          secondary: [
+            { label: 'Share Record', icon: Share2, onAction: handleShare }
+          ]
         }
       });
     } else {
@@ -155,16 +173,7 @@ export default function RecordDetail({
         config: {
           label: 'Share Record',
           icon: Repeat2,
-          onAction: () => {
-            const shareUrl = currentLocation || window.location.href;
-            if (typeof navigator.share === 'function') {
-              navigator.share({ url: shareUrl }).catch(() => {
-                /* user cancelled — do nothing */
-              });
-            } else {
-              setQrOpen(true);
-            }
-          },
+          onAction: handleShare,
           isSaving: false,
           variant: 'primary'
         }
@@ -184,7 +193,8 @@ export default function RecordDetail({
     resourceId,
     router,
     reportFee,
-    authState.isAuthenticated
+    authState.isAuthenticated,
+    handleShare
   ]);
 
   // Invalid props
