@@ -1,8 +1,19 @@
 import type { QuestionnaireInfo } from '@/services/api/research';
 import type { StudyProgress } from '@/utils/fhir/research';
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import OpenToJoin, { type OpenToJoinProps } from '../open-to-join';
+
+const mockUseBatchCounts = vi.hoisted(() => vi.fn());
+
+vi.mock('@/services/api/research-counts', async importOriginal => {
+  const actual =
+    await importOriginal<typeof import('@/services/api/research-counts')>();
+  return {
+    ...actual,
+    useBatchCounts: (batchId?: string) => mockUseBatchCounts(batchId)
+  };
+});
 
 vi.mock('@/i18n', async () => {
   const { createUseTranslationsMock } =
@@ -89,6 +100,11 @@ function renderSection(overrides: Partial<OpenToJoinProps> = {}) {
   );
 }
 
+beforeEach(() => {
+  mockUseBatchCounts.mockReset();
+  mockUseBatchCounts.mockReturnValue({ responses: 0, completions: 0 });
+});
+
 describe('OpenToJoin', () => {
   it('shows at most three unjoined studies per shelf', () => {
     renderSection({
@@ -173,6 +189,21 @@ describe('OpenToJoin', () => {
     const card = screen.getByTestId('open-to-join-card');
     const footer = screen.getByRole('button', { name: 'Click to share' });
     expect(card.lastElementChild).toBe(footer);
+  });
+
+  it('shows how many people took part once the floor is met', () => {
+    mockUseBatchCounts.mockReturnValue({ responses: 12, completions: 12 });
+    renderSection({ studies: [KONSULIN_STUDY(1)] });
+
+    expect(mockUseBatchCounts).toHaveBeenCalledWith('konsulin-1-batch-1');
+    expect(screen.getByText('12 people took part')).toBeInTheDocument();
+  });
+
+  it('hides the took-part line below the anonymity floor', () => {
+    mockUseBatchCounts.mockReturnValue({ responses: 4, completions: 4 });
+    renderSection({ studies: [KONSULIN_STUDY(1)] });
+
+    expect(screen.queryByText(/people took part/)).toBeNull();
   });
 
   it('does not render a shelf without studies', () => {

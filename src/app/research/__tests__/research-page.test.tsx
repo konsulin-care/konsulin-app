@@ -85,7 +85,8 @@ vi.mock('@/services/api/research-counts', async importOriginal => {
     await importOriginal<typeof import('@/services/api/research-counts')>();
   return {
     ...actual,
-    useStudyParticipantCount: () => ({ data: undefined })
+    useStudyParticipantCount: () => ({ data: undefined }),
+    useBatchCounts: () => ({ data: undefined })
   };
 });
 

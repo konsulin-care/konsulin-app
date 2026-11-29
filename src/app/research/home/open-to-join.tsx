@@ -7,6 +7,10 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useTranslations } from '@/i18n';
 import type { QuestionnaireInfo } from '@/services/api/research';
+import {
+  useBatchCounts,
+  withKAnonymityFloor
+} from '@/services/api/research-counts';
 import type { StudyProgress } from '@/utils/fhir/research';
 import { researcherStudyStatus } from '@/utils/fhir/researcher-study-status';
 import { readStudyProfile } from '@/utils/fhir/study-profile';
@@ -160,6 +164,9 @@ function StudyCard({
   const title = progress.study.title ?? '';
   const today = localDateOf(new Date().toISOString());
   const status = researcherStudyStatus(progress.study, progress.batches, today);
+  const t = useTranslations('research');
+  const { completions } = useBatchCounts(progress.currentBatch?.id);
+  const tookPart = withKAnonymityFloor(completions);
 
   return (
     <article
@@ -187,6 +194,11 @@ function StudyCard({
       <StudyStatusChip status={status} />
       <BatchSegments batches={progress.batches} today={today} />
       <MetaLine progress={progress} minutes={minutesOf(progress, titleMap)} />
+      {tookPart === null ? null : (
+        <p className='text-charcoal-600 text-xs'>
+          {t('open_card.took_part', { count: tookPart })}
+        </p>
+      )}
       <StudyShareButton studyId={studyId} title={title} variant='footer' />
     </article>
   );

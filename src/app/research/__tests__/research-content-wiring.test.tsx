@@ -21,6 +21,15 @@ vi.mock('../home/use-participant-home', () => ({
   useParticipantHome: () => homeState.current
 }));
 
+vi.mock('@/services/api/research-counts', async importOriginal => {
+  const actual =
+    await importOriginal<typeof import('@/services/api/research-counts')>();
+  return {
+    ...actual,
+    useBatchCounts: () => ({ responses: 0, completions: 0 })
+  };
+});
+
 const STUDY = makeStudyProgress();
 
 /**
