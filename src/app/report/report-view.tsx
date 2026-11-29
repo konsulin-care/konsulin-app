@@ -124,9 +124,7 @@ export default function ReportView() {
       instrument: info?.instrument ?? null
     };
   });
-  const isConsented = studyId
-    ? (progress?.consentedStudyIds ?? []).includes(studyId)
-    : false;
+  const isConsented = (progress?.consentedStudyIds ?? []).includes(studyId);
 
   return (
     <>
