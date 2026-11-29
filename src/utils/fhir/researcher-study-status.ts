@@ -1,6 +1,6 @@
 import type { ResearchStudy } from 'fhir/r4';
 import type { ResearchBatch } from './research';
-import { readFindings } from './study-findings';
+import { readFindings, type StudyFinding } from './study-findings';
 
 /** The status of one researcher study, as shown on the study card chip. */
 export type ResearcherStudyStatus =
@@ -10,12 +10,35 @@ export type ResearcherStudyStatus =
   | { kind: 'finished' };
 
 /**
+ * Whether a batch still owes a finding.
+ *
+ * A batch owes a finding when it is closed (its end is before today), no
+ * finding is mapped to it, and no legacy unmapped finding is dated after its
+ * end.
+ *
+ * @param batch - The batch to check.
+ * @param findings - Findings read from the study notes.
+ * @param today - Reference date, yyyy-mm-dd.
+ * @returns True when the batch is closed and still needs a finding.
+ */
+export function owesFinding(
+  batch: ResearchBatch,
+  findings: readonly StudyFinding[],
+  today: string
+): boolean {
+  if (batch.end >= today) return false;
+  return !findings.some(
+    f =>
+      f.batchId === batch.id ||
+      (f.batchId === undefined && f.time.slice(0, 10) > batch.end)
+  );
+}
+
+/**
  * Derives the status of one researcher study; first match wins.
  *
- * A closed batch (end before today) makes the study `finding-due` unless a
- * finding is mapped to that batch or a legacy unmapped finding is dated after
- * the batch end. Otherwise an ongoing batch wins, then a future batch, then
- * `finished`.
+ * A closed batch owing a finding makes the study `finding-due`. Otherwise an
+ * ongoing batch wins, then a future batch, then `finished`.
  *
  * @param study - The ResearchStudy, whose notes hold the posted findings.
  * @param batches - The study batches.
@@ -28,15 +51,7 @@ export function researcherStudyStatus(
   today: string
 ): ResearcherStudyStatus {
   const findings = readFindings(study);
-  const batchIndex = batches.findIndex(
-    b =>
-      b.end < today &&
-      !findings.some(
-        f =>
-          f.batchId === b.id ||
-          (f.batchId === undefined && f.time.slice(0, 10) > b.end)
-      )
-  );
+  const batchIndex = batches.findIndex(b => owesFinding(b, findings, today));
   if (batchIndex !== -1) return { kind: 'finding-due', batchIndex };
 
   const open = batches
