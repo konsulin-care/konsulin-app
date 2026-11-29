@@ -7,8 +7,8 @@ import { StudyStatusChip } from '@/app/research/researcher/study-status-chip';
 import { useTranslations } from '@/i18n';
 import { useLocale } from '@/lib/locale';
 import {
-  useBatchParticipantCount,
-  useStudyParticipantCount
+  useBatchCompletions,
+  useBatchCounts
 } from '@/services/api/research-counts';
 import type { ResearchStudyWithBatches } from '@/services/api/researcher';
 import { getResearchTarget } from '@/utils/fhir/research-target';
@@ -34,6 +34,41 @@ const TITLE_ROW_CLASS =
   'text-foreground flex min-h-11 items-start gap-1 text-base font-bold';
 const META_CLASS = 'text-muted-foreground text-xs';
 const BODY_CLASS = 'text-charcoal-700 text-sm';
+const TREND_CLASS = 'text-muted-foreground text-xs';
+
+/** One study batch as stored on the researcher fixture. */
+type StudyBatch = ResearchStudyWithBatches['batches'][number];
+
+/** The batch a card reports on, with its 1-based display index. */
+interface FocusBatch {
+  batch: StudyBatch;
+  index: number;
+}
+
+/**
+ * Picks the batch whose counts the card reports on.
+ *
+ * Prefers the open batch (earliest closing when several), otherwise the most
+ * recently started batch. Returns null when no batch has started.
+ *
+ * @param batches - The study batches in display order.
+ * @param openBatch - The open batch resolved by `summarizeStudyCard`, if any.
+ * @param today - Reference date, yyyy-mm-dd.
+ * @returns The focus batch and its 1-based index, or null.
+ */
+function focusBatchOf(
+  batches: StudyBatch[],
+  openBatch: StudyBatch | undefined,
+  today: string
+): FocusBatch | null {
+  const latestStarted = batches
+    .filter(b => b.start <= today)
+    .toSorted((a, b) => b.start.localeCompare(a.start))[0];
+  const batch = openBatch ?? latestStarted;
+  if (batch === undefined) return null;
+  const index = batches.findIndex(b => b.id === batch.id);
+  return index === -1 ? null : { batch, index: index + 1 };
+}
 
 /**
  * Translates the summarized batch line into its card label.
@@ -92,17 +127,16 @@ export default function ResearcherStudyCard({
   const reference = today ?? localDateOf(new Date().toISOString());
   const status = researcherStudyStatus(study.study, study.batches, reference);
   const summary = summarizeStudyCard(study.study, study.batches, reference);
-  const focusBatch = summary.focusBatch;
+  const focusBatch = focusBatchOf(
+    study.batches,
+    summary.focusBatch?.batch,
+    reference
+  );
+  const startedBatches = study.batches.filter(b => b.start <= reference);
 
-  // Both hooks run on every render so the hook order stays stable; the batch
-  // hook receives null and stays idle when no batch is open.
-  const { data: batchCount, isLoading: isBatchLoading } =
-    useBatchParticipantCount(focusBatch?.batch ?? null);
-  const { data: studyCount, isLoading: isStudyLoading } =
-    useStudyParticipantCount(study.study.id);
+  const { responses, completions } = useBatchCounts(focusBatch?.batch.id);
+  const trend = useBatchCompletions(startedBatches.map(b => b.id));
 
-  const count = focusBatch === null ? (studyCount ?? 0) : (batchCount ?? 0);
-  const isCountLoading = focusBatch === null ? isStudyLoading : isBatchLoading;
   const scopeLabel =
     focusBatch === null
       ? undefined
@@ -142,21 +176,28 @@ export default function ResearcherStudyCard({
       </p>
       <div data-testid='participant-row'>
         <ParticipantProgress
-          count={count}
+          count={completions}
           target={target}
-          isLoading={isCountLoading}
           scopeLabel={scopeLabel}
         />
       </div>
+      <p data-testid='responses-row' className={BODY_CLASS}>
+        {t('researcher_card.responses', { count: responses })}
+      </p>
+      {startedBatches.length > 1 ? (
+        <p data-testid='finished-trend-row' className={TREND_CLASS}>
+          {t('researcher_card.finished_trend', {
+            trend: trend.join(' → ')
+          })}
+        </p>
+      ) : null}
       <p data-testid='findings-row' className={BODY_CLASS}>
         {t('researcher_card.findings', {
           posted: summary.findingsPosted,
           total: summary.findingsTotal
         })}
       </p>
-      <div className='mt-auto'>
-        <StudyShareButton studyId={studyId} title={title} variant='footer' />
-      </div>
+      <StudyShareButton studyId={studyId} title={title} variant='footer' />
     </section>
   );
 }

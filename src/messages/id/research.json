@@ -219,6 +219,8 @@
     "no_batches": "Belum ada batch",
     "batch_scope": "Di batch {index}",
     "findings": "Temuan {posted} dari {total}",
+    "responses": "{count} respons",
+    "finished_trend": "{trend} selesai",
     "share": "Bagikan",
     "tap_to_share": "Ketuk untuk membagikan",
     "click_to_share": "Klik untuk membagikan",

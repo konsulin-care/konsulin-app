@@ -219,6 +219,8 @@
     "no_batches": "No batches yet",
     "batch_scope": "In batch {index}",
     "findings": "Findings {posted} of {total}",
+    "responses": "{count} responses",
+    "finished_trend": "{trend} finished",
     "share": "Share",
     "tap_to_share": "Tap to share",
     "click_to_share": "Click to share",
