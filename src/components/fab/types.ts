@@ -1,5 +1,13 @@
 import type { ComponentType } from 'react';
 
+export interface SecondaryAction {
+  /** Visible label and accessible name of the secondary action. */
+  label: string;
+  /** Icon rendered before the label. */
+  icon: ComponentType<{ className?: string }>;
+  onAction: () => void | Promise<void>;
+}
+
 export interface ActionConfig {
   /** Label rendered on the FAB action button. Omit for an icon-only FAB. */
   label?: string;
@@ -13,6 +21,11 @@ export interface ActionConfig {
   disabled?: boolean;
   isSaving?: boolean;
   variant?: FabVariant;
+  /**
+   * Outline actions rendered left of the primary. When present the action bar
+   * is also shown on narrow viewports.
+   */
+  secondary?: SecondaryAction[];
 }
 
 export interface SelectionConfig {

@@ -3,6 +3,10 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import ContentActionBar from '../content-action-bar';
 
+const ShareIcon = ({ className }: Readonly<{ className?: string }>) => (
+  <svg data-testid='share-icon' className={className} />
+);
+
 vi.mock('@/i18n', () => ({
   useTranslations: vi.fn(
     () => (key: string, values?: Record<string, unknown>) => {
@@ -19,11 +23,32 @@ vi.mock('@/i18n', () => ({
   )
 }));
 
+const secondaryHandler = vi.fn();
+
 function Harness() {
   const { dispatch } = useFab();
   return (
     <div>
       <ContentActionBar />
+      <button
+        data-testid='trigger-secondary'
+        onClick={() =>
+          dispatch({
+            type: 'SET_ACTION',
+            config: {
+              label: 'Update study',
+              onAction: vi.fn(),
+              secondary: [
+                {
+                  label: 'Export data',
+                  icon: ShareIcon,
+                  onAction: secondaryHandler
+                }
+              ]
+            }
+          })
+        }
+      />
       <button
         data-testid='trigger-action'
         onClick={() =>
@@ -112,6 +137,65 @@ describe('ContentActionBar', () => {
     expect(cancel.parentElement?.getAttribute('data-slot')).toBe(
       'content-action-bar'
     );
+  });
+
+  it('renders the secondary as an outline button before the primary', () => {
+    renderHarness();
+    fireEvent.click(screen.getByTestId('trigger-secondary'));
+
+    const secondary = screen.getByRole('button', { name: 'Export data' });
+    const primary = screen.getByRole('button', { name: /Update study/ });
+    expect(secondary.className).toContain('border-border');
+    expect(secondary.className).toContain('bg-card');
+    expect(
+      secondary.compareDocumentPosition(primary) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
+  it('shows the bar on all widths when a secondary exists', () => {
+    const { container } = renderHarness();
+    fireEvent.click(screen.getByTestId('trigger-secondary'));
+
+    const region = container.querySelector('[data-slot="content-action-bar"]');
+    expect(region?.className).toContain('flex');
+    expect(region?.className).not.toContain('hidden');
+    const primary = screen.getByRole('button', { name: /Update study/ });
+    expect(primary.className).toContain('flex-1');
+    expect(primary.className).toContain('md:flex-none');
+  });
+
+  it('hides the bar below md when the primary stands alone', () => {
+    const { container } = renderHarness();
+    fireEvent.click(screen.getByTestId('trigger-action'));
+
+    const region = container.querySelector('[data-slot="content-action-bar"]');
+    expect(region?.className).toContain('hidden');
+    expect(region?.className).toContain('md:flex');
+  });
+
+  it('keeps the secondary accessible name and hides its label below 360px', () => {
+    renderHarness();
+    fireEvent.click(screen.getByTestId('trigger-secondary'));
+
+    const secondary = screen.getByRole('button', { name: 'Export data' });
+    expect(secondary.getAttribute('aria-label')).toBe('Export data');
+    const label = Array.from(secondary.querySelectorAll('span')).find(
+      node => node.textContent === 'Export data'
+    );
+    expect(label?.className).toContain('max-[359px]:sr-only');
+    expect(
+      secondary.querySelector('[data-testid="share-icon"]')
+    ).not.toBeNull();
+  });
+
+  it('runs the secondary handler guarded on click', () => {
+    renderHarness();
+    fireEvent.click(screen.getByTestId('trigger-secondary'));
+    secondaryHandler.mockClear();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Export data' }));
+    expect(secondaryHandler).toHaveBeenCalledTimes(1);
   });
 
   it('returns to nothing after clearing all state', () => {
