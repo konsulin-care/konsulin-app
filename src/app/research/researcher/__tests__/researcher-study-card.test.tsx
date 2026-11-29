@@ -103,7 +103,9 @@ describe('ResearcherStudyCard', () => {
     ).toBeInTheDocument();
     expect(screen.getByTestId('participant-progress')).toBeInTheDocument();
     expect(screen.getByTestId('findings-row')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Click to share' })
+    ).toBeInTheDocument();
   });
 
   it('shows No batches yet when the study has no batches', () => {

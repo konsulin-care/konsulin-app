@@ -86,7 +86,7 @@ describe('StudyShareButton', () => {
       <StudyShareButton studyId='study-1' title='Sleep' variant='footer' />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tap to share' }));
 
     await waitFor(() => {
       expect(shareMock).toHaveBeenCalledWith(
@@ -111,7 +111,7 @@ describe('StudyShareButton', () => {
       <StudyShareButton studyId='study-1' title='Sleep' variant='footer' />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Click to share' }));
 
     await waitFor(() => {
       expect(clipboardMock).toHaveBeenCalledWith(
@@ -119,6 +119,46 @@ describe('StudyShareButton', () => {
       );
     });
     expect(toast.success).toHaveBeenCalledWith('Link copied.');
+  });
+
+  it('renders the footer as a full-width plain button with a top divider', () => {
+    stubFinePointer();
+
+    render(
+      <StudyShareButton studyId='study-1' title='Sleep' variant='footer' />
+    );
+
+    const button = screen.getByRole('button', { name: 'Click to share' });
+    expect(button).toHaveClass(
+      'border-t',
+      'text-charcoal-600',
+      'h-12',
+      'w-[calc(100%+2rem)]'
+    );
+    expect(button.className).not.toMatch(/bg-paper|bg-background/);
+  });
+
+  it('does not bubble the footer click to the surrounding card link', async () => {
+    stubFinePointer();
+    const clipboardMock = vi.fn(() => Promise.resolve());
+    Object.assign(navigator, {
+      share: undefined,
+      clipboard: { writeText: clipboardMock }
+    });
+    const parentClick = vi.fn();
+
+    render(
+      <div onClick={parentClick}>
+        <StudyShareButton studyId='study-1' title='Sleep' variant='footer' />
+      </div>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Click to share' }));
+
+    await waitFor(() => {
+      expect(clipboardMock).toHaveBeenCalled();
+    });
+    expect(parentClick).not.toHaveBeenCalled();
   });
 
   it('renders the icon variant with its accessible label and a 44px target', () => {

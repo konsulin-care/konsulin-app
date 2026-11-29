@@ -220,6 +220,8 @@
     "batch_scope": "In batch {index}",
     "findings": "Findings {posted} of {total}",
     "share": "Share",
+    "tap_to_share": "Tap to share",
+    "click_to_share": "Click to share",
     "show_finished": "Show finished ({count})",
     "hide_finished": "Hide finished"
   },

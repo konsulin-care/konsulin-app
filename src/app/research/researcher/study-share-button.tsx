@@ -66,14 +66,15 @@ export default function StudyShareButton({
   }
 
   return (
-    <Button
+    <button
       type='button'
-      variant='outline'
-      className='relative z-10 min-h-11 w-full gap-2'
+      className='border-border text-charcoal-600 hover:bg-muted relative z-10 -mx-4 mt-auto -mb-4 flex h-12 w-[calc(100%+2rem)] items-center justify-center gap-2 rounded-b-lg border-t text-sm whitespace-nowrap'
       onClick={handleClick}
     >
       <Share2 className='h-4 w-4' aria-hidden='true' />
-      {t('researcher_card.share')}
-    </Button>
+      {isCoarsePointer
+        ? t('researcher_card.tap_to_share')
+        : t('researcher_card.click_to_share')}
+    </button>
   );
 }

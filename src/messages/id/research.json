@@ -220,6 +220,8 @@
     "batch_scope": "Di batch {index}",
     "findings": "Temuan {posted} dari {total}",
     "share": "Bagikan",
+    "tap_to_share": "Ketuk untuk membagikan",
+    "click_to_share": "Klik untuk membagikan",
     "show_finished": "Tampilkan yang selesai ({count})",
     "hide_finished": "Sembunyikan yang selesai"
   },
