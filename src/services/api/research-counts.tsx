@@ -1,6 +1,8 @@
+import { FhirSystems } from '@/utils/fhir/extensions';
 import { toCanonicalQuestionnaireUrl } from '@/utils/fhir/questionnaire-url';
 import type { ResearchBatch } from '@/utils/fhir/research';
-import { useQuery } from '@tanstack/react-query';
+import { BATCH_COMPLETE_CODE } from '@/utils/fhir/research-tags';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import type { Bundle } from 'fhir/r4';
 import { useMemo } from 'react';
 import { getAPI } from '../api';
@@ -10,6 +12,170 @@ export const COMPLETION_COUNT_FLOOR = 5;
 
 /** How long count queries stay fresh before refetching. */
 const COUNT_STALE_TIME = 30 * 60_000;
+
+/** Counts shared by a single research batch. */
+export interface BatchCounts {
+  responses: number;
+  completions: number;
+}
+
+/** Completed response totals for the current and previous week. */
+export interface ResponseTrend {
+  thisWeek: number;
+  lastWeek: number;
+}
+
+/** Encodes a `_tag` token as `encodeURIComponent(system|code)`. */
+function tagToken(system: string, code: string): string {
+  return encodeURIComponent(`${system}|${code}`);
+}
+
+/** Shifts an ISO `YYYY-MM-DD` date by a number of UTC days. */
+function shiftIsoDate(isoDate: string, days: number): string {
+  const date = new Date(`${isoDate}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+/**
+ * Fetches completed responses and completions for a research batch via count
+ * queries tagged with the batch (completions also the milestone).
+ *
+ * @param batchId - Research batch id, or undefined to skip both queries.
+ * @returns Counts for responses and completions, zero while pending.
+ */
+export function useBatchCounts(batchId: string | undefined): BatchCounts {
+  const enabled = Boolean(batchId);
+  const batchTag = batchId ? tagToken(FhirSystems.researchBatch, batchId) : '';
+  const milestoneTag = tagToken(
+    FhirSystems.researchMilestone,
+    BATCH_COMPLETE_CODE
+  );
+
+  const responsesQuery = useQuery({
+    queryKey: ['batch-counts', 'responses', batchId],
+    enabled,
+    staleTime: COUNT_STALE_TIME,
+    queryFn: async (): Promise<number> => {
+      const API = await getAPI();
+      const { data } = await API.get<Bundle>(
+        `/fhir/QuestionnaireResponse?_tag=${batchTag}&status=completed&_summary=count`
+      );
+      return data.total ?? 0;
+    }
+  });
+
+  const completionsQuery = useQuery({
+    queryKey: ['batch-counts', 'completions', batchId],
+    enabled,
+    staleTime: COUNT_STALE_TIME,
+    queryFn: async (): Promise<number> => {
+      const API = await getAPI();
+      const { data } = await API.get<Bundle>(
+        `/fhir/QuestionnaireResponse?_tag=${batchTag}&_tag=${milestoneTag}&status=completed&_summary=count`
+      );
+      return data.total ?? 0;
+    }
+  });
+
+  return {
+    responses: responsesQuery.data ?? 0,
+    completions: completionsQuery.data ?? 0
+  };
+}
+
+/**
+ * Fetches completed response totals for the last two weeks across studies.
+ *
+ * Joins the study tag tokens into a single `_tag` OR list and bounds each
+ * count query by authored dates.
+ *
+ * @param studyIds - Research study ids; an empty list disables the query.
+ * @param today - Today's date in `YYYY-MM-DD` form.
+ * @returns Counts for this week and the previous week, zero while pending.
+ */
+export function useResponseTrend(
+  studyIds: string[],
+  today: string
+): ResponseTrend {
+  const ids = useMemo(
+    () => [...new Set(studyIds)].toSorted((a, b) => a.localeCompare(b)),
+    [studyIds]
+  );
+  const enabled = ids.length > 0;
+  const tagList = ids
+    .map(id => tagToken(FhirSystems.researchStudy, id))
+    .join(',');
+  const weekStart = shiftIsoDate(today, -6);
+  const lastWeekStart = shiftIsoDate(today, -13);
+
+  const thisWeekQuery = useQuery({
+    queryKey: ['response-trend', 'this-week', tagList, weekStart],
+    enabled,
+    staleTime: COUNT_STALE_TIME,
+    queryFn: async (): Promise<number> => {
+      const API = await getAPI();
+      const { data } = await API.get<Bundle>(
+        `/fhir/QuestionnaireResponse?_tag=${tagList}&status=completed&authored=ge${weekStart}&_summary=count`
+      );
+      return data.total ?? 0;
+    }
+  });
+
+  const lastWeekQuery = useQuery({
+    queryKey: ['response-trend', 'last-week', tagList, weekStart],
+    enabled,
+    staleTime: COUNT_STALE_TIME,
+    queryFn: async (): Promise<number> => {
+      const API = await getAPI();
+      const { data } = await API.get<Bundle>(
+        `/fhir/QuestionnaireResponse?_tag=${tagList}&status=completed&authored=ge${lastWeekStart}&authored=lt${weekStart}&_summary=count`
+      );
+      return data.total ?? 0;
+    }
+  });
+
+  return {
+    thisWeek: thisWeekQuery.data ?? 0,
+    lastWeek: lastWeekQuery.data ?? 0
+  };
+}
+
+/**
+ * Fetches the completion total for each batch, in input order.
+ *
+ * Runs one batch-complete milestone count query per batch via useQueries and
+ * returns the totals aligned with the input list (zero while pending).
+ *
+ * @param batchIds - Research batch ids to count completions for.
+ * @returns One completion total per batch id, in input order.
+ */
+export function useBatchCompletions(batchIds: string[]): number[] {
+  const milestoneTag = tagToken(
+    FhirSystems.researchMilestone,
+    BATCH_COMPLETE_CODE
+  );
+
+  const results = useQueries({
+    queries: batchIds.map(batchId => {
+      const batchTag = tagToken(FhirSystems.researchBatch, batchId);
+      return {
+        queryKey: ['batch-completions', batchId],
+        enabled: Boolean(batchId),
+        staleTime: COUNT_STALE_TIME,
+        queryFn: async (): Promise<number> => {
+          const API = await getAPI();
+          const { data } = await API.get<Bundle>(
+            `/fhir/QuestionnaireResponse?_tag=${batchTag}&_tag=${milestoneTag}&status=completed&_summary=count`
+          );
+          return data.total ?? 0;
+        }
+      };
+    })
+  });
+
+  return results.map(result => result.data ?? 0);
+}
 
 /**
  * Masks a completion total below the k-anonymity floor.
