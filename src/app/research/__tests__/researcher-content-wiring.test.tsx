@@ -19,7 +19,8 @@ vi.mock('@/services/api/researcher', () => ({
 
 vi.mock('@/services/api/research-counts', () => ({
   useBatchCounts: () => ({ responses: 0, completions: 0 }),
-  useBatchCompletions: (batchIds: string[]) => batchIds.map(() => 0)
+  useBatchCompletions: (batchIds: string[]) => batchIds.map(() => 0),
+  useResponseTrend: () => ({ thisWeek: 0, lastWeek: 0 })
 }));
 
 vi.mock('@/services/api/research-findings', () => {

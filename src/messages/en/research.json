@@ -352,8 +352,18 @@
     "register_study": "Register study"
   },
   "glance": {
-    "open_batches": "Open batches",
-    "participants": "Participants",
+    "summary_open": "{count} batches open.",
+    "summary_open_one": "1 batch open.",
+    "summary_due": "{count} findings to write.",
+    "summary_due_one": "1 finding to write.",
+    "summary_clear": "No findings to write.",
+    "this_week": "This week",
+    "responses": "{count} responses",
+    "responses_one": "{count} response",
+    "delta_up": "+{count} from last week",
+    "delta_down": "{count} from last week",
+    "delta_same": "Same as last week",
+    "no_responses": "No responses yet",
     "findings_due": "Findings due"
   }
 }

@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import AtAGlance from '../at-a-glance';
 import GetStartedCard from '../get-started-card';
 
-const { mockUseResearcherDashboard } = vi.hoisted(() => ({
-  mockUseResearcherDashboard: vi.fn()
+const { mockUseResponseTrend } = vi.hoisted(() => ({
+  mockUseResponseTrend: vi.fn()
 }));
 
 vi.mock('@/i18n', async () => {
@@ -14,9 +14,9 @@ vi.mock('@/i18n', async () => {
   return { useTranslations: createUseTranslationsMock() };
 });
 
-vi.mock('@/services/api/researcher', () => ({
-  useResearcherDashboard: (practitionerId?: string) =>
-    mockUseResearcherDashboard(practitionerId)
+vi.mock('@/services/api/research-counts', () => ({
+  useResponseTrend: (studyIds: string[], today: string) =>
+    mockUseResponseTrend(studyIds, today)
 }));
 
 interface BatchInput {
@@ -71,11 +71,8 @@ describe('GetStartedCard', () => {
 });
 
 describe('AtAGlance', () => {
-  it('shows open batches, participants and findings due with the first due link', () => {
-    mockUseResearcherDashboard.mockReturnValue({
-      data: { studies: [], totalParticipants: 42 },
-      isLoading: false
-    });
+  it('summarizes open batches and findings due, with the first due link', () => {
+    mockUseResponseTrend.mockReturnValue({ thisWeek: 11, lastWeek: 1 });
 
     const studies = [
       makeStudy('study-a', [
@@ -95,26 +92,23 @@ describe('AtAGlance', () => {
       />
     );
 
-    expect(screen.getByTestId('glance-open-batches')).toHaveTextContent(
-      'Open batches2'
+    expect(screen.getByTestId('glance-summary')).toHaveTextContent(
+      '2 batches open. 1 finding to write.'
     );
-    expect(screen.getByTestId('glance-participants')).toHaveTextContent(
-      'Participants42'
-    );
-    expect(screen.getByTestId('glance-findings-due')).toHaveTextContent(
-      'Findings due1'
+    expect(screen.getByTestId('glance-this-week')).toHaveTextContent(
+      'This week11 responses+10 from last week'
     );
 
     const link = screen.getByRole('link');
     expect(link).toHaveAttribute('href', '#study-study-a');
-    expect(mockUseResearcherDashboard).toHaveBeenCalledWith('practitioner-1');
+    expect(mockUseResponseTrend).toHaveBeenCalledWith(
+      ['study-a', 'study-b'],
+      '2026-02-10'
+    );
   });
 
-  it('links the findings-due stat to the first finding-due study', () => {
-    mockUseResearcherDashboard.mockReturnValue({
-      data: { studies: [], totalParticipants: 0 },
-      isLoading: false
-    });
+  it('links the findings-due tile to the first finding-due study', () => {
+    mockUseResponseTrend.mockReturnValue({ thisWeek: 4, lastWeek: 6 });
 
     const studies = [
       makeStudy('study-a', [
@@ -130,17 +124,17 @@ describe('AtAGlance', () => {
 
     render(<AtAGlance studies={studies} today='2026-02-10' />);
 
-    expect(screen.getByTestId('glance-findings-due')).toHaveTextContent(
-      'Findings due2'
+    expect(screen.getByTestId('glance-summary')).toHaveTextContent(
+      '1 batch open. 2 findings to write.'
+    );
+    expect(screen.getByTestId('glance-this-week')).toHaveTextContent(
+      '-2 from last week'
     );
     expect(screen.getByRole('link')).toHaveAttribute('href', '#study-study-b');
   });
 
-  it('renders findings due as plain text when nothing is due', () => {
-    mockUseResearcherDashboard.mockReturnValue({
-      data: { studies: [], totalParticipants: 7 },
-      isLoading: false
-    });
+  it('shows no responses when both weeks are zero', () => {
+    mockUseResponseTrend.mockReturnValue({ thisWeek: 0, lastWeek: 0 });
 
     render(
       <AtAGlance
@@ -153,8 +147,11 @@ describe('AtAGlance', () => {
       />
     );
 
-    expect(screen.getByTestId('glance-findings-due')).toHaveTextContent(
-      'Findings due0'
+    const tile = screen.getByTestId('glance-this-week');
+    expect(tile).toHaveTextContent('No responses yet');
+    expect(tile).not.toHaveTextContent('0 responses');
+    expect(screen.getByTestId('glance-summary')).toHaveTextContent(
+      '1 batch open. No findings to write.'
     );
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });

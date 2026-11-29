@@ -352,8 +352,18 @@
     "register_study": "Daftarkan studi"
   },
   "glance": {
-    "open_batches": "Batch yang terbuka",
-    "participants": "Peserta",
+    "summary_open": "{count} batch terbuka.",
+    "summary_open_one": "1 batch terbuka.",
+    "summary_due": "{count} temuan perlu ditulis.",
+    "summary_due_one": "1 temuan perlu ditulis.",
+    "summary_clear": "Tidak ada temuan yang perlu ditulis.",
+    "this_week": "Minggu ini",
+    "responses": "{count} respons",
+    "responses_one": "{count} respons",
+    "delta_up": "+{count} dari minggu lalu",
+    "delta_down": "{count} dari minggu lalu",
+    "delta_same": "Sama dengan minggu lalu",
+    "no_responses": "Belum ada respons",
     "findings_due": "Temuan tertunda"
   }
 }
