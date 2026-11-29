@@ -3,7 +3,7 @@
 import { resolveMode, useFab } from '@/context/fabContext';
 import { useTranslations } from '@/i18n';
 import { cn } from '@/lib/utils';
-import { Trash2 } from 'lucide-react';
+import { Trash2, X } from 'lucide-react';
 import type {
   ActionConfig,
   MenuAction,
@@ -109,10 +109,12 @@ function SelectionButtons({ config }: Readonly<{ config: SelectionConfig }>) {
     <>
       <button
         type='button'
+        aria-label={t('cancel_selection')}
         onClick={config.onCancel}
         className={OUTLINE_BUTTON_CLASS}
       >
-        {t('cancel_selection')}
+        <X className='h-5 w-5 shrink-0' />
+        <span className='max-[359px]:sr-only'>{t('cancel_selection')}</span>
       </button>
       <button
         type='button'
@@ -172,7 +174,8 @@ export default function ContentActionBar() {
       aria-label={t('page_actions')}
       data-slot='content-action-bar'
       className={
-        mode.type === 'action' && (mode.config.secondary?.length ?? 0) > 0
+        mode.type === 'selection' ||
+        (mode.type === 'action' && (mode.config.secondary?.length ?? 0) > 0)
           ? VISIBLE_BAR_CLASS
           : HIDDEN_BAR_CLASS
       }

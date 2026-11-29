@@ -105,6 +105,10 @@ function RecommendationObserver() {
   );
 }
 
+const ShareIcon = ({ className }: Readonly<{ className?: string }>) => (
+  <svg data-testid='share-icon' className={className} />
+);
+
 function TestHarness() {
   const { dispatch } = useFab();
   return (
@@ -127,6 +131,23 @@ function TestHarness() {
           }
         >
           Make Action
+        </button>
+        <button
+          data-testid='trigger-secondary'
+          onClick={() =>
+            dispatch({
+              type: 'SET_ACTION',
+              config: {
+                label: 'Update study',
+                onAction: vi.fn(),
+                secondary: [
+                  { label: 'Export data', icon: ShareIcon, onAction: vi.fn() }
+                ]
+              }
+            })
+          }
+        >
+          Make Secondary
         </button>
         <button
           data-testid='clear-action'
@@ -175,6 +196,10 @@ function getFabButton(container: HTMLElement): HTMLButtonElement | undefined {
     'button[class*="rounded-full"]'
   );
   return buttons.item(buttons.length - 1) ?? undefined;
+}
+
+function getFixedContainers(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>('div.fixed'));
 }
 
 const MENU_ITEMS =
@@ -235,13 +260,27 @@ describe('QuickActionFab', () => {
     expect(screen.queryAllByText(MENU_ITEMS)).toHaveLength(0);
   });
 
+  it('renders the labelled pill for a primary alone', () => {
+    const { container } = renderFab();
+    fireEvent.click(screen.getByTestId('trigger-action'));
+    expect(getFabButton(container).textContent).toContain('Save Changes');
+  });
+
+  it('renders nothing when the action config has a secondary', () => {
+    const { container } = renderFab();
+    fireEvent.click(screen.getByTestId('trigger-secondary'));
+    expect(screen.queryByText('Save Changes')).not.toBeInTheDocument();
+    expect(screen.queryByText('Update study')).not.toBeInTheDocument();
+    expect(getFixedContainers(container)).toHaveLength(0);
+  });
+
   describe('selection mode', () => {
-    it('shows a red delete button with count when items are selected', () => {
-      renderFab();
+    it('renders nothing when items are selected', () => {
+      const { container } = renderFab();
       fireEvent.click(screen.getByTestId('trigger-selection'));
-      const deleteBtn = screen.getByText('Delete (2)').closest('button');
-      expect(deleteBtn).toBeInTheDocument();
-      expect(document.querySelector('.lucide-trash-2')).toBeTruthy();
+      expect(screen.queryByText('Delete (2)')).not.toBeInTheDocument();
+      expect(document.querySelector('.lucide-trash-2')).toBeFalsy();
+      expect(getFixedContainers(container)).toHaveLength(0);
     });
 
     it('takes priority over action state', () => {
@@ -249,14 +288,14 @@ describe('QuickActionFab', () => {
       fireEvent.click(screen.getByTestId('trigger-action'));
       expect(screen.getByText('Save Changes')).toBeInTheDocument();
       fireEvent.click(screen.getByTestId('trigger-selection'));
-      expect(screen.getByText('Delete (2)')).toBeInTheDocument();
+      expect(screen.queryByText('Delete (2)')).not.toBeInTheDocument();
       expect(screen.queryByText('Save Changes')).not.toBeInTheDocument();
     });
 
     it('reverts to normal state after selection is cleared', () => {
       const { container } = renderFab();
       fireEvent.click(screen.getByTestId('trigger-selection'));
-      expect(screen.getByText('Delete (2)')).toBeInTheDocument();
+      expect(screen.queryByText('Delete (2)')).not.toBeInTheDocument();
       fireEvent.click(screen.getByTestId('clear-selection'));
       expect(getFabButton(container).className).toMatch(/h-14.*w-14/);
       expect(container.querySelector('.lucide-plus')).toBeTruthy();

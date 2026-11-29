@@ -147,13 +147,10 @@ describe('QuickActionFab responsive visibility', () => {
     ).toBe(true);
   });
 
-  it('adds md:hidden to the selection mode container', () => {
+  it('renders nothing at all in selection mode', () => {
     const { container } = renderFab();
     fireEvent.click(screen.getByTestId('trigger-selection'));
-    const fixedContainers = getFixedContainers(container);
-    expect(fixedContainers.length).toBeGreaterThan(0);
-    expect(
-      fixedContainers.every(node => node.className.includes('md:hidden'))
-    ).toBe(true);
+    expect(getFixedContainers(container)).toHaveLength(0);
+    expect(screen.queryByText('Delete (2)')).not.toBeInTheDocument();
   });
 });

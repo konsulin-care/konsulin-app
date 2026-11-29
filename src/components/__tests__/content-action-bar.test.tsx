@@ -139,6 +139,29 @@ describe('ContentActionBar', () => {
     );
   });
 
+  it('renders the selection bar on all widths with cancel and delete-count', () => {
+    const { container } = renderHarness();
+    fireEvent.click(screen.getByTestId('trigger-selection'));
+
+    const region = container.querySelector('[data-slot="content-action-bar"]');
+    expect(region?.className).toContain('flex');
+    expect(region?.className).not.toContain('hidden');
+    expect(screen.getByRole('button', { name: /Delete \(3\)/ })).not.toBeNull();
+  });
+
+  it('gives the selection cancel button an X icon and screen-reader label', () => {
+    renderHarness();
+    fireEvent.click(screen.getByTestId('trigger-selection'));
+
+    const cancel = screen.getByRole('button', { name: 'Cancel' });
+    expect(cancel.getAttribute('aria-label')).toBe('Cancel');
+    expect(cancel.querySelector('.lucide-x')).not.toBeNull();
+    const label = Array.from(cancel.querySelectorAll('span')).find(
+      node => node.textContent === 'Cancel'
+    );
+    expect(label?.className).toContain('max-[359px]:sr-only');
+  });
+
   it('renders the secondary as an outline button before the primary', () => {
     renderHarness();
     fireEvent.click(screen.getByTestId('trigger-secondary'));
