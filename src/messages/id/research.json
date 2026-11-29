@@ -162,10 +162,11 @@
     "status_closed": "Sudah ditutup"
   },
   "joined_card": {
-    "progress": "{done} dari {total} dibagikan di batch ini",
-    "open_study": "Buka Studi",
-    "open_report": "Buka Laporan",
-    "participated": "Sudah ikut"
+    "meta_closes": "{kind} · tutup {date}",
+    "meta_opens": "{kind} · dibuka {date}",
+    "questionnaires_done": "{completed} dari {total} kuesioner selesai",
+    "shared_batch": "Anda membagikan batch ini",
+    "findings_to_read": "{count} temuan untuk dibaca"
   },
   "side_facts": {
     "run_by": "Diselenggarakan oleh",

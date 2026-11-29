@@ -162,10 +162,11 @@
     "status_closed": "Closed"
   },
   "joined_card": {
-    "progress": "{done} of {total} shared in this batch",
-    "open_study": "Open Study",
-    "open_report": "Open Report",
-    "participated": "Participated"
+    "meta_closes": "{kind} · closes {date}",
+    "meta_opens": "{kind} · opens {date}",
+    "questionnaires_done": "{completed} of {total} questionnaires done",
+    "shared_batch": "You shared this batch",
+    "findings_to_read": "{count} findings to read"
   },
   "side_facts": {
     "run_by": "Run by",

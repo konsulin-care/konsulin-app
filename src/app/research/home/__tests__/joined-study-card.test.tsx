@@ -78,12 +78,22 @@ function renderCard(overrides: Partial<JoinedStudyCardProps> = {}) {
 }
 
 describe('JoinedStudyCard', () => {
-  it('shows the title, group and lead and exactly one status chip', () => {
+  it('links the whole card title to the study', () => {
     renderCard();
 
-    expect(
-      screen.getByText('Konsulin Mental Health Survey')
-    ).toBeInTheDocument();
+    const link = screen.getByRole('link', {
+      name: 'Konsulin Mental Health Survey'
+    });
+    expect(link).toHaveAttribute('href', '/study?id=research');
+    expect(link).toHaveClass('after:absolute', 'after:inset-0');
+    expect(screen.queryByRole('link', { name: 'Open study' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /see report/i })).toBeNull();
+    expect(screen.queryByRole('link', { name: /report/i })).toBeNull();
+  });
+
+  it('shows the kicker, one status chip and the batch segments', () => {
+    renderCard();
+
     expect(
       screen.getByText('Konsulin Research Lab · led by Dr. Ada')
     ).toBeInTheDocument();
@@ -91,33 +101,43 @@ describe('JoinedStudyCard', () => {
     expect(screen.getByTestId('joined-card-status')).toHaveTextContent(
       'Needs you'
     );
+    expect(screen.getByTestId('joined-card-status')).toHaveClass(
+      'rounded-full'
+    );
+    expect(screen.getByTestId('batch-segments')).toBeInTheDocument();
   });
 
-  it('shows the batch line and shared progress for the current batch', () => {
+  it('shows the kind line and closing date in the meta line', () => {
     renderCard();
 
-    expect(screen.getByText('Batch 2 of 3')).toBeInTheDocument();
-    expect(screen.getByText('1 of 2 shared in this batch')).toBeInTheDocument();
-    expect(screen.getByTestId('joined-card-status')).toHaveTextContent(
-      'Needs you'
+    expect(screen.getByTestId('joined-card-meta')).toHaveTextContent(
+      `Batch 2 of 3 · closes ${formatBatchDate('2026-07-31', 'id')}`
     );
   });
 
-  it('shows a one-time study line when the study has a single batch', () => {
-    const batch = BATCHES[0];
+  it('shows questionnaires done for a half-finished current batch', () => {
+    renderCard();
+
+    expect(screen.getByTestId('joined-card-progress')).toHaveTextContent(
+      '1 of 2 questionnaires done'
+    );
+  });
+
+  it('shows the shared row when the current batch is complete', () => {
     renderCard({
       progress: makeProgress({
-        batches: [batch],
-        currentBatch: batch,
-        completedCount: 0,
-        totalCount: 1,
-        isComplete: false,
-        completedQuestionnaireIds: []
+        isComplete: true,
+        completedCount: 2,
+        completedQuestionnaireIds: ['phq2', 'big-five-inventory']
       })
     });
 
-    expect(screen.getByText('One-time study')).toBeInTheDocument();
-    expect(screen.getByText('0 of 1 shared in this batch')).toBeInTheDocument();
+    expect(screen.getByTestId('joined-card-progress')).toHaveTextContent(
+      'You shared this batch'
+    );
+    expect(screen.getByTestId('joined-card-status')).toHaveTextContent(
+      'Shared this batch'
+    );
   });
 
   it('shows the next batch opening date when no batch is open', () => {
@@ -125,130 +145,72 @@ describe('JoinedStudyCard', () => {
       progress: makeProgress({ currentBatch: null, completedCount: 0 })
     });
 
-    expect(
-      screen.getByText(
-        `Next batch opens ${formatBatchDate('2026-08-01', 'id')}`
-      )
-    ).toBeInTheDocument();
+    expect(screen.getByTestId('joined-card-meta')).toHaveTextContent(
+      `Batch 3 of 3 · opens ${formatBatchDate('2026-08-01', 'id')}`
+    );
     expect(screen.queryByTestId('joined-card-progress')).toBeNull();
   });
 
-  it('renders a single Open Report link for a participated study, open or closed', () => {
-    renderCard({
-      progress: makeProgress({
-        history: [
-          {
-            batchId: 'batch-1',
-            start: '2026-06-01',
-            end: '2026-06-30',
-            participated: true
-          }
-        ]
-      })
-    });
-
-    expect(screen.getByRole('link', { name: 'Open Report' })).toHaveAttribute(
-      'href',
-      '/report?id=research'
-    );
-    expect(screen.queryByRole('link', { name: 'Open Study' })).toBeNull();
-    expect(screen.queryByRole('link', { name: 'See your report' })).toBeNull();
+  it('shows the findings row only when the study has findings', () => {
+    renderCard();
+    expect(screen.queryByTestId('joined-card-findings')).toBeNull();
 
     renderCard({
-      status: 'closed',
       progress: makeProgress({
         study: {
-          resourceType: 'ResearchStudy',
-          id: 'research',
-          status: 'completed',
-          title: 'Konsulin Mental Health Survey'
-        },
-        currentBatch: null,
-        history: [
-          {
-            batchId: 'batch-1',
-            start: '2026-06-01',
-            end: '2026-06-30',
-            participated: true
-          }
-        ]
+          ...makeProgress().study,
+          note: [
+            { text: 'Sleep improved.', time: '2026-07-05T10:00:00Z' },
+            { text: 'Mood held steady.', time: '2026-07-06T10:00:00Z' }
+          ]
+        }
       })
     });
 
     expect(
-      screen.getAllByRole('link', { name: 'Open Report' }).at(-1)
-    ).toHaveAttribute('href', '/report?id=research');
+      screen.getAllByTestId('joined-card-findings').at(-1)
+    ).toHaveTextContent('2 findings to read');
   });
 
-  it('renders Open Study as a link when open and as a disabled button when closed', () => {
-    renderCard();
-
-    expect(screen.getByRole('link', { name: 'Open Study' })).toHaveAttribute(
-      'href',
-      '/study?id=research'
-    );
-    expect(screen.queryByRole('link', { name: 'Open Report' })).toBeNull();
-  });
-
-  it('renders a disabled Open Study button and no link when closed without participation', () => {
-    renderCard({
-      status: 'closed',
-      progress: makeProgress({ currentBatch: null })
-    });
-
-    expect(screen.getByRole('button', { name: 'Open Study' })).toBeDisabled();
-    expect(screen.queryByRole('link', { name: 'Open Study' })).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Open Report' })).toBeNull();
-  });
-
-  it('shows the participated badge only for a study the participant answered', () => {
-    renderCard({
-      progress: makeProgress({
-        history: [
-          {
-            batchId: 'batch-1',
-            start: '2026-06-01',
-            end: '2026-06-30',
-            participated: true
-          }
-        ]
-      })
-    });
-
-    expect(screen.getByTestId('joined-card-participated')).toHaveTextContent(
-      'Participated'
-    );
-  });
-
-  it('stretches the card to its grid cell and pins the action to the bottom', () => {
+  it('ends with the share footer button', () => {
     renderCard();
 
     const card = screen.getByTestId('joined-study-card');
-    expect(card).toHaveClass('h-full');
-    expect(card.lastElementChild).toHaveClass('mt-auto');
+    expect(card.lastElementChild?.tagName).toBe('BUTTON');
+    expect(card.lastElementChild).toHaveTextContent('Click to share');
   });
 
-  it('uses the charcoal action with paper foreground text', () => {
+  it('stretches to its grid cell with the section card classes', () => {
     renderCard();
 
-    const action = screen.getByRole('link', { name: 'Open Study' });
-    expect(action).toHaveClass('bg-primary', 'text-primary-foreground');
+    const card = screen.getByTestId('joined-study-card');
+    expect(card.tagName).toBe('SECTION');
+    expect(card).toHaveClass(
+      'relative',
+      'flex',
+      'h-full',
+      'flex-col',
+      'gap-3',
+      'rounded-lg',
+      'border',
+      'p-4'
+    );
+    expect(card.className).toContain('hover:ring-2');
+    expect(card.className).toContain('focus-within:ring-2');
   });
 
-  it('hides the participated badge when no batch was answered', () => {
-    renderCard({
-      progress: makeProgress({
-        history: [
-          {
-            batchId: 'batch-1',
-            start: '2026-06-01',
-            end: '2026-06-30',
-            participated: false
-          }
-        ]
-      })
-    });
+  it('marks a closed study', () => {
+    renderCard({ status: 'closed' });
 
-    expect(screen.queryByTestId('joined-card-participated')).toBeNull();
+    expect(screen.getByTestId('joined-card-status')).toHaveTextContent(
+      'Closed'
+    );
+  });
+
+  it('renders a loading placeholder instead of the card', () => {
+    renderCard({ isLoading: true });
+
+    expect(screen.getByTestId('joined-card-loading')).toBeInTheDocument();
+    expect(screen.queryByTestId('joined-study-card')).toBeNull();
   });
 });
