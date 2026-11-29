@@ -1,5 +1,5 @@
 import type { ResearchStudyWithBatches } from '@/services/api/researcher';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import ManageHeader from '../manage-header';
 
@@ -35,7 +35,7 @@ const STUDY: ResearchStudyWithBatches = {
 };
 
 describe('ManageHeader', () => {
-  it('renders the share icon button and an edit icon link labelled Edit study', () => {
+  it('renders the share icon button labelled Share study link', () => {
     render(
       <ManageHeader
         study={STUDY}
@@ -46,13 +46,9 @@ describe('ManageHeader', () => {
     expect(
       screen.getByRole('button', { name: 'Share study link' })
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Edit study' })).toHaveAttribute(
-      'href',
-      '/research/edit?id=study-1&page=title'
-    );
   });
 
-  it('reveals the coming-soon status when the Export data button is clicked', () => {
+  it('renders no Edit study link and no Export data button', () => {
     render(
       <ManageHeader
         study={STUDY}
@@ -60,14 +56,11 @@ describe('ManageHeader', () => {
       />
     );
 
-    const exportButton = screen.getByRole('button', { name: 'Export data' });
-    expect(exportButton).toHaveClass('bg-primary');
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
-
-    fireEvent.click(exportButton);
-
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Export is coming soon.'
-    );
+    expect(
+      screen.queryByRole('link', { name: 'Edit study' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Export data' })
+    ).not.toBeInTheDocument();
   });
 });

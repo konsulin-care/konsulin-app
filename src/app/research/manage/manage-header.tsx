@@ -2,13 +2,10 @@
 
 import StudyShareButton from '@/app/research/researcher/study-share-button';
 import { StudyStatusChip } from '@/app/research/researcher/study-status-chip';
-import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/i18n';
 import type { ResearchStudyWithBatches } from '@/services/api/researcher';
 import type { ResearcherStudyStatus } from '@/utils/fhir/researcher-study-status';
-import { Pencil } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
 
 /** Props of the manage page header. */
 export interface ManageHeaderProps {
@@ -20,10 +17,11 @@ export interface ManageHeaderProps {
 
 /**
  * Header of the manage page: back link to the researcher home, sponsor, study
- * title, status chip and the share, edit and export actions.
+ * title, status chip and the share action.
  *
  * The action row wraps under the title block on phones and sits to the right on
- * wider screens.
+ * wider screens. Page level actions (update, export) live in the content action
+ * bar instead.
  *
  * @param props - Study and its derived status.
  * @returns The header element.
@@ -33,7 +31,6 @@ export default function ManageHeader({
   status
 }: Readonly<ManageHeaderProps>) {
   const t = useTranslations('research');
-  const [showComingSoon, setShowComingSoon] = useState(false);
   const studyId = study.study.id ?? '';
 
   return (
@@ -54,65 +51,28 @@ export default function ManageHeader({
           </h1>
           <StudyStatusChip status={status} />
         </div>
-        <ManageActions
-          studyId={studyId}
-          exportLabel={t('manage.export_action')}
-          onExport={() => {
-            setShowComingSoon(true);
-          }}
-        />
+        <ManageActions studyId={studyId} />
       </div>
-      {showComingSoon ? (
-        <p role='status' className='text-muted-foreground text-sm'>
-          {t('manage.export_coming_soon')}
-        </p>
-      ) : null}
     </header>
   );
 }
 
 /** Props of the manage header action row. */
 interface ManageActionsProps {
-  /** Identifier of the study used by the share and edit actions. */
+  /** Identifier of the study used by the share action. */
   studyId: string;
-  /** Translated label of the export button. */
-  exportLabel: string;
-  /** Called when the export button is pressed. */
-  onExport: () => void;
 }
 
 /**
- * Action row of the manage header: share, edit and export.
+ * Action row of the manage header: the study share icon only.
  *
- * @param props - Study id, export label and export handler.
+ * @param props - Study id.
  * @returns The action row element.
  */
-function ManageActions({
-  studyId,
-  exportLabel,
-  onExport
-}: Readonly<ManageActionsProps>) {
-  const t = useTranslations('research');
-
+function ManageActions({ studyId }: Readonly<ManageActionsProps>) {
   return (
     <div className='flex flex-wrap items-center gap-2'>
       <StudyShareButton studyId={studyId} variant='icon' />
-      <Button asChild variant='ghost' size='icon' className='min-h-11 min-w-11'>
-        <Link
-          href={`/research/edit?id=${studyId}&page=title`}
-          aria-label={t('manage.edit_action')}
-        >
-          <Pencil className='h-4 w-4' aria-hidden='true' />
-        </Link>
-      </Button>
-      <Button
-        type='button'
-        variant='default'
-        className='min-h-11'
-        onClick={onExport}
-      >
-        {exportLabel}
-      </Button>
     </div>
   );
 }
