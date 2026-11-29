@@ -80,7 +80,7 @@ describe('FindingsSection', () => {
     render(<FindingsSection items={[item(0, undefined, { batchIndex: 2 })]} />);
 
     expect(screen.getByText('Batch 2')).toBeInTheDocument();
-    expect(screen.queryByTestId('findings-batch')).not.toBeNull();
+    expect(screen.getByTestId('findings-batch')).toBeInTheDocument();
   });
 
   it('renders a locked finding as a blurred placeholder without its text', () => {

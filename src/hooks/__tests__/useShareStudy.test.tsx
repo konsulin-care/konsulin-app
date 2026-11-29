@@ -17,16 +17,6 @@ describe('useShareStudy', () => {
     `I'm taking part in ${TITLE} on Konsulin. Join me:\n` +
     'https://konsulin.care/study?id=study-x';
 
-  it('uses the exact English and Indonesian share texts', () => {
-    expect(enResearch.share_message).toBe(
-      "I'm taking part in {title} on Konsulin. Join me:"
-    );
-    expect(idResearch.share_message).toBe(
-      'Saya ikut serta dalam {title} di Konsulin. Ikut juga:'
-    );
-    expect(MESSAGE).not.toContain('citizen scientist');
-  });
-
   beforeEach(() => {
     window.localStorage.clear();
     Object.defineProperty(window, 'location', {
@@ -37,6 +27,16 @@ describe('useShareStudy', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('uses the exact English and Indonesian share texts', () => {
+    expect(enResearch.share_message).toBe(
+      "I'm taking part in {title} on Konsulin. Join me:"
+    );
+    expect(idResearch.share_message).toBe(
+      'Saya ikut serta dalam {title} di Konsulin. Ikut juga:'
+    );
+    expect(MESSAGE).not.toContain('citizen scientist');
   });
 
   it('builds a study-scoped patient share url', () => {

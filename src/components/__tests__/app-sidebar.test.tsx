@@ -140,48 +140,36 @@ describe('AppSidebar', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('marks Home current only on exactly /', () => {
-    renderSidebar('Patient', '/');
-    const nav = getNav();
-    expect(within(nav).getByRole('link', { name: 'Home' })).toHaveAttribute(
-      'aria-current',
-      'page'
-    );
-    expect(
-      within(nav).getByRole('link', { name: 'Write Journal' })
-    ).not.toHaveAttribute('aria-current');
-  });
+  it.each([
+    { role: 'Patient', pathname: '/', currentLink: 'Home' },
+    { role: 'Researcher', pathname: '/research', currentLink: 'Home' },
+    {
+      role: 'Patient',
+      pathname: '/journal?tab=recent',
+      currentLink: 'Write Journal'
+    },
+    {
+      role: 'Patient',
+      pathname: '/journal/entry-1',
+      currentLink: 'Write Journal'
+    }
+  ])(
+    'marks $currentLink current on $pathname without activating sibling segments',
+    ({ role, pathname, currentLink }) => {
+      renderSidebar(role, pathname);
+      const nav = getNav();
 
-  it('marks Home current on /research and its nested paths', () => {
-    renderSidebar('Researcher', '/research');
-    const nav = getNav();
-    expect(within(nav).getByRole('link', { name: 'Home' })).toHaveAttribute(
-      'aria-current',
-      'page'
-    );
-  });
+      const current = within(nav).getByRole('link', { name: currentLink });
+      expect(current).toHaveAttribute('aria-current', 'page');
 
-  it('ignores the query string and keeps Home inactive off /', () => {
-    renderSidebar('Patient', '/journal?tab=recent');
-    const nav = getNav();
-    expect(within(nav).getByRole('link', { name: 'Home' })).not.toHaveAttribute(
-      'aria-current'
-    );
-    expect(
-      within(nav).getByRole('link', { name: 'Write Journal' })
-    ).toHaveAttribute('aria-current', 'page');
-  });
-
-  it('matches nested paths but not partial segments', () => {
-    renderSidebar('Patient', '/journal/entry-1');
-    const nav = getNav();
-    expect(
-      within(nav).getByRole('link', { name: 'Write Journal' })
-    ).toHaveAttribute('aria-current', 'page');
-    expect(
-      within(nav).getByRole('link', { name: 'View Schedule' })
-    ).not.toHaveAttribute('aria-current');
-  });
+      within(nav)
+        .getAllByRole('link')
+        .filter(link => link !== current)
+        .forEach(link => {
+          expect(link).not.toHaveAttribute('aria-current');
+        });
+    }
+  );
 
   it('keeps every nav item flex-aligned without line clamping', () => {
     renderSidebar('Patient');
