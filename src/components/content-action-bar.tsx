@@ -169,8 +169,7 @@ export default function ContentActionBar() {
   }
 
   return (
-    <div
-      role='region'
+    <section
       aria-label={t('page_actions')}
       data-slot='content-action-bar'
       className={
@@ -200,6 +199,6 @@ export default function ContentActionBar() {
           }}
         />
       )}
-    </div>
+    </section>
   );
 }

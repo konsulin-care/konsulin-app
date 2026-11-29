@@ -1,6 +1,6 @@
 import AppChrome from '@/components/app-chrome';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { createElement, useEffect } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -219,13 +219,11 @@ describe('AppChrome', () => {
 
     const main = screen.getByRole('main');
     const child = screen.getByTestId('child');
-    const bar = main.querySelector('[data-slot="content-action-bar"]');
+    const bar = within(main).getByRole('region', { name: 'page_actions' });
 
-    expect(bar).not.toBeNull();
-    expect(bar).toHaveAttribute('role', 'region');
+    expect(bar).toHaveAttribute('data-slot', 'content-action-bar');
     expect(
-      child.compareDocumentPosition(bar as Node) &
-        Node.DOCUMENT_POSITION_FOLLOWING
+      child.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
   });
 
