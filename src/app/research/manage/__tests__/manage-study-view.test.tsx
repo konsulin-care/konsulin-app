@@ -47,8 +47,6 @@ vi.mock('@/services/api/research-counts', () => ({
   useBatchCounts: (batchId?: string) => mockUseBatchCounts(batchId)
 }));
 
-vi.mock('../finding-drawer', () => ({ default: () => null }));
-
 vi.mock('@/services/api/research-findings', () => {
   class TestStudyConflictError extends Error {}
   return {
