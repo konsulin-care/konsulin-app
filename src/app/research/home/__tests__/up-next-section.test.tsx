@@ -2,7 +2,7 @@ import type { QuestionnaireInfo } from '@/services/api/research';
 import type { StudyProgress } from '@/utils/fhir/research';
 import type { UpNextItem } from '@/utils/fhir/research-queue';
 import { formatBatchDate } from '@/utils/format-batch-date';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import UpNextSection, { type UpNextSectionProps } from '../up-next-section';
 
@@ -101,8 +101,7 @@ function renderSection(overrides: Partial<UpNextSectionProps> = {}) {
 
 describe('UpNextSection', () => {
   it('shows the first item card and starts the lead study', () => {
-    const onStart = vi.fn();
-    renderSection({ onStart });
+    renderSection();
 
     expect(
       screen.getByText(
@@ -117,10 +116,14 @@ describe('UpNextSection', () => {
     expect(
       screen.getByText('Stop whenever you like. A screening, not a diagnosis.')
     ).toBeInTheDocument();
+  });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Start, about 8 min' }));
+  it('renders no start button in the lead card', () => {
+    renderSection();
 
-    expect(onStart).toHaveBeenCalledWith(LEAD_STUDY, 'phq2');
+    const lead = screen.getByTestId('up-next-lead');
+    expect(within(lead).queryByRole('button')).toBeNull();
+    expect(screen.queryByTestId('up-next-start-phq2')).toBeNull();
   });
 
   it('shows the shared note, three rows and the count of the rest', () => {
@@ -169,9 +172,10 @@ describe('UpNextSection', () => {
       'You have not joined a study yet. Pick one below.'
     );
     expect(screen.queryByTestId('up-next-up-to-date')).toBeNull();
-    expect(
-      screen.getByRole('link', { name: 'Browse studies' })
-    ).toHaveAttribute('href', '/studies');
+    const link = screen.getByRole('link', { name: 'Browse studies' });
+    expect(link).toHaveAttribute('href', '/studies');
+    expect(link.className).not.toContain('bg-secondary');
+    expect(link.className).toContain('text-turquoise-deep');
   });
 
   it('shows a skeleton while loading', () => {

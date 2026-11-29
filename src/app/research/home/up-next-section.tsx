@@ -68,42 +68,14 @@ function SharedNote({ item }: Readonly<{ item: UpNextItem }>) {
   );
 }
 
-function StartButton({
-  questionnaireId,
-  minutes,
-  onStart
-}: Readonly<{
-  questionnaireId: string;
-  minutes: number | null;
-  onStart: () => void;
-}>) {
-  const t = useTranslations('research');
-  const label =
-    minutes === null
-      ? t('up_next.start')
-      : t('up_next.start_minutes', { minutes });
-  return (
-    <Button
-      type='button'
-      variant='action'
-      data-testid={`up-next-start-${questionnaireId}`}
-      onClick={onStart}
-    >
-      {label}
-    </Button>
-  );
-}
-
 function LeadCard({
   item,
   titleMap,
-  groupLabel,
-  onStart
+  groupLabel
 }: Readonly<{
   item: UpNextItem;
   titleMap: ReadonlyMap<string, QuestionnaireInfo>;
   groupLabel: string;
-  onStart: (study: StudyProgress, questionnaireId: string) => void;
 }>) {
   const t = useTranslations('research');
   const locale = useLocale();
@@ -125,11 +97,6 @@ function LeadCard({
         {timeLabel === null ? null : ` · ${timeLabel}`}
       </p>
       <SharedNote item={item} />
-      <StartButton
-        questionnaireId={item.questionnaireId}
-        minutes={minutes}
-        onStart={() => onStart(item.leadStudy, item.questionnaireId)}
-      />
       <p className='text-muted-foreground text-xs'>
         {t('up_next.reassurance')}
       </p>
@@ -194,7 +161,7 @@ function NothingJoined() {
       className='border-border bg-card flex flex-col gap-3 rounded-lg border p-4'
     >
       <p className='text-charcoal-700 text-sm'>{t('up_next.nothing_joined')}</p>
-      <Button variant='action' asChild className='self-start'>
+      <Button variant='link' asChild className='self-start'>
         <Link href='/studies'>{t('up_next.browse')}</Link>
       </Button>
     </div>
@@ -273,12 +240,7 @@ export default function UpNextSection({
       className='flex flex-col gap-3'
       aria-label={t('up_next.then')}
     >
-      <LeadCard
-        item={lead}
-        titleMap={titleMap}
-        groupLabel={groupLabel(lead)}
-        onStart={onStart}
-      />
+      <LeadCard item={lead} titleMap={titleMap} groupLabel={groupLabel(lead)} />
       {rows.length === 0 ? null : (
         <>
           <h3 className='text-foreground text-sm font-bold'>

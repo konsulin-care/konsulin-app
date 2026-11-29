@@ -1,6 +1,6 @@
 import { wrapper } from '@/__tests__/react-test-utils';
 import type { ParticipantHomeData } from '@/app/research/home/use-participant-home';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ResearchContent from '../research-content';
 import { makeStudyProgress, TITLE_MAP } from './research-fixtures';
@@ -124,13 +124,12 @@ describe('ResearchContent participant home', () => {
     expect(screen.queryByTestId('section-header-2')).toBeNull();
   });
 
-  it('starts the lead study of the up-next item', () => {
-    const onStart = vi.fn();
-    renderParticipant(makeHome(), onStart);
+  it('renders the up-next lead card without a start button', () => {
+    renderParticipant(makeHome());
 
-    fireEvent.click(screen.getByTestId('up-next-start-phq2'));
-
-    expect(onStart).toHaveBeenCalledWith(STUDY, 'phq2');
+    const lead = screen.getByTestId('up-next-lead');
+    expect(lead).toBeInTheDocument();
+    expect(within(lead).queryByRole('button')).toBeNull();
   });
 
   it('renders no carousel element', () => {
