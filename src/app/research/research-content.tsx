@@ -13,6 +13,7 @@ import JoinedStudyCard from './home/joined-study-card';
 import OpenToJoin from './home/open-to-join';
 import TrustStrip from './home/trust-strip';
 import UpNextSection from './home/up-next-section';
+import { useParticipantFabAction } from './home/use-participant-fab-action';
 import { useParticipantHome } from './home/use-participant-home';
 import ResearchSkeleton from './research-skeleton';
 import ResearcherContent from './researcher-content';
@@ -80,6 +81,11 @@ function ParticipantHome({
 }: Readonly<Pick<ResearchContentProps, 'onStart'>>) {
   const home = useParticipantHome();
   const upNextStudy = home.queue[0]?.leadStudy.study ?? null;
+  useParticipantFabAction({
+    queue: home.queue,
+    onStart,
+    titleMap: home.titleMap
+  });
 
   return (
     <div data-testid='participant-home' className='flex flex-col gap-6'>

@@ -262,19 +262,32 @@ describe('ResearchPage', () => {
     expect(mockReplace).toHaveBeenCalledWith('/study?id=study-b&ref=p_ABC123');
   });
 
-  it('dispatches no FAB action for a patient home', () => {
+  it('dispatches a Start action that starts the lead study', () => {
+    mockUseAuth.mockReturnValue({
+      state: { userInfo: { fhirId: 'patient-123', role_name: 'Patient' } },
+      isLoading: false
+    });
     mockUseResearchProgress.mockReturnValue({
-      data: makeProgress(),
+      data: makeProgress({ consentedStudyIds: ['research'] }),
       isLoading: false
     });
 
     render(<ResearchPage />, { wrapper });
 
-    expect(
-      dispatchedActions.filter(
-        action => action.type === 'SET_ACTION' && action.config !== null
-      )
-    ).toHaveLength(0);
+    const start = dispatchedActions.find(
+      action =>
+        action.type === 'SET_ACTION' &&
+        action.config?.label?.startsWith('Start')
+    );
+    expect(start).toBeDefined();
+    if (start?.type !== 'SET_ACTION' || !start.config) {
+      throw new Error('expected a Start FAB action');
+    }
+    start.config.onAction();
+
+    expect(mockPush).toHaveBeenCalledWith(
+      '/assessments?id=phq2&study=research'
+    );
   });
 
   it('clears the FAB action when the component unmounts', () => {
