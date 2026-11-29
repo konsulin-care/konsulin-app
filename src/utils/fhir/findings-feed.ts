@@ -62,7 +62,7 @@ function itemsOf(
         ? f.participantCount
         : undefined,
     batchIndex: batchIndexOf(f.batchId, batches),
-    locked: joined ? false : true
+    locked: !joined
   }));
 }
 

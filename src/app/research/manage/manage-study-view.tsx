@@ -47,9 +47,9 @@ export default function ManageStudyView({
     <div className='flex flex-col gap-6'>
       <ManageHeader study={study} status={status} />
       {showExportNotice ? (
-        <p role='status' className='text-muted-foreground text-sm'>
+        <output className='text-muted-foreground block text-sm'>
           {t('manage.export_coming_soon')}
-        </p>
+        </output>
       ) : null}
       <BatchTimeline study={study} today={reference} />
     </div>
