@@ -35,7 +35,7 @@ func clientIP(r *http.Request) string {
 	}
 
 	if forwarded := strings.TrimSpace(r.Header.Get(headerXRealIP)); forwarded != "" {
-		if ip := net.ParseIP(forwarded); ip != nil {
+		if net.ParseIP(forwarded) != nil {
 			return forwarded
 		}
 	}

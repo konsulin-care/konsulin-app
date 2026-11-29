@@ -114,6 +114,28 @@ func TestBackendProxyCache_sharedAcrossUsers(t *testing.T) {
 	}
 }
 
+// TestBackendProxyCache_setsNosniff verifies that both a cache MISS and a cache
+// HIT response pin the content type with X-Content-Type-Options: nosniff.
+func TestBackendProxyCache_setsNosniff(t *testing.T) {
+	upstream := newCacheTestUpstream(t)
+	proxyURL := newCachedProxyServer(t, upstream)
+
+	missResp, _ := doGet(t, proxyURL, "/proxy/fhir/Questionnaire", "Bearer user-a")
+	hitResp, _ := doGet(t, proxyURL, "/proxy/fhir/Questionnaire", "Bearer user-b")
+
+	if got := missResp.Header.Get("X-Cache"); got != "MISS" {
+		t.Fatalf("expected first X-Cache MISS, got %q", got)
+	}
+	if got := hitResp.Header.Get("X-Cache"); got != "HIT" {
+		t.Fatalf("expected second X-Cache HIT, got %q", got)
+	}
+	for name, resp := range map[string]*http.Response{"MISS": missResp, "HIT": hitResp} {
+		if got := resp.Header.Get("X-Content-Type-Options"); got != "nosniff" {
+			t.Errorf("expected %s X-Content-Type-Options nosniff, got %q", name, got)
+		}
+	}
+}
+
 func TestBackendProxyCache_forwardsNonCacheable(t *testing.T) {
 	upstream := newCacheTestUpstream(t)
 	proxyURL := newCachedProxyServer(t, upstream)

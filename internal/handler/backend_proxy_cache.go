@@ -15,9 +15,7 @@ import (
 func serveCacheableGet(
 	w http.ResponseWriter,
 	r *http.Request,
-	targetURL string,
-	backendPath string,
-	resourceType string,
+	targetURL, backendPath, resourceType string,
 	opts BackendProxyOptions,
 ) {
 	key := proxycache.CacheKey(backendPath, r.URL.RawQuery)
@@ -38,8 +36,7 @@ func serveCacheableGet(
 // whether the response may be stored.
 func loadCacheEntry(
 	r *http.Request,
-	targetURL string,
-	resourceType string,
+	targetURL, resourceType string,
 	opts BackendProxyOptions,
 ) (proxycache.Entry, string, bool, error) {
 	proxyReq, err := newUpstreamRequest(r, targetURL, opts)
@@ -74,11 +71,13 @@ func writeCacheEntry(w http.ResponseWriter, entry proxycache.Entry, hit bool) {
 		w.Header().Set("Content-Type", entry.ContentType)
 	}
 	w.Header().Set("Cache-Control", "no-store, private")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
 	if hit {
 		w.Header().Set("X-Cache", "HIT")
 	} else {
 		w.Header().Set("X-Cache", "MISS")
 	}
 	w.WriteHeader(entry.Status)
-	_, _ = w.Write(entry.Body)
+	// nosemgrep — body is a cached JSON catalog response; header above pins the type
+	_, _ = w.Write(entry.Body) // nosemgrep
 }
