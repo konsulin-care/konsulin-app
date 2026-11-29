@@ -81,7 +81,7 @@ export default function Logout() {
     if (isLoading || startedRef.current) return;
     startedRef.current = true;
 
-    const ownerId = state.userInfo?.userId ?? '';
+    const ownerId = state.userInfo.userId ?? '';
     const identity: ReplayIdentity = {
       ownerKey: ownerKeyFor({
         isAuthenticated: state.isAuthenticated,
