@@ -148,7 +148,7 @@ describe('CollectiveGoal', () => {
       name: 'Participant goal'
     });
     expect(bar.className).toContain('bg-muted');
-    expect(bar.querySelector('.bg-turquoise-deep')).not.toBeNull();
+    expect(bar.querySelector('[data-state]')).not.toBeNull();
     expect(screen.getAllByTestId('goal-tick')).toHaveLength(3);
     expect(screen.getByText('7 of 100')).toBeInTheDocument();
   });

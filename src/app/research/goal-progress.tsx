@@ -1,5 +1,6 @@
 'use client';
 
+import { Progress } from '@/components/ui/progress';
 import { useTranslations } from '@/i18n';
 
 /** Tick positions rendered across the goal track, in percent. */
@@ -27,17 +28,11 @@ export function GoalProgress({ count, target }: Readonly<GoalProgressProps>) {
 
   return (
     <div className='flex w-full flex-col gap-1'>
-      <div
-        role='progressbar'
-        aria-label={t('goal.bar_label')}
-        aria-valuenow={percent}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        className='bg-muted relative h-1.5 rounded-full'
-      >
-        <div
-          className='bg-turquoise-deep h-full rounded-full'
-          style={{ width: `${percent}%` }}
+      <div className='relative'>
+        <Progress
+          aria-label={t('goal.bar_label')}
+          value={percent / 100}
+          className='bg-muted h-1.5'
         />
         {TICK_POSITIONS.map(position => (
           <span

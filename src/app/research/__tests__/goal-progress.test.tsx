@@ -20,7 +20,7 @@ describe('GoalProgress', () => {
     expect(bar.className).toContain('rounded-full');
     expect(bar).toHaveAttribute('aria-valuenow', '30');
 
-    const fill = bar.querySelector('.bg-turquoise-deep');
+    const fill = bar.querySelector('[data-state]');
     expect(fill).not.toBeNull();
     expect(fill?.getAttribute('style')).toContain('width: 30%');
 
@@ -46,9 +46,9 @@ describe('GoalProgress', () => {
       name: 'Participant goal'
     });
     expect(bar).toHaveAttribute('aria-valuenow', '100');
-    expect(
-      bar.querySelector('.bg-turquoise-deep')?.getAttribute('style')
-    ).toContain('width: 100%');
+    expect(bar.querySelector('[data-state]')?.getAttribute('style')).toContain(
+      'width: 100%'
+    );
     expect(screen.getByText('150 of 100')).toBeInTheDocument();
   });
 });
