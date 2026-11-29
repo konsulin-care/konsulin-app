@@ -328,6 +328,7 @@
     "batch_count": "{count} batches",
     "batch_responses_one": "{count} response",
     "batch_responses": "{count} responses",
+    "batch_counts": "{responses} responses · {completions} finished",
     "post_finding": "Post finding",
     "write_finding": "Write finding",
     "edit_finding": "Edit finding",

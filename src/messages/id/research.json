@@ -328,6 +328,7 @@
     "batch_count": "{count} batch",
     "batch_responses_one": "{count} respons",
     "batch_responses": "{count} respons",
+    "batch_counts": "{responses} respons · {completions} selesai",
     "post_finding": "Bagikan temuan",
     "write_finding": "Tulis temuan",
     "edit_finding": "Edit temuan",

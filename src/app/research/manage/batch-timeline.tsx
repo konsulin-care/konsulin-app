@@ -4,10 +4,7 @@ import ParticipantProgress from '@/app/research/researcher/participant-progress'
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/i18n';
 import { useLocale } from '@/lib/locale';
-import {
-  useBatchParticipantCount,
-  useStudyParticipantCount
-} from '@/services/api/research-counts';
+import { useBatchCounts } from '@/services/api/research-counts';
 import type { ResearchStudyWithBatches } from '@/services/api/researcher';
 import type { ResearchBatch } from '@/utils/fhir/research';
 import { getResearchTarget } from '@/utils/fhir/research-target';
@@ -29,16 +26,14 @@ export interface BatchTimelineProps {
 /** State of one batch relative to the reference date. */
 type BatchState = 'closed' | 'open' | 'upcoming';
 
-/** Message key carrying the label of each batch state. */
 const STATE_KEY: Record<BatchState, string> = {
   closed: 'manage.batch_closed',
   open: 'manage.batch_open',
   upcoming: 'manage.batch_upcoming'
 };
-
 const ROW_CLASS = 'border-border flex flex-col gap-2 rounded-lg border p-3';
 const META_CLASS = 'text-muted-foreground text-xs';
-const DATE_CLASS = 'text-muted-foreground text-xs';
+const DATE_CLASS = META_CLASS;
 
 /**
  * Classifies a batch relative to the reference date.
@@ -51,6 +46,19 @@ function stateOf(batch: ResearchBatch, today: string): BatchState {
   if (batch.end < today) return 'closed';
   if (batch.start <= today) return 'open';
   return 'upcoming';
+}
+
+function focusBatchId(
+  batches: readonly ResearchBatch[],
+  today: string
+): string | undefined {
+  const open = batches
+    .filter(batch => batch.start <= today && today <= batch.end)
+    .toSorted((a, b) => a.end.localeCompare(b.end))[0];
+  const latestStarted = batches
+    .filter(batch => batch.start <= today)
+    .toSorted((a, b) => b.start.localeCompare(a.start))[0];
+  return (open ?? latestStarted)?.id;
 }
 
 /**
@@ -172,8 +180,9 @@ function TimelineRow({
   const locale = useLocale();
   const state = stateOf(batch, today);
   const started = batch.start <= today;
-  const { data: responses } = useBatchParticipantCount(started ? batch : null);
-  const count = responses ?? 0;
+  const { responses, completions } = useBatchCounts(
+    started ? batch.id : undefined
+  );
 
   return (
     <li
@@ -192,7 +201,7 @@ function TimelineRow({
         <span className='text-charcoal-700 text-xs'>{t(STATE_KEY[state])}</span>
         {started ? (
           <span data-testid='timeline-responses' className={META_CLASS}>
-            {t(countKey(count, 'manage.batch_responses'), { count })}
+            {t('manage.batch_counts', { responses, completions })}
           </span>
         ) : null}
       </div>
@@ -221,9 +230,7 @@ export default function BatchTimeline({
 }: Readonly<BatchTimelineProps>) {
   const t = useTranslations('research');
   const target = getResearchTarget(study.study) ?? 0;
-  const { data: participantCount, isLoading } = useStudyParticipantCount(
-    study.study.id
-  );
+  const { completions } = useBatchCounts(focusBatchId(study.batches, today));
   const findings = useMemo(() => readFindings(study.study), [study.study]);
   const byBatch = useMemo(() => {
     const map = new Map<string, StudyFinding>();
@@ -248,11 +255,7 @@ export default function BatchTimeline({
         data-testid='timeline-summary'
         className='border-border flex flex-col gap-2 border-b pb-3'
       >
-        <ParticipantProgress
-          count={participantCount ?? 0}
-          target={target}
-          isLoading={isLoading}
-        />
+        <ParticipantProgress count={completions} target={target} />
         <p data-testid='timeline-batch-count' className={META_CLASS}>
           {t(countKey(batchCount, 'manage.batch_count'), { count: batchCount })}
         </p>

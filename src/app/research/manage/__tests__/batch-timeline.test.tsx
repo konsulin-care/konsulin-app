@@ -8,11 +8,9 @@ import type { Annotation, Extension } from 'fhir/r4';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import BatchTimeline from '../batch-timeline';
 
-const { mockUseBatchParticipantCount, mockUseStudyParticipantCount } =
-  vi.hoisted(() => ({
-    mockUseBatchParticipantCount: vi.fn(),
-    mockUseStudyParticipantCount: vi.fn()
-  }));
+const { mockUseBatchCounts } = vi.hoisted(() => ({
+  mockUseBatchCounts: vi.fn()
+}));
 
 vi.mock('@/i18n', async () => {
   const { createUseTranslationsMock } =
@@ -23,18 +21,15 @@ vi.mock('@/i18n', async () => {
 vi.mock('@/lib/locale', () => ({ useLocale: () => 'en' }));
 
 vi.mock('@/services/api/research-counts', () => ({
-  useStudyParticipantCount: (studyId?: string) =>
-    mockUseStudyParticipantCount(studyId),
-  useBatchParticipantCount: (batch: ResearchBatch | null) =>
-    mockUseBatchParticipantCount(batch)
+  useBatchCounts: (batchId?: string) => mockUseBatchCounts(batchId)
 }));
 
 const TODAY = '2026-02-10';
 
-/** Completion count per batch fixture. */
-const RESPONSES: Record<string, number> = {
-  'batch-1': 7,
-  'batch-2': 3
+/** Responses and completions per batch fixture. */
+const COUNTS: Record<string, { responses: number; completions: number }> = {
+  'batch-1': { responses: 7, completions: 5 },
+  'batch-2': { responses: 3, completions: 2 }
 };
 
 /** Builds a batch window fixture. */
@@ -107,16 +102,10 @@ function makeStudy(): ResearchStudyWithBatches {
 
 describe('BatchTimeline', () => {
   beforeEach(() => {
-    mockUseStudyParticipantCount.mockReturnValue({
-      data: 12,
-      isLoading: false
+    mockUseBatchCounts.mockImplementation((batchId?: string) => {
+      const counts = batchId ? COUNTS[batchId] : undefined;
+      return counts ?? { responses: 0, completions: 0 };
     });
-    mockUseBatchParticipantCount.mockImplementation(
-      (b: ResearchBatch | null) => ({
-        data: b ? (RESPONSES[b.id] ?? 0) : 0,
-        isLoading: false
-      })
-    );
   });
 
   it('renders one row per batch with its number, range, state and responses', () => {
@@ -135,14 +124,14 @@ describe('BatchTimeline', () => {
     );
     expect(rows[0]).toHaveTextContent('Closed');
     expect(within(rows[0]).getByTestId('timeline-responses')).toHaveTextContent(
-      '7 responses'
+      '7 responses · 5 finished'
     );
 
     expect(rows[1]).toHaveAttribute('data-state', 'open');
     expect(rows[1]).toHaveTextContent('Batch 2');
     expect(rows[1]).toHaveTextContent('Open');
     expect(within(rows[1]).getByTestId('timeline-responses')).toHaveTextContent(
-      '3 responses'
+      '3 responses · 2 finished'
     );
 
     expect(rows[2]).toHaveAttribute('data-state', 'upcoming');
@@ -150,17 +139,33 @@ describe('BatchTimeline', () => {
     expect(within(rows[2]).queryByTestId('timeline-responses')).toBeNull();
   });
 
-  it('renders the summary strip with progress, batch count and findings', () => {
+  it('renders the summary strip with focus batch completions, batch count and findings', () => {
     render(
       <BatchTimeline study={makeStudy()} today={TODAY} onWrite={vi.fn()} />
     );
 
-    expect(mockUseStudyParticipantCount).toHaveBeenCalledWith('study-1');
+    expect(mockUseBatchCounts).toHaveBeenCalledWith('batch-2');
     const summary = screen.getByTestId('timeline-summary');
-    expect(summary).toHaveTextContent('12 of 100 participants');
+    expect(summary).toHaveTextContent('2 of 100 participants');
     expect(summary).toHaveTextContent('3 batches');
     expect(summary).toHaveTextContent('Findings 1 of 3');
     expect(screen.getByText('Batches')).toBeInTheDocument();
+  });
+
+  it('uses the latest started batch completions when no batch is open', () => {
+    const study = makeStudy();
+    render(
+      <BatchTimeline
+        study={{ ...study, batches: study.batches.slice(0, 2) }}
+        today='2026-03-10'
+        onWrite={vi.fn()}
+      />
+    );
+
+    expect(mockUseBatchCounts).toHaveBeenCalledWith('batch-2');
+    expect(screen.getByTestId('timeline-summary')).toHaveTextContent(
+      '2 of 100 participants'
+    );
   });
 
   it('uses the singular batch count for a single batch', () => {
