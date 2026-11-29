@@ -72,6 +72,7 @@ clinic admins keep the dashboard home.
 | Primary action button per screen | `@docs/ADR/034-primary-action-button.md`      |
 | Researcher manage page           | `@docs/ADR/036-researcher-manage-page.md`     |
 | Batch mapped findings            | `@docs/ADR/038-batch-mapped-findings.md`      |
+| Research response tags           | `@docs/ADR/039-research-response-tags.md`     |
 | Hidden scrollbars                | `@docs/ADR/037-hidden-scrollbars.md`          |
 | Design token system              | `@docs/ADR/026-design-token-system.md`        |
 | Client cache persistence         | `@docs/ADR/028-client-cache-persistence.md`   |
