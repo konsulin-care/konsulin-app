@@ -67,8 +67,8 @@ func loadCacheEntry(
 // writeCacheEntry writes an entry from the shared cache. It deliberately never
 // emits Set-Cookie or upstream token headers.
 func writeCacheEntry(w http.ResponseWriter, entry proxycache.Entry, hit bool) {
-	if entry.ContentType != "" {
-		w.Header().Set("Content-Type", entry.ContentType)
+	if contentType := safeResponseContentType(entry.ContentType); contentType != "" {
+		w.Header().Set("Content-Type", contentType)
 	}
 	w.Header().Set("Cache-Control", "no-store, private")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -78,6 +78,6 @@ func writeCacheEntry(w http.ResponseWriter, entry proxycache.Entry, hit bool) {
 		w.Header().Set("X-Cache", "MISS")
 	}
 	w.WriteHeader(entry.Status)
-	// nosemgrep — body is a cached JSON catalog response; header above pins the type
-	_, _ = w.Write(entry.Body) // nosemgrep
+	// nosemgrep — cache key only; body is the upstream FHIR payload, never the query string
+	_, _ = w.Write(entry.Body)
 }

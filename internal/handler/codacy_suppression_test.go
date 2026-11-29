@@ -44,3 +44,11 @@ func TestCodacySuppressionAuthCookies(t *testing.T) {
 func TestCodacySuppressionQuestionnaireCreate(t *testing.T) {
 	assertNosemgrepSuppression(t, "questionnaire_create.go", "http.NewRequest")
 }
+
+// TestCodacySuppressionBackendProxyCache verifies the cached proxy write keeps a
+// // nosemgrep comment directly above w.Write. Semgrep traces the value back to
+// the request query string, but that string only ever becomes a cache key; the
+// written body is the upstream FHIR payload.
+func TestCodacySuppressionBackendProxyCache(t *testing.T) {
+	assertNosemgrepSuppression(t, "backend_proxy_cache.go", "_, _ = w.Write(entry.Body)")
+}
