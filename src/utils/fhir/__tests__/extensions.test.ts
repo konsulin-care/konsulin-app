@@ -38,7 +38,7 @@ describe('FhirExtensionUrls', () => {
 });
 
 describe('FhirSystems', () => {
-  it('defines the nine canonical system URLs without duplication', () => {
+  it('defines the twelve canonical system URLs without duplication', () => {
     expect(new Set(Object.keys(FhirSystems))).toEqual(
       new Set([
         'assessmentContext',
@@ -46,7 +46,10 @@ describe('FhirSystems', () => {
         'lucide',
         'nuccTaxonomy',
         'practitionerRole',
+        'researchBatch',
+        'researchMilestone',
         'researchReferral',
+        'researchStudy',
         'snomedSct',
         'ucum',
         'usageContext'

@@ -53,7 +53,10 @@ export const FhirSystems = {
   nuccTaxonomy: 'http://nucc.org/taxonomy', //NOSONAR
   practitionerRole: 'http://terminology.hl7.org/CodeSystem/practitioner-role', //NOSONAR
   snomedSct: 'http://snomed.info/sct', //NOSONAR
-  researchReferral: 'http://konsulin.care/fhir/CodeSystem/research-referral' //NOSONAR
+  researchReferral: 'http://konsulin.care/fhir/CodeSystem/research-referral', //NOSONAR
+  researchStudy: 'http://konsulin.care/fhir/CodeSystem/research-study', //NOSONAR
+  researchBatch: 'http://konsulin.care/fhir/CodeSystem/research-batch', //NOSONAR
+  researchMilestone: 'http://konsulin.care/fhir/CodeSystem/research-milestone' //NOSONAR
 } as const;
 
 type WithExtension = { extension?: Extension[] };
