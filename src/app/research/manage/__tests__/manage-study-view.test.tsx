@@ -1,16 +1,17 @@
+import type { FabAction } from '@/context/fabContext';
 import type { ResearchStudyWithBatches } from '@/services/api/researcher';
 import { FhirExtensionUrls } from '@/utils/fhir/extensions';
 import type { ResearchBatch } from '@/utils/fhir/research';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { Annotation } from 'fhir/r4';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ManageStudyView from '../manage-study-view';
 
-const { mockUseStudyParticipantCount, mockUseBatchParticipantCount } =
-  vi.hoisted(() => ({
-    mockUseStudyParticipantCount: vi.fn(),
-    mockUseBatchParticipantCount: vi.fn()
-  }));
+const { mockDispatch, mockPush, mockUseBatchCounts } = vi.hoisted(() => ({
+  mockDispatch: vi.fn(),
+  mockPush: vi.fn(),
+  mockUseBatchCounts: vi.fn()
+}));
 
 vi.mock('@/i18n', async () => {
   const { createUseTranslationsMock } =
@@ -32,11 +33,19 @@ vi.mock('react-toastify', () => ({
   toast: { success: vi.fn() }
 }));
 
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: mockPush })
+}));
+
+vi.mock('@/context/fabContext', () => ({
+  useFab: () => ({
+    dispatch: mockDispatch,
+    state: { action: null, selection: null, menu: null, panelOpen: false }
+  })
+}));
+
 vi.mock('@/services/api/research-counts', () => ({
-  useStudyParticipantCount: (studyId?: string) =>
-    mockUseStudyParticipantCount(studyId),
-  useBatchParticipantCount: (batch: ResearchBatch | null) =>
-    mockUseBatchParticipantCount(batch)
+  useBatchCounts: (batchId?: string) => mockUseBatchCounts(batchId)
 }));
 
 vi.mock('../finding-drawer', () => ({
@@ -89,61 +98,71 @@ function makeStudy(notes: Annotation[] = []): ResearchStudyWithBatches {
   };
 }
 
-/** Study whose only batch has not started yet. */
-const UPCOMING = {
-  ...makeStudy(),
-  batches: [batch('batch-1', '2026-03-01', '2026-03-31')]
-};
-
-/**
- * Counts the buttons rendered with the turquoise action variant.
- *
- * @returns The number of action-variant buttons.
- */
-function countActionButtons(): number {
-  return screen
-    .queryAllByRole('button')
-    .filter(button => button.classList.contains('bg-secondary')).length;
+/** Returns the last dispatched SET_ACTION config. */
+function lastActionConfig() {
+  const actions = mockDispatch.mock.calls
+    .map(([action]) => action as FabAction)
+    .filter(
+      (action): action is Extract<FabAction, { type: 'SET_ACTION' }> =>
+        action.type === 'SET_ACTION'
+    );
+  return actions.at(-1)?.config ?? null;
 }
 
 describe('ManageStudyView', () => {
   beforeEach(() => {
-    mockUseStudyParticipantCount.mockReturnValue({
-      data: 12,
-      isLoading: false
-    });
-    mockUseBatchParticipantCount.mockReturnValue({
-      data: 7,
-      isLoading: false
-    });
+    mockDispatch.mockClear();
+    mockPush.mockClear();
+    mockUseBatchCounts.mockReturnValue({ data: 7, isLoading: false });
   });
 
-  it('renders exactly one action-variant button, Post finding', () => {
+  it('dispatches the update primary with an export secondary', () => {
+    mockUseBatchCounts.mockReturnValue({ responses: 7, completions: 4 });
     render(<ManageStudyView study={makeStudy()} today={TODAY} />);
 
-    expect(countActionButtons()).toBe(1);
-    const button = screen.getByRole('button', { name: 'Post finding' });
-    expect(button).toHaveClass('bg-secondary');
-    expect(button).toBeEnabled();
-  });
+    const config = lastActionConfig();
+    expect(config?.label).toBe('Update study');
+    expect(config?.secondary).toHaveLength(1);
+    expect(config?.secondary?.[0].label).toBe('Export data');
 
-  it('disables Post finding when no batch has started', () => {
-    render(<ManageStudyView study={UPCOMING} today={TODAY} />);
-
-    expect(screen.getByRole('button', { name: 'Post finding' })).toBeDisabled();
-  });
-
-  it('opens the finding drawer without a preselected batch', () => {
-    render(<ManageStudyView study={makeStudy()} today={TODAY} />);
-
-    expect(screen.queryByTestId('finding-drawer')).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Post finding' }));
-
-    expect(screen.getByTestId('finding-drawer')).toHaveAttribute(
-      'data-batch-id',
-      ''
+    act(() => {
+      config?.onAction();
+    });
+    expect(mockPush).toHaveBeenCalledWith(
+      '/research/edit?id=study-1&page=title'
     );
+  });
+
+  it('shows the coming-soon status when the export secondary runs', () => {
+    render(<ManageStudyView study={makeStudy()} today={TODAY} />);
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
+    const secondary = lastActionConfig()?.secondary?.[0];
+    act(() => {
+      secondary?.onAction();
+    });
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Export is coming soon.'
+    );
+  });
+
+  it('renders no Post finding button and clears the action on unmount', () => {
+    const { unmount } = render(
+      <ManageStudyView study={makeStudy()} today={TODAY} />
+    );
+
+    expect(
+      screen.queryByRole('button', { name: 'Post finding' })
+    ).not.toBeInTheDocument();
+
+    unmount();
+
+    expect(mockDispatch).toHaveBeenLastCalledWith({
+      type: 'SET_ACTION',
+      config: null
+    });
   });
 
   it('opens the finding drawer preselected to the batch of a Write action', () => {
