@@ -1,4 +1,3 @@
-import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/i18n';
 import Link from 'next/link';
 
@@ -7,31 +6,29 @@ export interface TakePartPanelProps {
   isJoined: boolean;
   batchComplete?: boolean;
   isRepeated?: boolean;
-  minutes?: number;
   /** Formatted date the next batch opens, when none is open. */
   nextBatchOpens?: string;
   isClosed?: boolean;
   isLead?: boolean;
-  onTakePart: () => void;
-  onContinue?: () => void;
 }
 
 /**
- * Participant call to action for a study page.
- * @param props Viewer state, study id and handlers.
- * @returns The panel for the viewer's current state.
+ * Participant status panel for a study page.
+ *
+ * The take-part and continue actions live in the page FAB, so this panel only
+ * renders the helper, status texts, and links for the viewer's state.
+ *
+ * @param props Viewer state and study id.
+ * @returns The panel for the viewer's current state, or null when the FAB owns it.
  */
 export function TakePartPanel({
   studyId,
   isJoined,
   batchComplete,
   isRepeated,
-  minutes,
   nextBatchOpens,
   isClosed,
-  isLead,
-  onTakePart,
-  onContinue
+  isLead
 }: TakePartPanelProps) {
   const t = useTranslations('research');
   const tc = useTranslations('common');
@@ -78,12 +75,7 @@ export function TakePartPanel({
 
   if (!isJoined) {
     return (
-      <div className='flex flex-col gap-2'>
-        <Button className='min-h-11 rounded-lg' onClick={onTakePart}>
-          {t('take_part.button')}
-        </Button>
-        <p className='text-muted-foreground text-sm'>{t('take_part.helper')}</p>
-      </div>
+      <p className='text-muted-foreground text-sm'>{t('take_part.helper')}</p>
     );
   }
 
@@ -106,9 +98,5 @@ export function TakePartPanel({
     );
   }
 
-  return (
-    <Button className='min-h-11 rounded-lg' onClick={onContinue}>
-      {minutes ? t('take_part.continue', { minutes }) : t('take_part.start')}
-    </Button>
-  );
+  return null;
 }

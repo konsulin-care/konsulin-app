@@ -2,11 +2,11 @@
 
 import { useRuntimeConfig } from '@/components/general/runtime-config-provider';
 import ReferralNotice from '@/components/research/referral-notice';
-import ShareResearchButton from '@/components/research/share-research-button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Roles } from '@/constants/roles';
 import { useAuth } from '@/context/auth/authContext';
 import { useReferralWrite } from '@/hooks/useReferralWrite';
+import { useShareStudy } from '@/hooks/useShareStudy';
 import { useTranslations } from '@/i18n';
 import { useResearchProgress } from '@/services/api/research';
 import { useStudyById } from '@/services/api/research-study';
@@ -21,6 +21,7 @@ import { StudyNotFound } from './study-not-found';
 import StudyOverview from './study-overview';
 import { StudySideFacts } from './study-side-facts';
 import { TakePartPanel } from './take-part-panel';
+import { useStudyFabAction } from './use-study-fab-action';
 
 const EMPTY_IDS: string[] = [];
 
@@ -135,6 +136,20 @@ function StudyBody(props: BodyProps) {
     authState?.userInfo?.role_name === Roles.Researcher &&
     study.principalInvestigator?.reference === `Practitioner/${fhirId}`;
   const consented = isConsented(study.id ?? '');
+  const { handleShare } = useShareStudy({
+    studyId: study.id ?? '',
+    isPatient,
+    fhirId,
+    title: study.title
+  });
+  useStudyFabAction({
+    data,
+    isLead,
+    isClosed: study.status !== 'active',
+    consented,
+    participate,
+    share: handleShare
+  });
 
   return (
     <div className='grid gap-6 lg:grid-cols-3'>
@@ -159,14 +174,6 @@ function StudyBody(props: BodyProps) {
           isJoined={consented}
           isClosed={study.status !== 'active'}
           isLead={isLead}
-          onTakePart={() => participate(data)}
-          onContinue={() => participate(data)}
-        />
-        <ShareResearchButton
-          title={study.title ?? ''}
-          isPatient={isPatient}
-          fhirId={fhirId}
-          studyId={study.id}
         />
         <StudySideFacts
           study={study}
