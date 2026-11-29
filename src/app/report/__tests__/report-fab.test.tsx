@@ -183,6 +183,39 @@ describe('ReportFab patient actions', () => {
     );
   });
 
+  it('carries a secondary share action on the continue primary', async () => {
+    renderFab(
+      makeStudy({
+        batches: [AUGUST_BATCH, SEPTEMBER_BATCH],
+        currentBatch: AUGUST_BATCH,
+        firstUncompletedQuestionnaireId: 'phq2'
+      })
+    );
+    const action = dispatchedAction();
+    const secondary = action.secondary ?? [];
+    expect(secondary).toHaveLength(1);
+    expect(secondary[0].label).toBe(enCommon.report.fab_share);
+    expect(secondary[0].icon).toBe(Share2);
+    await secondary[0].onAction();
+    expect(mockHandleShare).toHaveBeenCalledTimes(1);
+  });
+
+  it('carries a secondary share action on the remind primary', async () => {
+    renderFab(
+      makeStudy({
+        batches: [AUGUST_BATCH, SEPTEMBER_BATCH],
+        currentBatch: AUGUST_BATCH
+      })
+    );
+    const action = dispatchedAction();
+    const secondary = action.secondary ?? [];
+    expect(secondary).toHaveLength(1);
+    expect(secondary[0].label).toBe(enCommon.report.fab_share);
+    expect(secondary[0].icon).toBe(Share2);
+    await secondary[0].onAction();
+    expect(mockHandleShare).toHaveBeenCalledTimes(1);
+  });
+
   it('offers the localized share label with Share2 when no next batch exists', async () => {
     renderFab(
       makeStudy({ batches: [AUGUST_BATCH], currentBatch: AUGUST_BATCH })
@@ -190,6 +223,7 @@ describe('ReportFab patient actions', () => {
     const action = dispatchedAction();
     expect(action.label).toBe(enCommon.report.fab_share);
     expect(action.icon).toBe(Share2);
+    expect(action.secondary ?? []).toHaveLength(0);
     await action.onAction();
     expect(mockHandleShare).toHaveBeenCalledTimes(1);
   });

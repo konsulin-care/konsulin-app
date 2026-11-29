@@ -99,6 +99,16 @@ export function ReportFab({
     );
   }, [study, studyId, router]);
 
+  /** Share action offered alongside the continue and remind primaries. */
+  const shareSecondary = useMemo(
+    () => ({
+      label: t('report.fab_share'),
+      icon: Share2,
+      onAction: handleShare
+    }),
+    [t, handleShare]
+  );
+
   const handleRemind = useCallback(() => {
     if (study === null || nextBatch === null) return;
     addToCalendar({
@@ -121,7 +131,8 @@ export function ReportFab({
         config: {
           label: t('report.fab_continue'),
           icon: ClipboardList,
-          onAction: handleContinue
+          onAction: handleContinue,
+          secondary: [shareSecondary]
         }
       });
     } else if (nextBatch !== null && study !== null) {
@@ -130,7 +141,8 @@ export function ReportFab({
         config: {
           label: t('report.fab_remind'),
           icon: CalendarPlus,
-          onAction: handleRemind
+          onAction: handleRemind,
+          secondary: [shareSecondary]
         }
       });
     } else {
@@ -152,7 +164,8 @@ export function ReportFab({
     t,
     handleContinue,
     handleRemind,
-    handleShare
+    handleShare,
+    shareSecondary
   ]);
 
   // Clears the action when the report page goes away; runs only on
