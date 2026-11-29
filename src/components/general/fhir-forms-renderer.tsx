@@ -12,6 +12,10 @@ import { useTranslations } from '@/i18n';
 import { useSubmitQuestionnaire } from '@/services/api/assessment';
 import { useResearchProgress } from '@/services/api/research';
 import { nextAssessmentInStudy } from '@/utils/fhir/research';
+import {
+  buildResearchTags,
+  withResearchTags
+} from '@/utils/fhir/research-tags';
 import { BookCheck } from 'lucide-react';
 import Image from 'next/image';
 
@@ -151,6 +155,44 @@ function FhirFormsRenderer(props: FhirFormsRendererProps) {
     isResearchFlow &&
     Boolean(continuation) &&
     !continuation?.nextQuestionnaireId;
+
+  /** Server-side progress for the study the continuation chain belongs to. */
+  const continuationStudy = useMemo(
+    () =>
+      researchProgress?.studies.find(
+        item => item.study.id === continuation?.studyId
+      ),
+    [researchProgress, continuation?.studyId]
+  );
+
+  /**
+   * Research meta.tag codings for the submitted response. Null for
+   * non-research flows and when the continuation batch cannot be resolved.
+   * The batch-complete milestone is only added when the server-known
+   * completions did not already cover every questionnaire in the batch.
+   */
+  const researchTags = useMemo(() => {
+    const batch = continuationStudy?.currentBatch;
+    const resolvedStudyId = continuation?.studyId ?? studyId;
+    if (!isResearchFlow || !batch || !resolvedStudyId) return null;
+    const serverCompleted = new Set(
+      continuationStudy?.completedQuestionnaireIds
+    );
+    const completesBatch =
+      isBatchComplete &&
+      batch.questionnaireIds.some(id => !serverCompleted.has(id));
+    return buildResearchTags({
+      studyId: resolvedStudyId,
+      batchId: batch.id,
+      completesBatch
+    });
+  }, [
+    isResearchFlow,
+    continuation,
+    continuationStudy,
+    studyId,
+    isBatchComplete
+  ]);
 
   /** Title of the study the completed batch belongs to, for the share invite. */
   const studyTitle =
@@ -318,11 +360,10 @@ function FhirFormsRenderer(props: FhirFormsRendererProps) {
     }
 
     try {
-      const submitResult = await submitQuestionnaire({
-        ...questionnaireResponse,
-        author,
-        subject
-      });
+      const payload = { ...questionnaireResponse, author, subject };
+      const submitResult = await submitQuestionnaire(
+        researchTags ? withResearchTags(payload, researchTags) : payload
+      );
 
       if (isOfflineQueuedResult(submitResult)) {
         // The response is saved locally and will replay later. Show the
