@@ -1,0 +1,7 @@
+# Semgrep CI skips TypeScript test files, mirroring the test paths already
+# excluded in .codacy.yml. Test fixtures are not shipped code, so their
+# prototype-pollution matches (static fixture and INSTRUMENTS lookups) are
+# false positives. Keep this list limited to test globs.
+**/__tests__/**
+**/*.test.ts
+**/*.test.tsx
