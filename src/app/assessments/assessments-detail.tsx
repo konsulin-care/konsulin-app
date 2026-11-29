@@ -50,9 +50,9 @@ export default function AssessmentsDetail() {
   const { data: todaySessions, isLoading: isPatientListLoading } =
     useTodaySessions();
 
-  const role = authState?.userInfo?.role_name;
+  const role = authState.userInfo.role_name;
   const isPractitioner = role === Roles.Practitioner;
-  const practitionerId = isPractitioner ? authState?.userInfo?.fhirId : null;
+  const practitionerId = isPractitioner ? authState.userInfo.fhirId : null;
   /** Only patients and guests assess themselves; every other role fills the
    * form for a patient picked from the participant selector. */
   const isSelfPatient = role === Roles.Patient || role === Roles.Guest;
@@ -104,7 +104,7 @@ export default function AssessmentsDetail() {
           questionnaire={questionnaire?.[0]?.resource}
           isAuthenticated={authState.isAuthenticated}
           patientId={
-            isSelfPatient ? (authState?.userInfo?.fhirId ?? '') : participantId
+            isSelfPatient ? (authState.userInfo.fhirId ?? '') : participantId
           }
           formType={
             questionnaire?.[0]?.resource?.useContext?.[0]?.valueCodeableConcept
