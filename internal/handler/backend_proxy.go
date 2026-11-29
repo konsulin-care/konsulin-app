@@ -229,11 +229,17 @@ var strippedHeaders = map[string]bool{
 }
 
 func writeProxyResponse(w http.ResponseWriter, resp *http.Response, cookieMappings []HeaderCookieMapping, cookieSecure bool) {
+	upstreamContentType := resp.Header.Get("Content-Type")
 	for k, vs := range resp.Header {
 		if hopByHopHeaders[http.CanonicalHeaderKey(k)] {
 			continue
 		}
 		if strippedHeaders[http.CanonicalHeaderKey(k)] {
+			continue
+		}
+		// Content-Type is re-derived below from the sanitised upstream value so
+		// an unsafe type never renders upstream markup on the app origin.
+		if http.CanonicalHeaderKey(k) == "Content-Type" {
 			continue
 		}
 		for _, v := range vs {
@@ -283,6 +289,10 @@ func writeProxyResponse(w http.ResponseWriter, resp *http.Response, cookieMappin
 	// applies heuristic caching when the upstream sends ETag/Last-Modified
 	// without Cache-Control (e.g. HAPI FHIR direct resource reads).
 	w.Header().Set("Cache-Control", "no-store, private")
+	if contentType := safeResponseContentType(upstreamContentType); contentType != "" {
+		w.Header().Set("Content-Type", contentType)
+	}
+	w.Header().Set("X-Content-Type-Options", "nosniff")
 
 	w.WriteHeader(resp.StatusCode)
 	_, _ = io.Copy(w, resp.Body)

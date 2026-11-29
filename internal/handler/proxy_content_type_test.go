@@ -48,3 +48,40 @@ func TestCachedProxy_sanitizesHtmlContentType(t *testing.T) {
 		}
 	}
 }
+
+// doNonCachedGet sends a GET through a proxy built without the shared cache, so
+// the request takes the forwardAndWrite path, and returns its response.
+func doNonCachedGet(t *testing.T, upstreamURL, path string) *http.Response {
+	t.Helper()
+	proxy := NewBackendProxyHandler(BackendProxyOptions{BackendBaseURL: upstreamURL})
+	srv := httptest.NewServer(proxy)
+	t.Cleanup(srv.Close)
+
+	resp, _ := doGet(t, srv.URL, path, "")
+	return resp
+}
+
+// TestNonCachedProxy_sanitizesHtmlContentType verifies the non-cached write path
+// downgrades an upstream HTML type and pins it with nosniff.
+func TestNonCachedProxy_sanitizesHtmlContentType(t *testing.T) {
+	upstream := newContentTypeUpstream(t, "text/html; charset=utf-8")
+	resp := doNonCachedGet(t, upstream.URL, "/proxy/fhir/Questionnaire")
+
+	if got := resp.Header.Get("Content-Type"); got != opaqueContentType {
+		t.Errorf("expected Content-Type %q, got %q", opaqueContentType, got)
+	}
+	if got := resp.Header.Get("X-Content-Type-Options"); got != "nosniff" {
+		t.Errorf("expected X-Content-Type-Options nosniff, got %q", got)
+	}
+}
+
+// TestNonCachedProxy_keepsJsonContentType verifies a FHIR JSON type passes
+// through the non-cached write path unchanged.
+func TestNonCachedProxy_keepsJsonContentType(t *testing.T) {
+	upstream := newContentTypeUpstream(t, "application/fhir+json")
+	resp := doNonCachedGet(t, upstream.URL, "/proxy/fhir/Questionnaire")
+
+	if got := resp.Header.Get("Content-Type"); got != "application/fhir+json" {
+		t.Errorf("expected Content-Type application/fhir+json, got %q", got)
+	}
+}
