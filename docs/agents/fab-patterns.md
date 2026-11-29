@@ -27,15 +27,15 @@ The speed-dial toggle label comes from `page-header.open_menu` /
 in the rail/sidebar instead (see ADR 031), except the page primary action, which
 renders in `ContentActionBar` inside `<main>` from md (see ADR 032).
 
-# Pages Without an Action
+# Page Actions and Secondary Actions
 
-The participant home (`/research`, also the patient and guest root `/`) and
-the study page (`/study?id=X`) dispatch no `SET_ACTION`. Their primary action
-is a button inside the card, so the FAB stays idle there.
+Every page primary goes through `SET_ACTION`; see
+`@docs/agents/action-bar-patterns.md` for the `ActionConfig.secondary` API and
+the desktop/mobile composition rules. A secondary or an active selection moves
+the action bar onto mobile and hides the FAB pill.
 
-The all-studies page (`/studies`) also dispatches nothing. Only the researcher
-home keeps a page action ("Register Survey", icon FlaskConical) and the
-research form pages dispatch Next/Submit through `use-fab-action.ts`.
+The all-studies page (`/studies`) dispatches no action. The research form pages
+dispatch Next/Submit through `use-fab-action.ts`.
 
 # Wiring Action State
 
