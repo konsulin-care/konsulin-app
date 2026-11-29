@@ -123,9 +123,9 @@
   },
   "given": {
     "title": "Yang telah Anda berikan",
-    "questionnaires": "kuesioner dibagikan",
-    "minutes": "menit waktu Anda",
-    "studies": "studi yang terbantu"
+    "questionnaires_done": "Kuesioner selesai",
+    "studies_joined": "Studi yang diikuti",
+    "findings_to_read": "Temuan untuk dibaca"
   },
   "researcher_slide": {
     "batches_one": "{count} batch",

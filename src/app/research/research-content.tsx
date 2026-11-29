@@ -81,6 +81,10 @@ function ParticipantHome({
 }: Readonly<Pick<ResearchContentProps, 'onStart'>>) {
   const home = useParticipantHome();
   const upNextStudy = home.queue[0]?.leadStudy.study ?? null;
+  const joinedIds = new Set(home.joinedIds);
+  const findingsToRead = home.findings.filter(item =>
+    joinedIds.has(item.studyId)
+  ).length;
   useParticipantFabAction({
     queue: home.queue,
     onStart,
@@ -108,6 +112,7 @@ function ParticipantHome({
           />
           <GivenPanel
             totals={home.totals}
+            findingsToRead={findingsToRead}
             upNextStudy={upNextStudy}
             isGuest={home.isGuest}
             isLoading={home.isLoading}

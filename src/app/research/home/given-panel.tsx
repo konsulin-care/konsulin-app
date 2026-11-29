@@ -10,6 +10,8 @@ import type { ResearchStudy } from 'fhir/r4';
 export interface GivenPanelProps {
   /** Totals computed by computeGivenTotals. */
   totals: GivenTotals;
+  /** Number of feed findings the participant can read from joined studies. */
+  findingsToRead: number;
   /** Study featured by the up-next section, when any. */
   upNextStudy: ResearchStudy | null;
   /** True for a participant who has not signed in. */
@@ -23,16 +25,21 @@ export interface GivenPanelProps {
 }
 
 /**
- * Renders one label and value pair of the given panel.
+ * Renders one uppercase label and a large value, matching the researcher
+ * at-a-glance tile.
  *
  * @param props - Value to report and its label.
- * @returns The stat element.
+ * @returns The tile element.
  */
 function Stat({ value, label }: Readonly<{ value: number; label: string }>) {
   return (
-    <div className='flex flex-col gap-0.5'>
-      <span className='text-foreground text-lg font-bold'>{value}</span>
-      <span className='text-muted-foreground text-xs'>{label}</span>
+    <div className='flex flex-col gap-1'>
+      <span className='text-muted-foreground text-xs font-bold tracking-wide uppercase'>
+        {label}
+      </span>
+      <span className='text-foreground text-2xl leading-tight font-bold'>
+        {value}
+      </span>
     </div>
   );
 }
@@ -53,15 +60,17 @@ function GivenPanelLoading() {
 }
 
 /**
- * Participant home summary of what the participant has given: questionnaires
- * shared, minutes of their time and studies it counts toward. Patients also
- * see the collective count for the up-next study; guests never do.
+ * Participant home glance at what the participant has given: questionnaires
+ * done, studies joined and findings to read. Patients also see the collective
+ * count for the up-next study below the tiles; guests never do.
  *
- * @param props - Totals, up-next study, guest and consent status, states.
+ * @param props - Totals, findings count, up-next study, guest and consent
+ *   status, loading and error states.
  * @returns The panel element.
  */
 export default function GivenPanel({
   totals,
+  findingsToRead,
   upNextStudy,
   isGuest,
   isConsented = false,
@@ -93,13 +102,13 @@ export default function GivenPanel({
       <h2 className='text-foreground text-base font-bold'>
         {t('given.title')}
       </h2>
-      <div className='flex flex-wrap gap-6'>
+      <div className='grid grid-cols-1 gap-4 sm:grid-cols-3'>
         <Stat
           value={totals.questionnairesShared}
-          label={t('given.questionnaires')}
+          label={t('given.questionnaires_done')}
         />
-        <Stat value={totals.minutes} label={t('given.minutes')} />
-        <Stat value={totals.studies} label={t('given.studies')} />
+        <Stat value={totals.studies} label={t('given.studies_joined')} />
+        <Stat value={findingsToRead} label={t('given.findings_to_read')} />
       </div>
       {isGuest || upNextStudy === null ? null : (
         <CollectiveGoal

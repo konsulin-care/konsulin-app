@@ -123,9 +123,9 @@
   },
   "given": {
     "title": "What you have given",
-    "questionnaires": "questionnaires shared",
-    "minutes": "minutes of your time",
-    "studies": "studies it counts toward"
+    "questionnaires_done": "Questionnaires done",
+    "studies_joined": "Studies joined",
+    "findings_to_read": "Findings to read"
   },
   "researcher_slide": {
     "batches_one": "{count} batch",

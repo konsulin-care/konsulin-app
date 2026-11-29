@@ -42,6 +42,7 @@ function renderPanel(overrides: Partial<GivenPanelProps> = {}) {
   return render(
     <GivenPanel
       totals={{ questionnairesShared: 4, minutes: 32, studies: 2 }}
+      findingsToRead={3}
       upNextStudy={UP_NEXT_STUDY}
       isGuest={false}
       {...overrides}
@@ -50,16 +51,16 @@ function renderPanel(overrides: Partial<GivenPanelProps> = {}) {
 }
 
 describe('GivenPanel', () => {
-  it('shows questionnaires shared, minutes and studies from the totals', () => {
+  it('shows questionnaires done, studies joined and findings to read', () => {
     renderPanel();
 
     expect(screen.getByText('What you have given')).toBeInTheDocument();
+    expect(screen.getByText('Questionnaires done')).toBeInTheDocument();
     expect(screen.getByText('4')).toBeInTheDocument();
-    expect(screen.getByText('questionnaires shared')).toBeInTheDocument();
-    expect(screen.getByText('32')).toBeInTheDocument();
-    expect(screen.getByText('minutes of your time')).toBeInTheDocument();
+    expect(screen.getByText('Studies joined')).toBeInTheDocument();
     expect(screen.getByText('2')).toBeInTheDocument();
-    expect(screen.getByText('studies it counts toward')).toBeInTheDocument();
+    expect(screen.getByText('Findings to read')).toBeInTheDocument();
+    expect(screen.getByText('3')).toBeInTheDocument();
   });
 
   it('shows the collective count for the up-next study to patients', () => {
