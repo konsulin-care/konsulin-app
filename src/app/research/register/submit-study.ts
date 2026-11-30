@@ -27,7 +27,7 @@ export interface SubmitStudyOptions {
  * @param batches - batch form data
  * @returns PlanDefinition ids in batch order
  */
-async function createPlanDefinitions(
+function createPlanDefinitions(
   API: Awaited<ReturnType<typeof getAPI>>,
   batches: FormData['batches']
 ): Promise<(string | undefined)[]> {

@@ -63,6 +63,26 @@ const mockField = {
   ...mockBatch
 };
 
+/**
+ * Build a post mock resolving a plan id for PlanDefinition and a study id
+ * otherwise; it stays non-async because it never awaits.
+ * @returns the mocked post function
+ */
+function mockPost() {
+  return vi.fn<
+    (
+      url: string,
+      body: Record<string, unknown>
+    ) => Promise<{ data: { id: string } }>
+  >((url: string) =>
+    Promise.resolve(
+      url === '/fhir/PlanDefinition'
+        ? { data: { id: 'plan-1' } }
+        : { data: { id: 'study-1' } }
+    )
+  );
+}
+
 describe('schema - targetParticipants', () => {
   const validForm = {
     title: 'My Study',
@@ -366,16 +386,7 @@ describe('submitStudy', () => {
   });
 
   it('posts a ResearchStudy with the target participants extension', async () => {
-    const post = vi.fn<
-      (
-        url: string,
-        body: Record<string, unknown>
-      ) => Promise<{ data: { id: string } }>
-    >(async (url: string) =>
-      url === '/fhir/PlanDefinition'
-        ? { data: { id: 'plan-1' } }
-        : { data: { id: 'study-1' } }
-    );
+    const post = mockPost();
     const API = { post } as unknown as Parameters<typeof submitStudy>[0];
     const router = {
       push: vi.fn()
@@ -420,16 +431,7 @@ describe('submitStudy', () => {
   });
 
   it('posts the metadata, lead name and sponsor with its display', async () => {
-    const post = vi.fn<
-      (
-        url: string,
-        body: Record<string, unknown>
-      ) => Promise<{ data: { id: string } }>
-    >(async (url: string) =>
-      url === '/fhir/PlanDefinition'
-        ? { data: { id: 'plan-1' } }
-        : { data: { id: 'study-1' } }
-    );
+    const post = mockPost();
     const API = { post } as unknown as Parameters<typeof submitStudy>[0];
     const router = {
       push: vi.fn()
@@ -484,16 +486,7 @@ describe('submitStudy', () => {
   });
 
   it('posts no sponsor when the researcher has no organization', async () => {
-    const post = vi.fn<
-      (
-        url: string,
-        body: Record<string, unknown>
-      ) => Promise<{ data: { id: string } }>
-    >(async (url: string) =>
-      url === '/fhir/PlanDefinition'
-        ? { data: { id: 'plan-1' } }
-        : { data: { id: 'study-1' } }
-    );
+    const post = mockPost();
     const API = { post } as unknown as Parameters<typeof submitStudy>[0];
     const router = {
       push: vi.fn()

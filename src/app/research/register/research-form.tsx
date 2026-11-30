@@ -110,7 +110,10 @@ function useDraftPersistence(storageKey: string, values: FormData, page: Page) {
   useEffect(() => {
     if (isInitialMount.current) {
       isInitialMount.current = false;
-      return () => {};
+      // First mount only hydrates the stored draft: there is no timer to clear.
+      return () => {
+        /* no cleanup needed on the first mount */
+      };
     }
     const id = setTimeout(() => {
       localStorage.setItem(storageKey, JSON.stringify({ ...values, page }));
