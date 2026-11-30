@@ -1,9 +1,3 @@
-vi.mock('@/i18n', async () => {
-  const { createUseTranslationsMock } =
-    await import('@/i18n/__tests__/test-messages');
-  return { useTranslations: createUseTranslationsMock() };
-});
-
 import {
   makeStudyProgress,
   TITLE_MAP
@@ -14,6 +8,12 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { useParticipantFabAction } from '../use-participant-fab-action';
+
+vi.mock('@/i18n', async () => {
+  const { createUseTranslationsMock } =
+    await import('@/i18n/__tests__/test-messages');
+  return { useTranslations: createUseTranslationsMock() };
+});
 
 const { mockPush } = vi.hoisted(() => ({ mockPush: vi.fn() }));
 

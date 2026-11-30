@@ -1,9 +1,3 @@
-vi.mock('@/i18n', async () => {
-  const { createUseTranslationsMock } =
-    await import('@/i18n/__tests__/test-messages');
-  return { useTranslations: createUseTranslationsMock() };
-});
-
 import type { ActionConfig } from '@/components/fab/types';
 import { FabProvider, useFab } from '@/context/fabContext';
 import type { StudyProgress } from '@/utils/fhir/research';
@@ -14,6 +8,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ResearchFormActionsProvider } from '../research-form-actions-context';
 import { useResearchFabAction } from '../use-fab-action';
 import { makeStudyProgress } from './research-fixtures';
+
+vi.mock('@/i18n', async () => {
+  const { createUseTranslationsMock } =
+    await import('@/i18n/__tests__/test-messages');
+  return { useTranslations: createUseTranslationsMock() };
+});
 
 vi.mock('next/navigation', () => ({
   usePathname: vi.fn().mockReturnValue('/research/register'),
@@ -46,7 +46,12 @@ function FabStateReader() {
 /** Invokes useResearchFabAction and renders FabStateReader. */
 function TestHarness() {
   const router = useMemo(() => ({ push: vi.fn() }), []);
-  const participate = useMemo(() => () => {}, []);
+  const participate = useMemo(
+    () => () => {
+      /* noop */
+    },
+    []
+  );
 
   useResearchFabAction({
     isResearcher: true,
@@ -99,7 +104,12 @@ function renderWithFab(ui: React.ReactElement) {
 /** Hook caller for the researcher research-list action. */
 function ResearcherListHarness({ probe }: { probe: Probe }) {
   const router = useMemo(() => ({ push: vi.fn() }), []);
-  const participate = useMemo(() => () => {}, []);
+  const participate = useMemo(
+    () => () => {
+      /* noop */
+    },
+    []
+  );
 
   useResearchFabAction({
     isResearcher: true,

@@ -1,15 +1,15 @@
-vi.mock('@/i18n', async () => {
-  const { createUseTranslationsMock } =
-    await import('@/i18n/__tests__/test-messages');
-  return { useTranslations: createUseTranslationsMock() };
-});
-
 import { FabProvider, useFab } from '@/context/fabContext';
 import { render, screen, waitFor } from '@testing-library/react';
 import { useMemo, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { ResearchFormActionsProvider } from '../research-form-actions-context';
 import { useResearchFabAction } from '../use-fab-action';
+
+vi.mock('@/i18n', async () => {
+  const { createUseTranslationsMock } =
+    await import('@/i18n/__tests__/test-messages');
+  return { useTranslations: createUseTranslationsMock() };
+});
 
 vi.mock('next/navigation', () => ({
   usePathname: vi.fn().mockReturnValue('/research/register'),
