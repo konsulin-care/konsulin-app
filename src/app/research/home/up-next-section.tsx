@@ -29,15 +29,35 @@ export interface UpNextSectionProps {
   isError?: boolean;
 }
 
+/**
+ * Resolves the group name shown for a study, falling back when unknown.
+ *
+ * @param study - Study whose sponsor display name is preferred.
+ * @param fallback - Label used when the sponsor name is missing or blank.
+ * @returns The sponsor display name or the fallback.
+ */
 function groupNameOf(study: StudyProgress['study'], fallback: string): string {
   const display = study.sponsor?.display;
   return display && display.trim().length > 0 ? display : fallback;
 }
 
+/**
+ * Resolves the display title of a study.
+ *
+ * @param study - Study whose title is read.
+ * @returns The study title, its id, or an empty string.
+ */
 function studyTitleOf(study: StudyProgress['study']): string {
   return study.title ?? study.id ?? '';
 }
 
+/**
+ * Resolves the display title of a questionnaire.
+ *
+ * @param titleMap - Resolved questionnaire metadata by id.
+ * @param questionnaireId - Questionnaire id to look up.
+ * @returns The questionnaire title or the raw id as fallback.
+ */
 function titleOf(
   titleMap: ReadonlyMap<string, QuestionnaireInfo>,
   questionnaireId: string
@@ -45,6 +65,13 @@ function titleOf(
   return titleMap.get(questionnaireId)?.title ?? questionnaireId;
 }
 
+/**
+ * Resolves the estimated duration of a questionnaire.
+ *
+ * @param titleMap - Resolved questionnaire metadata by id.
+ * @param questionnaireId - Questionnaire id to look up.
+ * @returns The duration in minutes, or null when unknown.
+ */
 function minutesOf(
   titleMap: ReadonlyMap<string, QuestionnaireInfo>,
   questionnaireId: string
@@ -52,6 +79,12 @@ function minutesOf(
   return titleMap.get(questionnaireId)?.durationMinutes ?? null;
 }
 
+/**
+ * Renders the note listing the studies a questionnaire is shared across.
+ *
+ * @param props - Up-next item whose studies are described.
+ * @returns The note element, or null for a single-study item.
+ */
 function SharedNote({ item }: Readonly<{ item: UpNextItem }>) {
   const t = useTranslations('research');
   if (item.studies.length < 2) return null;
@@ -68,6 +101,12 @@ function SharedNote({ item }: Readonly<{ item: UpNextItem }>) {
   );
 }
 
+/**
+ * Renders the lead questionnaire as a full card.
+ *
+ * @param props - Lead item, questionnaire metadata and group label.
+ * @returns The lead card element.
+ */
 function LeadCard({
   item,
   titleMap,
@@ -104,6 +143,12 @@ function LeadCard({
   );
 }
 
+/**
+ * Renders one secondary questionnaire as a compact queue row.
+ *
+ * @param props - Queue item, questionnaire metadata, label and start handler.
+ * @returns The queue row element.
+ */
 function QueueRow({
   item,
   titleMap,
@@ -138,6 +183,11 @@ function QueueRow({
   );
 }
 
+/**
+ * Renders the thank-you state shown when nothing is waiting.
+ *
+ * @returns The up-to-date element.
+ */
 function UpToDate() {
   const t = useTranslations('research');
   return (
@@ -153,6 +203,11 @@ function UpToDate() {
   );
 }
 
+/**
+ * Renders the prompt shown when the participant has joined no study.
+ *
+ * @returns The nothing-joined element.
+ */
 function NothingJoined() {
   const t = useTranslations('research');
   return (
@@ -168,6 +223,11 @@ function NothingJoined() {
   );
 }
 
+/**
+ * Renders the loading skeleton of the up-next section.
+ *
+ * @returns The loading element.
+ */
 function UpNextLoading() {
   const t = useTranslations('research');
   return (
@@ -223,6 +283,12 @@ export default function UpNextSection({
   const [lead, ...rest] = items;
   const rows = rest.slice(0, ROW_LIMIT);
   const remaining = rest.length - rows.length;
+  /**
+   * Builds the group label describing the studies of an item.
+   *
+   * @param item - Up-next item whose studies are described.
+   * @returns The localized group label.
+   */
   const groupLabel = (item: UpNextItem) =>
     item.studies.length > 1
       ? t('up_next.for_studies', { count: item.studies.length })
