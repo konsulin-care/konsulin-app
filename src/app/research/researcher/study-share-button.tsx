@@ -47,7 +47,7 @@ export default function StudyShareButton({
   /** Stop the card overlay from navigating and trigger the share handler. */
   const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation();
-    void handleShare();
+    void handleShare(); // skipcq: JS-0098 — fire-and-forget share
   };
 
   if (variant === 'icon') {

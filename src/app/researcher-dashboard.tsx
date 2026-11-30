@@ -76,7 +76,7 @@ export default function ResearcherDashboard() {
           <button
             type='button'
             onClick={() => {
-              void refetch();
+              void refetch(); // skipcq: JS-0098 — fire-and-forget refetch
             }}
             className='text-turquoise-deep border-border w-full rounded-lg border py-2 text-[12px]'
           >

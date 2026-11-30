@@ -79,7 +79,7 @@ export function createQueryPersister(): Persister {
       if (timer !== null) return;
 
       timer = setTimeout(() => {
-        void flush();
+        void flush(); // skipcq: JS-0098 — fire-and-forget throttled flush
       }, PERSIST_THROTTLE_MS);
     },
 
