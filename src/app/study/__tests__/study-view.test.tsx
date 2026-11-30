@@ -134,6 +134,7 @@ describe('StudyView', () => {
   it('shows the referral notice and still dispatches the study action', async () => {
     search = 'id=s1&ref=p_abc';
     window.history.pushState({}, '', '/study?id=s1&ref=p_abc');
+    // skipcq: JS-0116 - async callback is what makes act() flush the pending effects
     await act(async () => {
       render(<StudyView />);
     });
