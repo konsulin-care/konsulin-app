@@ -1,5 +1,6 @@
 'use client';
 
+import { CardTitleLink } from '@/app/research/card-title-link';
 import { BatchSegments } from '@/app/research/researcher/batch-segments';
 import StudyShareButton from '@/app/research/researcher/study-share-button';
 import { StudyStatusChip } from '@/app/research/researcher/study-status-chip';
@@ -15,7 +16,6 @@ import type { StudyProgress } from '@/utils/fhir/research';
 import { researcherStudyStatus } from '@/utils/fhir/researcher-study-status';
 import { readStudyProfile } from '@/utils/fhir/study-profile';
 import { localDateOf } from '@/utils/local-date';
-import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 
 /** Studies shown per shelf before the browse-all link. */
@@ -178,18 +178,7 @@ function StudyCard({
           progress={progress}
           konsulinOrganizationId={konsulinOrganizationId}
         />
-        <h3 className='text-foreground flex min-h-11 items-start gap-1 text-base font-bold'>
-          <Link
-            href={`/study?id=${studyId}`}
-            className='flex items-start gap-1 after:absolute after:inset-0'
-          >
-            <span className='line-clamp-2'>{title}</span>
-            <ChevronRight
-              className='mt-0.5 h-4 w-4 shrink-0'
-              aria-hidden='true'
-            />
-          </Link>
-        </h3>
+        <CardTitleLink href={`/study?id=${studyId}`} title={title} />
       </div>
       <StudyStatusChip status={status} />
       <BatchSegments batches={progress.batches} today={today} />

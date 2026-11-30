@@ -1,5 +1,6 @@
 'use client';
 
+import { CardTitleLink } from '@/app/research/card-title-link';
 import { BatchSegments } from '@/app/research/researcher/batch-segments';
 import StudyShareButton from '@/app/research/researcher/study-share-button';
 import { studyKind } from '@/app/study/study-facts';
@@ -12,8 +13,6 @@ import { getNextBatch } from '@/utils/fhir/research-schedule';
 import { readFindings } from '@/utils/fhir/study-findings';
 import { readStudyProfile } from '@/utils/fhir/study-profile';
 import { formatBatchDate } from '@/utils/format-batch-date';
-import { ChevronRight } from 'lucide-react';
-import Link from 'next/link';
 
 /** Props of the joined study card on the participant home. */
 export interface JoinedStudyCardProps {
@@ -33,8 +32,6 @@ export interface JoinedStudyCardProps {
 
 const CARD_CLASS =
   'border-border bg-card relative flex h-full flex-col gap-3 rounded-lg border p-4 transition-shadow hover:ring-2 hover:ring-turquoise-deep focus-within:ring-2 focus-within:ring-turquoise-deep';
-const TITLE_ROW_CLASS =
-  'text-foreground flex min-h-11 items-start gap-1 text-base font-bold';
 const META_CLASS = 'text-muted-foreground text-xs';
 const BODY_CLASS = 'text-charcoal-700 text-sm';
 const CHIP_CLASS =
@@ -271,18 +268,7 @@ export default function JoinedStudyCard({
     <section data-testid='joined-study-card' className={CARD_CLASS}>
       <div className='flex flex-col gap-1'>
         <p className={META_CLASS}>{groupLead}</p>
-        <h3 className={TITLE_ROW_CLASS}>
-          <Link
-            href={`/study?id=${studyId}`}
-            className='flex items-start gap-1 after:absolute after:inset-0'
-          >
-            <span className='line-clamp-2'>{title}</span>
-            <ChevronRight
-              className='mt-0.5 h-4 w-4 shrink-0'
-              aria-hidden='true'
-            />
-          </Link>
-        </h3>
+        <CardTitleLink href={`/study?id=${studyId}`} title={title} />
       </div>
       <StatusChip status={chipStatus} />
       <BatchSegments batches={progress.batches} today={today} />
