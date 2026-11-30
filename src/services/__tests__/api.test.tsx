@@ -94,9 +94,15 @@ describe('api request interceptor — request limiter', () => {
     let dispatched = 0;
     const pending = api.request({
       url: '/fhir/Patient',
-      adapter: async config => {
+      adapter: config => {
         dispatched += 1;
-        return { data: {}, status: 200, statusText: 'OK', headers: {}, config };
+        return Promise.resolve({
+          data: {},
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config
+        });
       }
     });
 
@@ -120,18 +126,20 @@ describe('api request interceptor — request limiter', () => {
     const pending = api.request({
       method: 'GET',
       url: '/fhir/Patient',
-      adapter: async config => {
+      adapter: config => {
         adapterCalls += 1;
-        // Custom adapters bypass validateStatus, so throw an axios-shaped error.
-        throw Object.assign(new Error('server error'), {
-          config,
-          response: {
-            status: 500,
-            statusText: 'Server Error',
-            headers: {},
-            data: {}
-          }
-        });
+        // Custom adapters bypass validateStatus, so reject with an axios-shaped error.
+        return Promise.reject(
+          Object.assign(new Error('server error'), {
+            config,
+            response: {
+              status: 500,
+              statusText: 'Server Error',
+              headers: {},
+              data: {}
+            }
+          })
+        );
       }
     });
 
