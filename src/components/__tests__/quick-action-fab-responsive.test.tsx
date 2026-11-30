@@ -12,9 +12,6 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false } }
 });
 
-vi.mock('../screening-drawer', () => ({
-  default: MockScreeningDrawer
-}));
 const mockRole = 'Patient';
 
 vi.mock('@/context/auth/authContext', () => ({
@@ -50,6 +47,10 @@ const { MockScreeningDrawer } = vi.hoisted(() => ({
     ({ open }: { open: boolean; onComplete?: (result: unknown) => void }) =>
       open ? <div data-testid='mock-screening-drawer' /> : null
   )
+}));
+
+vi.mock('../screening-drawer', () => ({
+  default: MockScreeningDrawer
 }));
 
 vi.mock('@tanstack/react-query', async importOriginal => {
