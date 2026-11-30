@@ -25,6 +25,7 @@ export interface FindingsFeedInput {
   batchesByStudy?: Record<string, readonly ResearchBatch[]>;
 }
 
+/** True when the study is sponsored by the Konsulin organization (or unsponsored). */
 function isKonsulin(study: ResearchStudy, orgId: string): boolean {
   const ref = study.sponsor?.reference;
   if (!orgId) return !ref;
@@ -41,6 +42,7 @@ function batchIndexOf(
   return index === -1 ? undefined : index + 1;
 }
 
+/** Map a study's findings to feed items, applying lock and count floor rules. */
 function itemsOf(
   study: ResearchStudy,
   floor: number,
@@ -84,8 +86,10 @@ export function buildFindingsFeed(
       joined
     }));
   });
+  /** Newest first comparator on the finding time. */
   const byTime = (a: FindingsFeedItem, b: FindingsFeedItem): number =>
     Date.parse(b.time) - Date.parse(a.time);
+  /** Feed items for one joined state, sorted newest first. */
   const pick = (j: boolean): FindingsFeedItem[] =>
     all
       .filter(x => x.joined === j)
