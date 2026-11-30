@@ -2,10 +2,10 @@
 
 import Avatar from '@/components/general/avatar';
 import { UserIcon } from '@/components/icons';
+import MenuLinkItem from '@/components/shared/menu-link-item';
 import {
   DropdownMenu as Dropdown,
   DropdownMenuContent as DropdownContent,
-  DropdownMenuItem as DropdownItem,
   DropdownMenuSeparator as DropdownSeparator,
   DropdownMenuTrigger as DropdownTrigger
 } from '@/components/ui/dropdown-menu';
@@ -16,6 +16,32 @@ import Link from 'next/link';
 import { getCurrentAvatar } from './role-avatar-popup';
 import { roleLabel } from './role-avatar-popup-utils';
 import { RoleSwitchMenuItems } from './role-switch-dropdown';
+
+interface IdentityLabelProps {
+  /** Name shown on the first line. */
+  displayName: string;
+  /** Role label shown on the second line. */
+  role: string;
+}
+
+/**
+ * Two-line name and role label shown next to the account avatar.
+ *
+ * @param props - Display name and role label
+ * @returns The truncated name and role stack
+ */
+function IdentityLabel({ displayName, role }: Readonly<IdentityLabelProps>) {
+  return (
+    <span className='hidden min-w-0 flex-1 text-left lg:block'>
+      <span className='text-foreground block truncate text-sm font-semibold'>
+        {displayName}
+      </span>
+      <span className='text-muted-foreground block truncate text-xs'>
+        {role}
+      </span>
+    </span>
+  );
+}
 
 /**
  * Account area at the bottom of the app sidebar.
@@ -70,38 +96,17 @@ export default function SidebarAccountMenu() {
             className='text-xs'
             imageClassName='self-center'
           />
-          <span className='hidden min-w-0 flex-1 text-left lg:block'>
-            <span className='text-foreground block truncate text-sm font-semibold'>
-              {displayName}
-            </span>
-            <span className='text-muted-foreground block truncate text-xs'>
-              {currentRole ? roleLabel(currentRole) : ''}
-            </span>
-          </span>
+          <IdentityLabel
+            displayName={displayName}
+            role={currentRole ? roleLabel(currentRole) : ''}
+          />
         </button>
       </DropdownTrigger>
       <DropdownContent align='end' side='right' className='bg-card w-56'>
-        <DropdownItem className='cursor-pointer p-0'>
-          <Link
-            href='/profile'
-            className='flex w-full items-center px-2 py-1.5'
-          >
-            <UserIcon className='text-foreground mr-3 h-4 w-4' />
-            <span className='text-foreground text-sm font-medium'>
-              {t('profile')}
-            </span>
-          </Link>
-        </DropdownItem>
+        <MenuLinkItem href='/profile' icon={UserIcon} label={t('profile')} />
         <RoleSwitchMenuItems otherRoles={otherRoles} />
         <DropdownSeparator />
-        <DropdownItem className='cursor-pointer p-0'>
-          <Link href='/logout' className='flex w-full items-center px-2 py-1.5'>
-            <LogOut className='text-foreground mr-3 h-4 w-4' />
-            <span className='text-foreground text-sm font-medium'>
-              {t('log_out')}
-            </span>
-          </Link>
-        </DropdownItem>
+        <MenuLinkItem href='/logout' icon={LogOut} label={t('log_out')} />
       </DropdownContent>
     </Dropdown>
   );

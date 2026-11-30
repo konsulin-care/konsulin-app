@@ -62,7 +62,7 @@ const authenticatedBase: MockAuthState = {
 };
 
 /** Opens the account dropdown via its trigger. */
-async function openAccountMenu(): Promise<HTMLElement> {
+function openAccountMenu(): Promise<HTMLElement> {
   const trigger = screen.getByRole('button', { name: 'Account menu' });
   fireEvent.pointerDown(trigger);
   fireEvent.click(trigger);

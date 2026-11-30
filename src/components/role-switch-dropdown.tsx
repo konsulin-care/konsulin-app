@@ -2,6 +2,7 @@
 /* eslint-disable @typescript-eslint/no-misused-promises */
 
 import { UserIcon } from '@/components/icons';
+import MenuLinkItem from '@/components/shared/menu-link-item';
 import {
   DropdownMenu as Dropdown,
   DropdownMenuContent as DropdownContent,
@@ -12,9 +13,7 @@ import {
 import { useTranslations } from '@/i18n';
 import { fetchCSRFToken } from '@/services/auth';
 import { LogOut } from 'lucide-react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'react-toastify';
 
 import { HeaderText } from '@/components/role-avatar-popup-header';
@@ -108,13 +107,8 @@ export function RoleSwitchDropdown({
   displayName,
   onOpenChange
 }: Readonly<RoleSwitchDropdownProps>) {
-  const router = useRouter();
   const tPageHeader = useTranslations('page-header');
   const [open, setOpen] = useState(false);
-  const handleProfileClick = useCallback(
-    () => router.push('/profile'),
-    [router]
-  );
 
   return (
     <Dropdown
@@ -135,20 +129,14 @@ export function RoleSwitchDropdown({
         </div>
       </DropdownTrigger>
       <DropdownContent align='end' sideOffset={8} className='bg-card'>
-        <DropdownItem className='cursor-pointer' onClick={handleProfileClick}>
-          <UserIcon className='text-foreground mr-3 h-4 w-4' />
-          <span className='text-foreground text-sm font-medium'>Profile</span>
-        </DropdownItem>
+        <MenuLinkItem href='/profile' icon={UserIcon} label='Profile' />
         <RoleSwitchMenuItems otherRoles={otherRoles} />
         <DropdownSeparator />
-        <DropdownItem className='cursor-pointer p-0'>
-          <Link href='/logout' className='flex w-full items-center px-2 py-1.5'>
-            <LogOut className='text-foreground mr-3 h-4 w-4' />
-            <span className='text-foreground text-sm font-medium'>
-              {tPageHeader('log_out')}
-            </span>
-          </Link>
-        </DropdownItem>
+        <MenuLinkItem
+          href='/logout'
+          icon={LogOut}
+          label={tPageHeader('log_out')}
+        />
       </DropdownContent>
     </Dropdown>
   );
