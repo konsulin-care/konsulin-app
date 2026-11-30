@@ -32,6 +32,44 @@ interface PendingLogout {
   queueOwnerKey: string;
 }
 
+/** Props for the pending-submissions confirmation dialog. */
+interface PendingLogoutDialogProps {
+  open: boolean;
+  title: string;
+  description: string;
+  onKeep: () => void;
+  onDiscard: () => void;
+}
+
+/** Renders the confirmation dialog shown when unsent submissions remain. */
+function PendingLogoutDialog({
+  open,
+  title,
+  description,
+  onKeep,
+  onDiscard
+}: PendingLogoutDialogProps) {
+  const t = useTranslations('common');
+  return (
+    <AlertDialog open={open}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel onClick={onKeep}>
+            {t('pwa.logout_keep')}
+          </AlertDialogCancel>
+          <AlertDialogAction onClick={onDiscard}>
+            {t('pwa.logout_discard')}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
 /** Sign out, clear local data and navigate home. */
 async function finishLogout(
   ownerId: string,
@@ -140,24 +178,13 @@ export default function Logout() {
         height={56}
         className='w-full animate-spin'
       />
-      <AlertDialog open={pending !== null}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('pwa.logout_pending_title')}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t('pwa.logout_pending_description')}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel onClick={handleKeep}>
-              {t('pwa.logout_keep')}
-            </AlertDialogCancel>
-            <AlertDialogAction onClick={handleDiscard}>
-              {t('pwa.logout_discard')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <PendingLogoutDialog
+        open={pending !== null}
+        title={t('pwa.logout_pending_title')}
+        description={t('pwa.logout_pending_description')}
+        onKeep={handleKeep}
+        onDiscard={handleDiscard}
+      />
     </div>
   );
 }
