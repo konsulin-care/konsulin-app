@@ -190,7 +190,7 @@ describe('usePillActions', () => {
       result.current.onPillClick(recommendationPill);
     });
 
-    const { getByTestId } = render(<>{result.current.drawers}</>);
+    const { getByTestId } = render(result.current.drawers);
     expect(getByTestId('screening-drawer')).toBeInTheDocument();
   });
 });
