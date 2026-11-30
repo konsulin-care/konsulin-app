@@ -48,7 +48,8 @@ describe('clearQueryCache', () => {
     clear.mockReset();
     getAppQueryClient.mockReset();
     removeClient.mockReset();
-    removeClient.mockResolvedValue(undefined);
+    // skipcq: JS-W1042 - mockResolvedValue from vitest requires an argument
+    removeClient.mockResolvedValue(undefined); // eslint-disable-line unicorn/no-useless-undefined
   });
 
   afterEach(() => {

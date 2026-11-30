@@ -132,7 +132,8 @@ describe('query persistence allowlist', () => {
         mutationKey: ['submit-response'],
         mutationFn: () => new Promise(() => undefined)
       });
-      void mutation.execute(undefined);
+      // skipcq: JS-0098, JS-W1042 - fire-and-forget mutation with no variables; assertions rely on its paused side effects
+      void mutation.execute(undefined); // eslint-disable-line unicorn/no-useless-undefined
       await new Promise(resolve => setTimeout(resolve, 0));
 
       expect(mutation.state.isPaused).toBe(true);
