@@ -44,6 +44,11 @@ function Stat({ value, label }: Readonly<{ value: number; label: string }>) {
   );
 }
 
+/**
+ * Skeleton shown while the participant totals load.
+ *
+ * @returns The loading placeholder.
+ */
 function GivenPanelLoading() {
   const t = useTranslations('research');
   return (

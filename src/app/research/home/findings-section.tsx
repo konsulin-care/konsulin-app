@@ -92,6 +92,11 @@ function FindingCard({ item }: Readonly<{ item: FindingsFeedItem }>) {
   );
 }
 
+/**
+ * Skeleton shown while the research feed loads.
+ *
+ * @returns The loading placeholder.
+ */
 function FindingsLoading() {
   const t = useTranslations('research');
   return (
@@ -107,6 +112,11 @@ function FindingsLoading() {
   );
 }
 
+/**
+ * Message shown when no findings are available yet.
+ *
+ * @returns The empty state paragraph.
+ */
 function FindingsEmpty() {
   const t = useTranslations('research');
   return (
