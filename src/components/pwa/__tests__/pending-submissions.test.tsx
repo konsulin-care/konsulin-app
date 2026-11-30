@@ -169,13 +169,14 @@ describe('usePendingSubmissions', () => {
       makeItem('theirs-waiting', 'Patient/p2'),
       makeItem('theirs-parked', 'Patient/p2', 'parked')
     ];
-    vi.mocked(listOwnedSubmissions).mockImplementation(
-      async (ownerKey, isGuest) =>
+    vi.mocked(listOwnedSubmissions).mockImplementation((ownerKey, isGuest) =>
+      Promise.resolve(
         items.filter(item => {
           const key = ownerOf(item);
           if (key === 'guest:unbound') return isGuest;
           return key === ownerKey;
         })
+      )
     );
     setAuth({
       isLoading: false,

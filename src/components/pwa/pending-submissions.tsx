@@ -104,7 +104,11 @@ export function usePendingSubmissions(): PendingSubmissionsState {
 
   useEffect(() => {
     // Wait for auth to resolve before replaying anything.
-    if (isLoading) return () => {};
+    if (isLoading) {
+      return () => {
+        /* noop */
+      };
+    }
 
     registerSubmissionReplayHandlers();
     const unsubscribe = listenForSyncReplay(() => identity);
