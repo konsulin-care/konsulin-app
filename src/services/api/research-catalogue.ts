@@ -87,12 +87,12 @@ export async function fetchConsentedStudyIds(
  * @param today - Reference date, yyyy-mm-dd; defaults to an empty string.
  * @returns Study progress for the ids.
  */
-export async function fetchStudiesByIds(
+export function fetchStudiesByIds(
   API: AxiosInstance,
   ids: string[],
   today = ''
 ): Promise<StudyProgress[]> {
-  if (ids.length === 0) return [];
+  if (ids.length === 0) return Promise.resolve<StudyProgress[]>([]);
   return fetchAllPages(
     API,
     `/fhir/ResearchStudy?_id=${ids.join(',')}&_include=ResearchStudy:protocol&_count=50`,
