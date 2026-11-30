@@ -97,6 +97,7 @@ export function createRequestLimiter(
    */
   function drain(): void {
     refill();
+    // skipcq: JS-0092 - inFlight is mutated inside grant() and maxInFlight is configuration, so both are false positives here.
     while (queue.length > 0 && inFlight < maxInFlight && tokens >= 1) {
       const waiter = queue.shift();
       if (!waiter) break;

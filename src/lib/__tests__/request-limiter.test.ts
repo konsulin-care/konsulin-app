@@ -23,6 +23,7 @@ describe('createRequestLimiter', () => {
     const settled: number[] = [];
 
     for (let i = 0; i < 16; i += 1) {
+      // skipcq: JS-0098 - intentionally unawaited; assertions rely on the settled side effects.
       void limiter.acquire().then(release => {
         settled.push(i);
         releases.push(release);
@@ -46,6 +47,7 @@ describe('createRequestLimiter', () => {
     }
 
     let seventhAdmitted = false;
+    // skipcq: JS-0098 - intentionally unawaited; assertions rely on the settled side effects.
     void limiter.acquire().then(release => {
       seventhAdmitted = true;
       releases.push(release);
@@ -61,6 +63,7 @@ describe('createRequestLimiter', () => {
     expect(seventhAdmitted).toBe(true);
 
     let eighthAdmitted = false;
+    // skipcq: JS-0098 - intentionally unawaited; assertions rely on the settled side effects.
     void limiter.acquire().then(() => {
       eighthAdmitted = true;
     });
@@ -78,10 +81,12 @@ describe('createRequestLimiter', () => {
     const pending: ReleaseSlot[] = [];
     const first = await limiter.acquire();
 
+    // skipcq: JS-0098 - intentionally unawaited; assertions rely on the settled side effects.
     void limiter.acquire().then(release => {
       order.push('second');
       pending.push(release);
     });
+    // skipcq: JS-0098 - intentionally unawaited; assertions rely on the settled side effects.
     void limiter.acquire().then(release => {
       order.push('third');
       pending.push(release);
