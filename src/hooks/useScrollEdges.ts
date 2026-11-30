@@ -32,8 +32,14 @@ const NO_EDGES: ScrollEdges = {
   'data-fade-right': 'false'
 };
 
-/** Cleanup returned when the effect has nothing to detach. */
-const NO_CLEANUP = (): void => {};
+/**
+ * Cleanup returned when the effect has nothing to detach.
+ *
+ * @returns Nothing; the effect has no listeners to remove
+ */
+const NO_CLEANUP = (): void => {
+  /* noop */
+};
 
 /**
  * Convert a boolean into the string flag used by the fade attributes.
