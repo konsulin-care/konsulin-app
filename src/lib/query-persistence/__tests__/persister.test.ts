@@ -74,8 +74,10 @@ describe('createQueryPersister', () => {
     dbSet.mockReset();
     dbDelete.mockReset();
     dbGet.mockResolvedValue(null);
-    dbSet.mockResolvedValue(undefined);
-    dbDelete.mockResolvedValue(undefined);
+    // skipcq: JS-W1042 - dbSet returns Promise<void>, so an explicit undefined argument is required
+    dbSet.mockResolvedValue(undefined); // eslint-disable-line unicorn/no-useless-undefined
+    // skipcq: JS-W1042 - dbDelete returns Promise<void>, so an explicit undefined argument is required
+    dbDelete.mockResolvedValue(undefined); // eslint-disable-line unicorn/no-useless-undefined
   });
 
   afterEach(() => {
