@@ -121,14 +121,16 @@ describe('useWaitingSubmissions', () => {
   });
 
   it('returns an empty list and warns when reading the queue fails', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {
+      /* silence expected warning */
+    });
     vi.mocked(listOwnedSubmissions).mockRejectedValue(
       new Error('IndexedDB unavailable')
     );
 
     const { result } = renderHook(() => useWaitingSubmissions());
 
-    await waitFor(() => expect(warn).toHaveBeenCalled());
+    await waitFor(() => expect(warn).toHaveBeenCalledTimes(1));
     expect(result.current).toEqual([]);
     warn.mockRestore();
   });
