@@ -1,9 +1,3 @@
-vi.mock('@/i18n', async () => {
-  const { createUseTranslationsMock } =
-    await import('@/i18n/__tests__/test-messages');
-  return { useTranslations: createUseTranslationsMock() };
-});
-
 import { createQueryClient } from '@/__tests__/test-utils';
 import type { FabAction } from '@/context/fabContext';
 import { FabProvider } from '@/context/fabContext';
@@ -14,10 +8,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ResearchPage from '../research-page';
 import { TITLE_MAP } from './research-fixtures';
 
+vi.mock('@/i18n', async () => {
+  const { createUseTranslationsMock } =
+    await import('@/i18n/__tests__/test-messages');
+  return { useTranslations: createUseTranslationsMock() };
+});
+
 /** Counts every FAB dispatch while forwarding to the real reducer. */
 const fabProbe = vi.hoisted(() => ({
   count: 0,
-  target: { current: (_action: unknown) => {} }
+  target: {
+    current: (_action: unknown) => {
+      /* replaced by the test */
+    }
+  }
 }));
 
 /** Props the research page passes to the research content facade. */
