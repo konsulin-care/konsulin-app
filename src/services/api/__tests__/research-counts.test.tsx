@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+// skipcq: JS-C1003 — namespace import is deliberate: the test asserts this module surface no longer exposes two hooks, which a named import cannot express
 import * as researchCounts from '../research-counts';
 import {
   COMPLETION_COUNT_FLOOR,
