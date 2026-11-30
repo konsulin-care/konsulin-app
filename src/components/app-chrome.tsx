@@ -105,6 +105,44 @@ function AppProviders({ children }: Readonly<{ children: ReactNode }>) {
   );
 }
 
+/**
+ * Renders the skip link, modal portal, shell grid, sidebar, content column
+ * and floating action button.
+ *
+ * @param props - Shell props
+ * @param props.isBare - True when the route renders without app navigation
+ * @param props.skipLabel - Label of the skip-to-content link
+ * @param props.children - Page content rendered inside the main element
+ * @returns The app shell markup
+ */
+function AppShell({
+  isBare,
+  skipLabel,
+  children
+}: Readonly<{ isBare: boolean; skipLabel: string; children: ReactNode }>) {
+  return (
+    <>
+      <a href='#main' className={SKIP_LINK_CLASSNAME}>
+        {skipLabel}
+      </a>
+      <div id='modal' />
+      <div
+        data-shell={isBare ? undefined : 'nav'}
+        className={isBare ? 'flex min-h-screen flex-col' : SHELL_CLASSNAME}
+      >
+        {isBare ? null : <AppSidebar className={SIDEBAR_CLASSNAME} />}
+        <div className={CONTENT_COLUMN_CLASSNAME}>
+          <ConnectivityIndicator />
+          <PendingSubmissionsBanner />
+          <PageContent isBare={isBare}>{children}</PageContent>
+          <InstallButton />
+        </div>
+      </div>
+      <QuickActionFab />
+    </>
+  );
+}
+
 /** Renders app chrome: top loader, toasts, modals, FAB, and page content. */
 export default function AppChrome({
   children
@@ -123,23 +161,9 @@ export default function AppChrome({
       <SwUpdateDetector />
       <ScrollIndicator />
       <AppProviders>
-        <a href='#main' className={SKIP_LINK_CLASSNAME}>
-          {t('skip_to_content')}
-        </a>
-        <div id='modal' />
-        <div
-          data-shell={isBare ? undefined : 'nav'}
-          className={isBare ? 'flex min-h-screen flex-col' : SHELL_CLASSNAME}
-        >
-          {isBare ? null : <AppSidebar className={SIDEBAR_CLASSNAME} />}
-          <div className={CONTENT_COLUMN_CLASSNAME}>
-            <ConnectivityIndicator />
-            <PendingSubmissionsBanner />
-            <PageContent isBare={isBare}>{children}</PageContent>
-            <InstallButton />
-          </div>
-        </div>
-        <QuickActionFab />
+        <AppShell isBare={isBare} skipLabel={t('skip_to_content')}>
+          {children}
+        </AppShell>
       </AppProviders>
     </>
   );
