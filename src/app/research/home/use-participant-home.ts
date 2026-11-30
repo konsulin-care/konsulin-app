@@ -68,6 +68,16 @@ export interface ParticipantHomeData {
   today: string;
 }
 
+/**
+ * Ids of the studies the participant joined: consented ids for patients, or
+ * consent-flagged study ids for guests.
+ *
+ * @param studies - Studies with their progress.
+ * @param consentedIds - Study ids consented on the server.
+ * @param isPatient - Whether the participant is a patient.
+ * @param storage - Storage holding guest consent flags; defaults to localStorage.
+ * @returns The joined study ids.
+ */
 function joinedStudyIds(
   studies: readonly StudyProgress[],
   consentedIds: readonly string[],
@@ -199,6 +209,13 @@ function guestBannerOf(
   return newest;
 }
 
+/**
+ * Questionnaire ids of every batch plus the queued waiting ids.
+ *
+ * @param studies - Studies with their batches.
+ * @param waitingIds - Questionnaire ids of queued submissions.
+ * @returns De-duplicated questionnaire ids.
+ */
 function titleIdsOf(
   studies: readonly StudyProgress[],
   waitingIds: readonly string[]

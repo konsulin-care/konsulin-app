@@ -47,6 +47,14 @@ function stateOf(batch: ResearchBatch, today: string): BatchState {
   return 'upcoming';
 }
 
+/**
+ * Batch whose counts the summary shows: the open batch, else the latest
+ * started one.
+ *
+ * @param batches - Batches of the study.
+ * @param today - Reference date, yyyy-mm-dd.
+ * @returns The focused batch id, or undefined when none has started.
+ */
 function focusBatchId(
   batches: readonly ResearchBatch[],
   today: string

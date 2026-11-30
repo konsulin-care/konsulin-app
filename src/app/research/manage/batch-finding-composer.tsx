@@ -67,6 +67,7 @@ export default function BatchFindingComposer({
   const empty = words === 0;
   const author = study.study.principalInvestigator;
 
+  /** Refuses to post while the draft is empty or over the word limit. */
   const handleSave = () => {
     if (empty || overLimit) return;
     postFinding.mutate(
