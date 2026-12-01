@@ -173,7 +173,6 @@ function HomeSectionBlock({
         <UpNextSection
           items={home.queue}
           titleMap={home.titleMap}
-          joinedCount={home.joinedIds.length}
           onStart={onStart}
           isLoading={home.isLoading}
           isError={home.isError}

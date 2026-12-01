@@ -19,8 +19,6 @@ export interface UpNextSectionProps {
   items: readonly UpNextItem[];
   /** Resolved questionnaire metadata by questionnaire id. */
   titleMap: ReadonlyMap<string, QuestionnaireInfo>;
-  /** Number of studies the participant has joined. */
-  joinedCount: number;
   /** Called with the lead study and questionnaire of the chosen item. */
   onStart: (study: StudyProgress, questionnaireId: string) => void;
   /** True while the underlying research data is loading. */
@@ -204,26 +202,6 @@ function UpToDate() {
 }
 
 /**
- * Renders the prompt shown when the participant has joined no study.
- *
- * @returns The nothing-joined element.
- */
-function NothingJoined() {
-  const t = useTranslations('research');
-  return (
-    <div
-      data-testid='up-next-nothing-joined'
-      className='border-border bg-card flex flex-col gap-3 rounded-lg border p-4'
-    >
-      <p className='text-charcoal-700 text-sm'>{t('up_next.nothing_joined')}</p>
-      <Button variant='link' asChild className='self-start'>
-        <Link href='/studies'>{t('up_next.browse')}</Link>
-      </Button>
-    </div>
-  );
-}
-
-/**
  * Renders the loading skeleton of the up-next section.
  *
  * @returns The loading element.
@@ -247,16 +225,16 @@ function UpNextLoading() {
 /**
  * Participant home up-next section: the first questionnaire to answer as a
  * full card, then up to three compact rows, then the remaining count. Shows
- * the thank-you state when nothing is waiting and the prompt when the
- * participant has joined no study. Headings come from the page.
+ * the thank-you state when nothing is waiting. A participant who has joined
+ * nothing never reaches this section; the page shows the first-run card
+ * instead. Headings come from the page.
  *
- * @param props - Queue, questionnaire metadata, joined count, handlers, states.
+ * @param props - Queue, questionnaire metadata, handlers and states.
  * @returns The section element.
  */
 export default function UpNextSection({
   items,
   titleMap,
-  joinedCount,
   onStart,
   isLoading = false,
   isError = false
@@ -277,7 +255,7 @@ export default function UpNextSection({
     );
   }
   if (items.length === 0) {
-    return joinedCount === 0 ? <NothingJoined /> : <UpToDate />;
+    return <UpToDate />;
   }
 
   const [lead, ...rest] = items;

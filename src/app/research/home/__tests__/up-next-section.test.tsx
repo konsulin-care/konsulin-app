@@ -92,7 +92,6 @@ function renderSection(overrides: Partial<UpNextSectionProps> = {}) {
     <UpNextSection
       items={[makeItem('phq2', [LEAD_STUDY])]}
       titleMap={TITLE_MAP}
-      joinedCount={1}
       onStart={vi.fn()}
       {...overrides}
     />
@@ -154,7 +153,7 @@ describe('UpNextSection', () => {
   });
 
   it('thanks a joined participant with nothing waiting and links to studies', () => {
-    renderSection({ items: [], joinedCount: 2 });
+    renderSection({ items: [] });
 
     expect(screen.getByTestId('up-next-up-to-date').textContent).toContain(
       'You are up to date. Thank you. Nothing is waiting for you.'
@@ -163,19 +162,6 @@ describe('UpNextSection', () => {
     expect(
       screen.getByRole('link', { name: 'Browse studies' })
     ).toHaveAttribute('href', '/studies');
-  });
-
-  it('prompts a participant who has joined nothing and links to studies', () => {
-    renderSection({ items: [], joinedCount: 0 });
-
-    expect(screen.getByTestId('up-next-nothing-joined').textContent).toContain(
-      'You have not joined a study yet. Pick one below.'
-    );
-    expect(screen.queryByTestId('up-next-up-to-date')).toBeNull();
-    const link = screen.getByRole('link', { name: 'Browse studies' });
-    expect(link).toHaveAttribute('href', '/studies');
-    expect(link.className).not.toContain('bg-secondary');
-    expect(link.className).toContain('text-turquoise-deep');
   });
 
   it('shows a skeleton while loading', () => {
