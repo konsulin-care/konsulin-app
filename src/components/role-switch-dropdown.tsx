@@ -129,7 +129,11 @@ export function RoleSwitchDropdown({
         </div>
       </DropdownTrigger>
       <DropdownContent align='end' sideOffset={8} className='bg-card'>
-        <MenuLinkItem href='/profile' icon={UserIcon} label='Profile' />
+        <MenuLinkItem
+          href='/profile'
+          icon={UserIcon}
+          label={tPageHeader('profile')}
+        />
         <RoleSwitchMenuItems otherRoles={otherRoles} />
         <DropdownSeparator />
         <MenuLinkItem
