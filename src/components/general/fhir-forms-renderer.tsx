@@ -127,7 +127,8 @@ function FhirFormsRenderer(props: FhirFormsRendererProps) {
   const { mutateAsync: submitQuestionnaire } = useSubmitQuestionnaire(
     questionnaire.id,
     isAuthenticated,
-    questionnaire.title
+    questionnaire.title,
+    draftOwnerId
   );
 
   const { data: researchProgress } = useResearchProgress();

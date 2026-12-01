@@ -230,11 +230,19 @@ export const useSubmitSoapBundle = () => {
   });
 };
 
-/** Submit a completed questionnaire response. */
+/** Submit a completed questionnaire response.
+ *
+ * @param questionnaireId - Questionnaire id the response answers.
+ * @param isAuthenticated - Whether the submitter is signed in.
+ * @param label - Optional queue label for offline replays.
+ * @param draftOwnerId - IndexedDB draft owner whose copy is removed after a
+ *   successful authenticated submit. Defaults to the empty (guest) owner.
+ */
 export const useSubmitQuestionnaire = (
   questionnaireId: string,
   isAuthenticated: boolean,
-  label?: string
+  label?: string,
+  draftOwnerId?: string
 ) => {
   const queryClient = useQueryClient();
 
@@ -283,9 +291,10 @@ export const useSubmitQuestionnaire = (
 
         // Only delete draft after successful server submission.
         if (isAuthenticated) {
-          dbDelete(STORES.assessmentDrafts, ['', questionnaireId]).catch(
-            (err: unknown) => console.warn('[IndexedDB]', err)
-          );
+          dbDelete(STORES.assessmentDrafts, [
+            draftOwnerId ?? '',
+            questionnaireId
+          ]).catch((err: unknown) => console.warn('[IndexedDB]', err));
         } else {
           markGuestSubmission();
         }

@@ -538,7 +538,12 @@ describe('FhirFormsRenderer - navigation (router.replace vs push)', () => {
     ).toHaveAttribute('href', '/');
     expect(mockPush).not.toHaveBeenCalled();
     expect(mockReplace).not.toHaveBeenCalled();
-    expect(useSubmitQuestionnaire).toHaveBeenCalledWith('q-123', true, 'PHQ-9');
+    expect(useSubmitQuestionnaire).toHaveBeenCalledWith(
+      'q-123',
+      true,
+      'PHQ-9',
+      'pat-1'
+    );
   });
 
   it('queued: skips the interpret webhook and the guest draft save', async () => {
