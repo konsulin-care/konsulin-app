@@ -48,11 +48,18 @@ function overviewStatusOf(
 }
 
 /** Grid of the studies the participant has joined, in joined order. */
-function JoinedStudies({ home }: Readonly<{ home: HomeReturn }>) {
+function JoinedStudies({
+  home,
+  number
+}: Readonly<{ home: HomeReturn; number: number }>) {
   if (home.joinedIds.length === 0) return null;
   return (
     <section data-testid='your-studies' className='flex flex-col gap-3'>
-      <HomeSectionHeading kind='your-studies' count={home.joinedIds.length} />
+      <HomeSectionHeading
+        kind='your-studies'
+        number={number}
+        count={home.joinedIds.length}
+      />{' '}
       <ul className='grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-6'>
         {home.scopedStudies.map(progress => (
           <li key={progress.study.id}>
@@ -100,7 +107,7 @@ function ParticipantHome({
         isPatient={!home.isGuest}
       />
       <section data-testid='up-next-block' className='flex flex-col gap-3'>
-        <HomeSectionHeading kind='up-next' />
+        <HomeSectionHeading kind='up-next' number={1} />
         <div className='grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start'>
           <UpNextSection
             items={home.queue}
@@ -120,9 +127,9 @@ function ParticipantHome({
           />
         </div>
       </section>
-      <JoinedStudies home={home} />
+      <JoinedStudies home={home} number={2} />
       <section data-testid='open-to-join-block' className='flex flex-col gap-3'>
-        <HomeSectionHeading kind='open-to-join' />
+        <HomeSectionHeading kind='open-to-join' number={3} />
         <OpenToJoin
           studies={home.catalogue}
           joinedIds={home.joinedIds}
@@ -133,7 +140,7 @@ function ParticipantHome({
         />
       </section>
       <section data-testid='learning-block' className='flex flex-col gap-3'>
-        <HomeSectionHeading kind='learning' />
+        <HomeSectionHeading kind='learning' number={4} />
         <FindingsSection
           items={home.findings}
           isLoading={home.isLoading}

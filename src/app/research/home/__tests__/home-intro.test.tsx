@@ -26,27 +26,31 @@ describe('HomeIntro', () => {
 });
 
 describe('HomeSectionHeading', () => {
-  it('renders the up next heading', () => {
-    render(<HomeSectionHeading kind='up-next' />);
+  it('renders the ordinal it is given, not one derived from the kind', () => {
+    render(<HomeSectionHeading kind='up-next' number={2} />);
 
+    expect(screen.getByTestId('section-header-2')).toHaveTextContent('02');
     expect(screen.getByText('Up next')).toBeInTheDocument();
   });
 
   it('renders the your studies heading with the count', () => {
-    render(<HomeSectionHeading kind='your-studies' count={3} />);
+    render(<HomeSectionHeading kind='your-studies' count={3} number={3} />);
 
+    expect(screen.getByTestId('section-header-3')).toHaveTextContent('03');
     expect(screen.getByText('Your studies · 3')).toBeInTheDocument();
   });
 
   it('renders the open to join heading', () => {
-    render(<HomeSectionHeading kind='open-to-join' />);
+    render(<HomeSectionHeading kind='open-to-join' number={1} />);
 
+    expect(screen.getByTestId('section-header-1')).toHaveTextContent('01');
     expect(screen.getByText('Open to join')).toBeInTheDocument();
   });
 
   it('renders the learning heading', () => {
-    render(<HomeSectionHeading kind='learning' />);
+    render(<HomeSectionHeading kind='learning' number={4} />);
 
+    expect(screen.getByTestId('section-header-4')).toHaveTextContent('04');
     expect(screen.getByText('What we are learning')).toBeInTheDocument();
   });
 });

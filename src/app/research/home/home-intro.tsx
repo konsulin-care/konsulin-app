@@ -11,19 +11,18 @@ export type HomeSectionKind =
 export interface HomeSectionHeadingProps {
   /** Which section the heading labels. */
   kind: HomeSectionKind;
+  /** Positional ordinal of the section, rendered zero-padded. */
+  number: number;
   /** Number of joined studies, used by the your-studies heading. */
   count?: number;
 }
 
-/** Ordinal and message key of every section heading, in display order. */
-const SECTIONS: Record<
-  HomeSectionKind,
-  { number: number; key: string; usesCount: boolean }
-> = {
-  'up-next': { number: 1, key: 'heading_up_next', usesCount: false },
-  'your-studies': { number: 2, key: 'heading_your_studies', usesCount: true },
-  'open-to-join': { number: 3, key: 'heading_open_to_join', usesCount: false },
-  learning: { number: 4, key: 'heading_learning', usesCount: false }
+/** Message key and count flag of every section heading, by kind. */
+const SECTIONS: Record<HomeSectionKind, { key: string; usesCount: boolean }> = {
+  'up-next': { key: 'heading_up_next', usesCount: false },
+  'your-studies': { key: 'heading_your_studies', usesCount: true },
+  'open-to-join': { key: 'heading_open_to_join', usesCount: false },
+  learning: { key: 'heading_learning', usesCount: false }
 };
 
 /**
@@ -52,13 +51,16 @@ export default function HomeIntro() {
 
 /**
  * Labelled section heading of the participant home, using the shared
- * numbered section divider style.
+ * numbered section divider style. The ordinal is positional: the page passes
+ * the position of the section among the ones it actually renders.
  *
- * @param props - Section kind and, for your-studies, the joined count.
+ * @param props - Section kind, positional ordinal and, for your-studies, the
+ *   joined count.
  * @returns The numbered section heading.
  */
 export function HomeSectionHeading({
   kind,
+  number,
   count
 }: Readonly<HomeSectionHeadingProps>) {
   const t = useTranslations('research');
@@ -67,5 +69,5 @@ export function HomeSectionHeading({
     ? t(`home_intro.${section.key}`, { count: count ?? 0 })
     : t(`home_intro.${section.key}`);
 
-  return <SectionHeader number={section.number} label={label} />;
+  return <SectionHeader number={number} label={label} />;
 }
