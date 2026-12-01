@@ -2,6 +2,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+const { rendererInstances } = vi.hoisted(() => ({
+  rendererInstances: [] as string[]
+}));
+
 vi.mock('@/i18n', () => ({
   useTranslations: vi.fn(() => (key: string) => {
     const translations: Record<string, string> = {
@@ -77,14 +81,25 @@ vi.mock('@/components/page-header', () => ({
   )
 }));
 
-vi.mock('@/components/general/fhir-forms-renderer', () => ({
-  __esModule: true,
-  default: (props: { patientId?: string }) => (
-    <div data-testid='fhir-forms-renderer' data-patient-id={props.patientId}>
-      Form Renderer
-    </div>
-  )
-}));
+vi.mock('@/components/general/fhir-forms-renderer', async () => {
+  const React = await import('react');
+  return {
+    __esModule: true,
+    default: (props: { patientId?: string }) => {
+      React.useEffect(() => {
+        rendererInstances.push(`instance-${rendererInstances.length}`);
+      }, []);
+      return (
+        <div
+          data-testid='fhir-forms-renderer'
+          data-patient-id={props.patientId}
+        >
+          Form Renderer
+        </div>
+      );
+    }
+  };
+});
 
 vi.mock('@/app/assessments/soap/participant', () => ({
   __esModule: true,
@@ -129,6 +144,7 @@ describe('AssessmentsDetail', () => {
       defaultOptions: { queries: { retry: false } }
     });
     vi.clearAllMocks();
+    rendererInstances.length = 0;
 
     vi.mocked(useSearchParams).mockReturnValue(
       new URLSearchParams('id=q-123') as unknown as ReturnType<
@@ -236,6 +252,48 @@ describe('AssessmentsDetail', () => {
       'data-patient-id',
       'patient-1'
     );
+  });
+
+  it('remounts FhirFormsRenderer when the id search param changes', async () => {
+    vi.mocked(useQuestionnaire).mockReturnValue({
+      data: [
+        {
+          resource: {
+            id: 'q-123',
+            resourceType: 'Questionnaire',
+            title: 'Anxiety Test'
+          }
+        }
+      ],
+      isLoading: false
+    } as unknown as ReturnType<typeof useQuestionnaire>);
+
+    const { rerender } = render(<AssessmentsDetail />, { wrapper });
+    await waitForLoad();
+    expect(rendererInstances).toHaveLength(1);
+
+    vi.mocked(useQuestionnaire).mockReturnValue({
+      data: [
+        {
+          resource: {
+            id: 'q-456',
+            resourceType: 'Questionnaire',
+            title: 'Depression Test'
+          }
+        }
+      ],
+      isLoading: false
+    } as unknown as ReturnType<typeof useQuestionnaire>);
+    vi.mocked(useSearchParams).mockReturnValue(
+      new URLSearchParams('id=q-456') as unknown as ReturnType<
+        typeof useSearchParams
+      >
+    );
+
+    rerender(<AssessmentsDetail />);
+    await waitForLoad();
+
+    await waitFor(() => expect(rendererInstances).toHaveLength(2));
   });
 
   it('never uses a staff fhirId as patientId and offers the participant selector', async () => {

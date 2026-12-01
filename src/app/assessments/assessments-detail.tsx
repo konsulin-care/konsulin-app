@@ -101,6 +101,7 @@ export default function AssessmentsDetail() {
           />
         )}
         <FhirFormsRenderer
+          key={id}
           questionnaire={questionnaire?.[0]?.resource}
           isAuthenticated={authState.isAuthenticated}
           patientId={

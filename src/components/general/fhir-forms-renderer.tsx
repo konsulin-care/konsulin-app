@@ -316,6 +316,9 @@ function FhirFormsRenderer(props: FhirFormsRendererProps) {
         }
         setIsSubmitting(false);
       } else {
+        // Close the drawer before navigating so it never carries over to the
+        // next questionnaire when the renderer stays mounted.
+        setIsOpen(false);
         const nextDone = [...doneIds, questionnaire.id];
         router.push(
           `/assessments?id=${continuation.nextQuestionnaireId}&study=${continuation.studyId}&done=${nextDone.join(',')}`

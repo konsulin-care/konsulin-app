@@ -1,6 +1,7 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, react/jsx-no-useless-fragment, @next/next/no-img-element, jsx-a11y/alt-text, max-lines */
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-member-access, react/jsx-no-useless-fragment, @next/next/no-img-element, jsx-a11y/alt-text, max-lines */
 
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -89,11 +90,15 @@ vi.mock('@/services/api/research', () => ({
   useResearchProgress: () => mockResearchProgress()
 }));
 
+const { mockFabDispatch } = vi.hoisted(() => ({
+  mockFabDispatch: vi.fn()
+}));
+
 vi.mock('@/context/fabContext', () => ({
   FabProvider: ({ children }: any) => <>{children}</>,
   useFab: () => ({
     state: { action: null, selection: null, menu: null, panelOpen: false },
-    dispatch: vi.fn()
+    dispatch: mockFabDispatch
   })
 }));
 
@@ -124,8 +129,10 @@ vi.mock('@/components/ui/drawer', () => ({
   Drawer: ({ children }: any) => (
     <div data-testid='mock-drawer'>{children}</div>
   ),
-  DrawerContent: ({ children }: any) => (
-    <div data-testid='mock-drawer-content'>{children}</div>
+  DrawerContent: ({ children, 'data-open': dataOpen }: any) => (
+    <div data-testid='mock-drawer-content' data-open={dataOpen}>
+      {children}
+    </div>
   ),
   DrawerDescription: ({ children }: any) => (
     <div data-testid='mock-drawer-description'>{children}</div>
@@ -326,6 +333,53 @@ describe('FhirFormsRenderer - navigation (router.replace vs push)', () => {
       )
     );
     expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('mid-batch: closes the submit drawer before pushing to the next questionnaire', async () => {
+    mockSearchParams.set('study', 'study-a');
+    mockResearchProgress.mockReturnValue({
+      data: researchProgressWith(['q-123', 'yyy'])
+    });
+    render(
+      <FhirFormsRenderer
+        questionnaire={mockQuestionnaire}
+        isAuthenticated
+        patientId='pat-1'
+      />
+    );
+
+    // Open the drawer through the FAB submit action registered on interaction.
+    fireEvent.change(screen.getByTestId('mock-form-input'), {
+      target: { value: 'answer' }
+    });
+    const setAction = await waitFor(() => {
+      const call = mockFabDispatch.mock.calls.find(
+        ([action]) => action?.type === 'SET_ACTION' && action?.config?.onAction
+      );
+      if (!call) throw new Error('FAB action not registered');
+      return call[0] as { config: { onAction: () => void } };
+    });
+    act(() => setAction.config.onAction());
+    await waitFor(() =>
+      expect(screen.getByTestId('mock-drawer-content')).toHaveAttribute(
+        'data-open',
+        'true'
+      )
+    );
+
+    clickCta('Continue');
+    await waitFor(() => expect(mockSubmitQuestionnaire).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(mockPush).toHaveBeenCalledWith(
+        '/assessments?id=yyy&study=study-a&done=q-123'
+      )
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('mock-drawer-content')).toHaveAttribute(
+        'data-open',
+        'false'
+      )
+    );
   });
 
   it('mid-batch: footer "See Results" submits then replaces to the record view', async () => {
