@@ -6,6 +6,7 @@ import type { StudyProgress } from '@/utils/fhir/research';
 import type { WaitingResponse } from '@/utils/fhir/research-schedule';
 import type { StudyStatus } from '@/utils/fhir/research-status';
 import FindingsSection from './home/findings-section';
+import FirstRunIntro from './home/first-run-intro';
 import GivenPanel from './home/given-panel';
 import GuestSaveBanner from './home/guest-save-banner';
 import HomeIntro, { HomeSectionHeading } from './home/home-intro';
@@ -82,6 +83,114 @@ function JoinedStudies({
 
 type HomeReturn = ReturnType<typeof useParticipantHome>;
 
+/** Participant home section kinds, in the order the full layout renders. */
+type HomeSection = 'up-next' | 'your-studies' | 'open-to-join' | 'learning';
+
+/**
+ * Ordered sections of the participant home for the current data. A visitor
+ * who has joined nothing sees the catalogue first and the learning feed only
+ * when it has something to show; anyone with a joined study keeps all four.
+ *
+ * @param home - Participant home data.
+ * @returns The section kinds to render, in positional order.
+ */
+function homeSectionOrder(home: HomeReturn): HomeSection[] {
+  if (home.joinedIds.length > 0) {
+    return ['up-next', 'your-studies', 'open-to-join', 'learning'];
+  }
+  return home.findings.length > 0
+    ? ['open-to-join', 'learning']
+    : ['open-to-join'];
+}
+
+/** Props of one numbered participant home section. */
+interface HomeSectionBlockProps {
+  /** Section to render. */
+  kind: HomeSection;
+  /** Positional ordinal of the section, rendered zero-padded. */
+  number: number;
+  /** Participant home data. */
+  home: HomeReturn;
+  /** Study featured by the up-next section, when any. */
+  upNextStudy: StudyProgress['study'] | null;
+  /** Number of feed findings the participant can read from joined studies. */
+  findingsToRead: number;
+  /** Called with the lead study and questionnaire of the chosen item. */
+  onStart: ResearchContentProps['onStart'];
+}
+
+/**
+ * Renders one participant home section under its positional heading.
+ *
+ * @param props - Section kind, ordinal, home data and handlers.
+ * @returns The numbered section element.
+ */
+function HomeSectionBlock({
+  kind,
+  number,
+  home,
+  upNextStudy,
+  findingsToRead,
+  onStart
+}: Readonly<HomeSectionBlockProps>) {
+  if (kind === 'your-studies') {
+    return <JoinedStudies home={home} number={number} />;
+  }
+
+  if (kind === 'open-to-join') {
+    return (
+      <section data-testid='open-to-join-block' className='flex flex-col gap-3'>
+        <HomeSectionHeading kind='open-to-join' number={number} />
+        <OpenToJoin
+          studies={home.catalogue}
+          joinedIds={home.joinedIds}
+          konsulinOrganizationId={home.konsulinOrganizationId}
+          titleMap={home.titleMap}
+          isLoading={home.isLoading}
+          isError={home.isError}
+        />
+      </section>
+    );
+  }
+
+  if (kind === 'learning') {
+    return (
+      <section data-testid='learning-block' className='flex flex-col gap-3'>
+        <HomeSectionHeading kind='learning' number={number} />
+        <FindingsSection
+          items={home.findings}
+          isLoading={home.isLoading}
+          isError={home.isError}
+        />
+      </section>
+    );
+  }
+
+  return (
+    <section data-testid='up-next-block' className='flex flex-col gap-3'>
+      <HomeSectionHeading kind='up-next' number={number} />
+      <div className='grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start'>
+        <UpNextSection
+          items={home.queue}
+          titleMap={home.titleMap}
+          joinedCount={home.joinedIds.length}
+          onStart={onStart}
+          isLoading={home.isLoading}
+          isError={home.isError}
+        />
+        <GivenPanel
+          totals={home.totals}
+          findingsToRead={findingsToRead}
+          upNextStudy={upNextStudy}
+          isGuest={home.isGuest}
+          isLoading={home.isLoading}
+          isError={home.isError}
+        />
+      </div>
+    </section>
+  );
+}
+
 /** Participant home: intro, up-next and given panel, joined studies and rest. */
 function ParticipantHome({
   onStart
@@ -92,6 +201,7 @@ function ParticipantHome({
   const findingsToRead = home.findings.filter(item =>
     joinedIds.has(item.studyId)
   ).length;
+  const hasJoined = home.joinedIds.length > 0;
   useParticipantFabAction({
     queue: home.queue,
     onStart,
@@ -106,47 +216,18 @@ function ParticipantHome({
         studyId={home.guestBanner?.studyId}
         isPatient={!home.isGuest}
       />
-      <section data-testid='up-next-block' className='flex flex-col gap-3'>
-        <HomeSectionHeading kind='up-next' number={1} />
-        <div className='grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start'>
-          <UpNextSection
-            items={home.queue}
-            titleMap={home.titleMap}
-            joinedCount={home.joinedIds.length}
-            onStart={onStart}
-            isLoading={home.isLoading}
-            isError={home.isError}
-          />
-          <GivenPanel
-            totals={home.totals}
-            findingsToRead={findingsToRead}
-            upNextStudy={upNextStudy}
-            isGuest={home.isGuest}
-            isLoading={home.isLoading}
-            isError={home.isError}
-          />
-        </div>
-      </section>
-      <JoinedStudies home={home} number={2} />
-      <section data-testid='open-to-join-block' className='flex flex-col gap-3'>
-        <HomeSectionHeading kind='open-to-join' number={3} />
-        <OpenToJoin
-          studies={home.catalogue}
-          joinedIds={home.joinedIds}
-          konsulinOrganizationId={home.konsulinOrganizationId}
-          titleMap={home.titleMap}
-          isLoading={home.isLoading}
-          isError={home.isError}
+      {hasJoined ? null : <FirstRunIntro />}
+      {homeSectionOrder(home).map((kind, index) => (
+        <HomeSectionBlock
+          key={kind}
+          kind={kind}
+          number={index + 1}
+          home={home}
+          upNextStudy={upNextStudy}
+          findingsToRead={findingsToRead}
+          onStart={onStart}
         />
-      </section>
-      <section data-testid='learning-block' className='flex flex-col gap-3'>
-        <HomeSectionHeading kind='learning' number={4} />
-        <FindingsSection
-          items={home.findings}
-          isLoading={home.isLoading}
-          isError={home.isError}
-        />
-      </section>
+      ))}
       <TrustStrip />
     </div>
   );

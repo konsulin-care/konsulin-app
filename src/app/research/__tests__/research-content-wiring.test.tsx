@@ -71,6 +71,34 @@ function makeHome(
 }
 
 /**
+ * Builds participant home data for a visitor who has joined no study.
+ *
+ * @param overrides - Home data overrides.
+ * @returns The zero-study home data fixture.
+ */
+function makeFirstRunHome(
+  overrides: Partial<ParticipantHomeData> = {}
+): ParticipantHomeData {
+  return makeHome({
+    joinedIds: [],
+    scopedStudies: [],
+    queue: [],
+    statuses: new Map(),
+    totals: { questionnairesShared: 0, minutes: 0, studies: 0 },
+    findings: [],
+    ...overrides
+  });
+}
+
+/** One unlocked finding used by the first-run learning case. */
+const FINDING = {
+  studyId: 'research',
+  studyTitle: 'Konsulin Mental Health Survey',
+  text: 'Half of the participants slept better.',
+  time: '2026-08-01T00:00:00.000Z'
+};
+
+/**
  * Renders the participant content with the given home data.
  *
  * @param home - Home data fixture.
@@ -146,6 +174,43 @@ describe('ResearchContent participant home', () => {
 
     expect(screen.queryByTestId('research-carousel')).toBeNull();
     expect(screen.queryAllByTestId(/research-slide-/)).toHaveLength(0);
+  });
+});
+
+describe('ResearchContent first-run home', () => {
+  it('shows the first-run card instead of the up-next, your-studies and given blocks', () => {
+    renderParticipant(makeFirstRunHome());
+
+    expect(screen.getByTestId('home-first-run')).toBeInTheDocument();
+    expect(screen.queryByTestId('up-next-block')).toBeNull();
+    expect(screen.queryByTestId('your-studies')).toBeNull();
+    expect(screen.queryByTestId('given-panel')).toBeNull();
+  });
+
+  it('numbers open to join first and ends there without findings', () => {
+    renderParticipant(makeFirstRunHome());
+
+    const headers = screen.getAllByTestId(/section-header-/);
+    expect(headers.map(header => header.getAttribute('data-testid'))).toEqual([
+      'section-header-1'
+    ]);
+    expect(screen.getByTestId('section-header-1')).toHaveTextContent(
+      'Open to join'
+    );
+    expect(screen.queryByTestId('findings-empty')).toBeNull();
+  });
+
+  it('numbers learning second when the findings feed has items', () => {
+    renderParticipant(makeFirstRunHome({ findings: [FINDING] }));
+
+    const headers = screen.getAllByTestId(/section-header-/);
+    expect(headers.map(header => header.getAttribute('data-testid'))).toEqual([
+      'section-header-1',
+      'section-header-2'
+    ]);
+    expect(screen.getByTestId('section-header-2')).toHaveTextContent(
+      'What we are learning'
+    );
   });
 });
 
