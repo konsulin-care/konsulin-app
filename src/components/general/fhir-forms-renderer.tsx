@@ -276,7 +276,9 @@ function FhirFormsRenderer(props: FhirFormsRendererProps) {
       questionnaire.id
     ])
       .then(saved => {
-        if (saved?.response) {
+        // A saved copy with an id is a submitted response (guest /result and
+        // /report use it); only unsubmitted drafts may be restored.
+        if (saved?.response && !saved.response.id) {
           setResponse(saved.response);
         }
         return saved;
@@ -288,7 +290,15 @@ function FhirFormsRenderer(props: FhirFormsRendererProps) {
     ownerId: draftOwnerId,
     questionnaireId: questionnaire.id,
     response: qr,
-    updatedAt: Date.now()
+    updatedAt: Date.now(),
+    // Research drafts carry the study and the current batch end so the route
+    // cleaner can expire them once the batch is no longer current.
+    ...(isResearchFlow
+      ? {
+          studyId: continuation?.studyId,
+          batchEnd: continuationStudy?.currentBatch?.end
+        }
+      : {})
   }));
 
   /** Validates required fields before submission. */

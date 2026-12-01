@@ -150,11 +150,13 @@ vi.mock('@/constants/roles', () => ({
   }
 }));
 
+import { useDraftAutoSave } from '@/hooks/useDraftAutoSave';
 import { useRequiredValidation } from '@/hooks/useRequiredValidation';
+import { dbGet } from '@/lib/indexeddb';
 import { useSubmitQuestionnaire } from '@/services/api/assessment';
 import { FhirSystems } from '@/utils/fhir/extensions';
 import { getResponse, useBuildForm } from '@aehrc/smart-forms-renderer';
-import type { Questionnaire } from 'fhir/r4';
+import type { Questionnaire, QuestionnaireResponse } from 'fhir/r4';
 import type { ReadonlyURLSearchParams } from 'next/navigation';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
@@ -434,6 +436,154 @@ describe('FhirFormsRenderer - research response tags', () => {
           tag.system === FhirSystems.researchBatch ||
           tag.system === FhirSystems.researchMilestone
       )
+    ).toBe(false);
+  });
+});
+
+describe('FhirFormsRenderer - research drafts', () => {
+  const batch = {
+    id: 'batch-1',
+    start: '2026-08-01',
+    end: '2026-08-31',
+    questionnaireIds: ['q-123', 'q-2']
+  };
+
+  const progress = {
+    studies: [
+      {
+        study: {
+          resourceType: 'ResearchStudy',
+          id: 'study-a',
+          status: 'active',
+          title: 'Study A'
+        },
+        batches: [batch],
+        currentBatch: batch,
+        completedCount: 0,
+        totalCount: 2,
+        isComplete: false,
+        firstUncompletedQuestionnaireId: 'q-123',
+        completedQuestionnaireIds: [],
+        history: [],
+        consecutiveBatches: 0
+      }
+    ],
+    cumulativeResponses: 0,
+    questionnaireResponses: [],
+    completedQuestionnaireIds: [],
+    consentedStudyIds: []
+  };
+
+  const draftResponse: QuestionnaireResponse = {
+    resourceType: 'QuestionnaireResponse',
+    questionnaire: 'Questionnaire/q-123',
+    status: 'in-progress',
+    item: [{ linkId: 'q1', text: 'Draft answer' }]
+  };
+
+  beforeEach(() => {
+    setupBeforeEach();
+    vi.mocked(useSearchParams).mockReturnValue(
+      new URLSearchParams() as ReadonlyURLSearchParams
+    );
+    vi.mocked(dbGet).mockResolvedValue(null);
+  });
+
+  /** Captures the autosave buildData callback from the latest render. */
+  const captureBuildData = () => {
+    let builder:
+      | ((response: QuestionnaireResponse) => Record<string, unknown>)
+      | undefined;
+    vi.mocked(useDraftAutoSave).mockImplementation((_store, buildData) => {
+      builder = buildData;
+      return vi.fn();
+    });
+    return () => {
+      if (!builder) throw new Error('autosave buildData was not captured');
+      return builder(draftResponse);
+    };
+  };
+
+  it('autosave in a research flow stores studyId and the current batch end with the draft', () => {
+    vi.mocked(useSearchParams).mockReturnValue(
+      new URLSearchParams('study=study-a') as ReadonlyURLSearchParams
+    );
+    vi.mocked(mockUseResearchProgress).mockReturnValue({ data: progress });
+    const getDraft = captureBuildData();
+
+    render(
+      <FhirFormsRenderer
+        questionnaire={mockQuestionnaire}
+        isAuthenticated
+        patientId='pat-1'
+        formType='research'
+      />
+    );
+
+    expect(getDraft()).toMatchObject({
+      studyId: 'study-a',
+      batchEnd: '2026-08-31'
+    });
+  });
+
+  it('autosave outside a research flow omits studyId and batchEnd', () => {
+    vi.mocked(mockUseResearchProgress).mockReturnValue({ data: progress });
+    const getDraft = captureBuildData();
+
+    render(
+      <FhirFormsRenderer
+        questionnaire={mockQuestionnaire}
+        isAuthenticated
+        patientId='pat-1'
+      />
+    );
+
+    const draft = getDraft();
+    expect(draft).not.toHaveProperty('studyId');
+    expect(draft).not.toHaveProperty('batchEnd');
+  });
+
+  it('restores an unsubmitted draft', async () => {
+    vi.mocked(dbGet).mockResolvedValue({
+      response: draftResponse
+    } as unknown as { response: QuestionnaireResponse });
+
+    render(
+      <FhirFormsRenderer
+        questionnaire={mockQuestionnaire}
+        isAuthenticated
+        patientId='pat-1'
+      />
+    );
+
+    await waitFor(() => {
+      const calls = vi.mocked(useBuildForm).mock.calls;
+      expect(calls.at(-1)?.[0].questionnaireResponse).toEqual(draftResponse);
+    });
+  });
+
+  it('ignores a saved submitted copy (response.id set)', async () => {
+    const submitted = { ...draftResponse, id: 'resp-789' };
+    vi.mocked(dbGet).mockResolvedValue({
+      response: submitted
+    } as unknown as { response: QuestionnaireResponse });
+
+    render(
+      <FhirFormsRenderer
+        questionnaire={mockQuestionnaire}
+        isAuthenticated
+        patientId='pat-1'
+      />
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(dbGet).toHaveBeenCalled();
+    const calls = vi.mocked(useBuildForm).mock.calls;
+    expect(
+      calls.some(call => call[0].questionnaireResponse?.id === 'resp-789')
     ).toBe(false);
   });
 });
