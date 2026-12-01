@@ -5,17 +5,21 @@ import ReferralNotice from '@/components/research/referral-notice';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Roles } from '@/constants/roles';
 import { useAuth } from '@/context/auth/authContext';
+import { useHasAssessmentDraft } from '@/hooks/useAssessmentDraft';
 import { useReferralWrite } from '@/hooks/useReferralWrite';
 import { useShareStudy } from '@/hooks/useShareStudy';
 import { useTranslations } from '@/i18n';
 import { useResearchProgress } from '@/services/api/research';
 import { useStudyById } from '@/services/api/research-study';
+import type { StudyProgress } from '@/utils/fhir/research';
 import { readStudyProfile } from '@/utils/fhir/study-profile';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import ConsentDrawer from '../research/consent-drawer';
 import { useConsent } from '../research/use-consent';
 import { useParticipate } from '../research/use-participate';
+import type { StudyAction } from './study-action';
+import { resolveStudyAction } from './study-action';
 import { getBackItems, studyKind } from './study-facts';
 import { StudyNotFound } from './study-not-found';
 import StudyOverview from './study-overview';
@@ -76,6 +80,9 @@ function useStudyState() {
   const { data, isLoading, isError } = useStudyById(id);
   const [pending, setPending] = useState<PendingConsent | null>(null);
   const studies = data ? [data] : [];
+  const progressStudy = progress
+    ? (progress.studies.find(entry => entry.study.id === id) ?? data)
+    : undefined;
   const { isConsented, handleAgree } = useConsent({
     isPatient,
     studies,
@@ -103,8 +110,28 @@ function useStudyState() {
     authState,
     konsulinOrganizationId,
     fhirId,
-    isPatient
+    isPatient,
+    progressStudy
   };
+}
+
+/**
+ * Resolves the viewer action, including any unsubmitted local draft.
+ * @param consented whether the viewer consented to the study
+ * @param progressStudy study progress used for the action
+ * @param fhirId viewer fhir id used as the draft owner
+ * @returns the resolved study action
+ */
+function useViewerAction(
+  consented: boolean,
+  progressStudy: StudyProgress | null | undefined,
+  fhirId: string | undefined
+): StudyAction {
+  const hasDraft = useHasAssessmentDraft(
+    fhirId ?? '',
+    progressStudy?.firstUncompletedQuestionnaireId ?? null
+  );
+  return resolveStudyAction({ consented, progress: progressStudy, hasDraft });
 }
 
 type StudyState = ReturnType<typeof useStudyState>;
@@ -128,7 +155,8 @@ function StudyBody(props: BodyProps) {
     authState,
     konsulinOrganizationId,
     fhirId,
-    isPatient
+    isPatient,
+    progressStudy
   } = props;
   const study = data.study;
   const profile = readStudyProfile(study, konsulinOrganizationId ?? '');
@@ -136,6 +164,7 @@ function StudyBody(props: BodyProps) {
     authState?.userInfo?.role_name === Roles.Researcher &&
     study.principalInvestigator?.reference === `Practitioner/${fhirId}`;
   const consented = isConsented(study.id ?? '');
+  const action = useViewerAction(consented, progressStudy, fhirId);
   const { handleShare } = useShareStudy({
     studyId: study.id ?? '',
     isPatient,
@@ -144,9 +173,9 @@ function StudyBody(props: BodyProps) {
   });
   useStudyFabAction({
     data,
+    action,
     isLead,
     isClosed: study.status !== 'active',
-    consented,
     participate,
     share: handleShare
   });
@@ -174,6 +203,7 @@ function StudyBody(props: BodyProps) {
           isJoined={consented}
           isClosed={study.status !== 'active'}
           isLead={isLead}
+          batchComplete={action.kind === 'report'}
         />
         <StudySideFacts
           study={study}
