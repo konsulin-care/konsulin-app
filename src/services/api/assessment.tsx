@@ -241,7 +241,8 @@ export const useSubmitQuestionnaire = (
   return useMutation({
     mutationKey: ['assessment-responses', questionnaireId],
     mutationFn: async (questionnaireResponse: QuestionnaireResponse) => {
-      const { author, item, resourceType, subject } = questionnaireResponse;
+      const { author, item, meta, resourceType, subject } =
+        questionnaireResponse;
 
       const timestamp = new Date().toISOString();
 
@@ -269,7 +270,9 @@ export const useSubmitQuestionnaire = (
         questionnaire: toCanonicalQuestionnaireUrl(questionnaireId),
         status: 'completed',
         authored: timestamp,
-        subject
+        subject,
+        // Research codings from withResearchTags must survive the payload.
+        ...(meta ? { meta } : {})
       };
 
       try {
@@ -319,7 +322,8 @@ export const useUpdateSubmitQuestionnaire = (
   return useMutation({
     mutationKey: ['assessment-responses', questionnaireId],
     mutationFn: async (questionnaireResponse: QuestionnaireResponse) => {
-      const { author, item, resourceType, subject, id } = questionnaireResponse;
+      const { author, id, item, meta, resourceType, subject } =
+        questionnaireResponse;
 
       const timestamp = new Date().toISOString();
 
@@ -346,7 +350,9 @@ export const useUpdateSubmitQuestionnaire = (
           questionnaire: toCanonicalQuestionnaireUrl(questionnaireId),
           status: 'completed',
           authored: timestamp,
-          subject
+          subject,
+          // Research codings from withResearchTags must survive the payload.
+          ...(meta ? { meta } : {})
         }
       );
 
