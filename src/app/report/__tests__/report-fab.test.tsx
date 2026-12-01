@@ -11,6 +11,7 @@ vi.mock('@/i18n', async () => {
 
 import type { ActionConfig } from '@/components/fab/types';
 import type { FabAction } from '@/context/fabContext';
+import enCommon from '@/messages/en/common.json';
 import type { ResearchBatch, StudyProgress } from '@/utils/fhir/research';
 
 const { mockFabDispatch, mockPush, mockAddToCalendar, mockHandleShare } =
@@ -78,7 +79,6 @@ function makeStudy(overrides: Partial<StudyProgress> = {}): StudyProgress {
     firstUncompletedQuestionnaireId: null,
     completedQuestionnaireIds: [],
     history: [],
-    consecutiveBatches: 0,
     ...overrides
   };
 }
@@ -138,7 +138,7 @@ describe('ReportFab patient actions', () => {
     // The FAB renders nothing visible itself; it only dispatches.
     expect(container).toBeEmptyDOMElement();
     const action = dispatchedAction();
-    expect(action.label).toBe('Lanjutkan');
+    expect(action.label).toBe(enCommon.report.fab_continue);
     expect(action.icon).toBe(ClipboardList);
     await action.onAction();
     expect(mockPush).toHaveBeenCalledWith(
@@ -146,7 +146,7 @@ describe('ReportFab patient actions', () => {
     );
   });
 
-  it("offers 'Ingatkan Saya' with CalendarPlus when a next batch exists", async () => {
+  it('offers the localized remind label with CalendarPlus when a next batch exists', async () => {
     renderFab(
       makeStudy({
         batches: [AUGUST_BATCH, SEPTEMBER_BATCH],
@@ -154,7 +154,7 @@ describe('ReportFab patient actions', () => {
       })
     );
     const action = dispatchedAction();
-    expect(action.label).toBe('Ingatkan Saya');
+    expect(action.label).toBe(enCommon.report.fab_remind);
     expect(action.icon).toBe(CalendarPlus);
     await action.onAction();
     expect(mockAddToCalendar).toHaveBeenCalledWith(
@@ -176,20 +176,54 @@ describe('ReportFab patient actions', () => {
       })
     );
     const action = dispatchedAction();
-    expect(action.label).toBe('Ingatkan Saya');
+    expect(action.label).toBe(enCommon.report.fab_remind);
     await action.onAction();
     expect(mockAddToCalendar).toHaveBeenCalledWith(
       expect.objectContaining({ startDate: '2026-09-01' })
     );
   });
 
-  it("offers 'Ajak Teman' with Share2 when no next batch exists", async () => {
+  it('carries a secondary share action on the continue primary', async () => {
+    renderFab(
+      makeStudy({
+        batches: [AUGUST_BATCH, SEPTEMBER_BATCH],
+        currentBatch: AUGUST_BATCH,
+        firstUncompletedQuestionnaireId: 'phq2'
+      })
+    );
+    const action = dispatchedAction();
+    const secondary = action.secondary ?? [];
+    expect(secondary).toHaveLength(1);
+    expect(secondary[0].label).toBe(enCommon.report.fab_share);
+    expect(secondary[0].icon).toBe(Share2);
+    await secondary[0].onAction();
+    expect(mockHandleShare).toHaveBeenCalledTimes(1);
+  });
+
+  it('carries a secondary share action on the remind primary', async () => {
+    renderFab(
+      makeStudy({
+        batches: [AUGUST_BATCH, SEPTEMBER_BATCH],
+        currentBatch: AUGUST_BATCH
+      })
+    );
+    const action = dispatchedAction();
+    const secondary = action.secondary ?? [];
+    expect(secondary).toHaveLength(1);
+    expect(secondary[0].label).toBe(enCommon.report.fab_share);
+    expect(secondary[0].icon).toBe(Share2);
+    await secondary[0].onAction();
+    expect(mockHandleShare).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers the localized share label with Share2 when no next batch exists', async () => {
     renderFab(
       makeStudy({ batches: [AUGUST_BATCH], currentBatch: AUGUST_BATCH })
     );
     const action = dispatchedAction();
-    expect(action.label).toBe('Ajak Teman');
+    expect(action.label).toBe(enCommon.report.fab_share);
     expect(action.icon).toBe(Share2);
+    expect(action.secondary ?? []).toHaveLength(0);
     await action.onAction();
     expect(mockHandleShare).toHaveBeenCalledTimes(1);
   });

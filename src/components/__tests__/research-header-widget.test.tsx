@@ -1,11 +1,17 @@
 import type { ResearchProgress, StudyProgress } from '@/utils/fhir/research';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ResearchHeaderWidget from '../research/research-header-widget';
 
-const { mockUseResearchProgress } = vi.hoisted(() => ({
-  mockUseResearchProgress: vi.fn()
+const { mockUseResearchProgress, nav } = vi.hoisted(() => ({
+  mockUseResearchProgress: vi.fn(),
+  nav: { path: '/', query: '' }
+}));
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => nav.path,
+  useSearchParams: () => new URLSearchParams(nav.query)
 }));
 
 vi.mock('@/i18n', async () => {
@@ -16,6 +22,17 @@ vi.mock('@/i18n', async () => {
 vi.mock('@/services/api/research', () => ({
   useResearchProgress: mockUseResearchProgress
 }));
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-08-15T12:00:00'));
+  nav.path = '/';
+  nav.query = '';
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 function createWrapper() {
   const queryClient = new QueryClient({
@@ -85,20 +102,48 @@ function makeProgress(): ResearchProgress {
       }
     ],
     consecutiveBatches: 2
-  };
+  } as StudyProgress;
 
   return {
     studies: [study],
     cumulativeResponses: 1,
-    questionnaireResponses: ['phq2'],
-    questionnaireXp: 8,
     completedQuestionnaireIds: ['phq2'],
-    consentedStudyIds: []
+    consentedStudyIds: ['research']
   };
 }
 
 describe('ResearchHeaderWidget', () => {
-  it('renders study title, batch of n, closing days, questionnaire count, and disclaimer, linking to /research', () => {
+  it('picks the study from the URL', () => {
+    const base = makeProgress();
+    const b = {
+      ...base.studies[0],
+      study: { ...base.studies[0].study, id: 'B', title: 'Study B' }
+    };
+    mockUseResearchProgress.mockReturnValue({
+      data: { ...base, studies: [base.studies[0], b] },
+      isLoading: false
+    });
+    nav.path = '/report';
+    nav.query = 'id=B';
+    const { unmount } = render(<ResearchHeaderWidget />, {
+      wrapper: createWrapper()
+    });
+    expect(screen.getByText('Study B')).toBeTruthy();
+    unmount();
+    nav.path = '/assessments';
+    nav.query = 'study=B';
+    const second = render(<ResearchHeaderWidget />, {
+      wrapper: createWrapper()
+    });
+    expect(screen.getByText('Study B')).toBeTruthy();
+    second.unmount();
+    nav.path = '/';
+    nav.query = '';
+    render(<ResearchHeaderWidget />, { wrapper: createWrapper() });
+    expect(screen.getByText('Konsulin Mental Health Survey')).toBeTruthy();
+  });
+
+  it('renders study title, batch of n, closing date, questionnaire count, and disclaimer, linking to /research', () => {
     mockUseResearchProgress.mockReturnValue({
       data: makeProgress(),
       isLoading: false
@@ -110,11 +155,18 @@ describe('ResearchHeaderWidget', () => {
     expect(widget.getAttribute('href')).toBe('/research');
     expect(screen.getByText('Konsulin Mental Health Survey')).toBeTruthy();
     expect(screen.getByText(/Batch 2 of 3/)).toBeTruthy();
-    expect(screen.getByText(/Closes in \d+ days/)).toBeTruthy();
-    expect(screen.getByText('1/3 Questionnaires')).toBeTruthy();
+    expect(screen.getByText(/Closes .* 2026/)).toBeTruthy();
+    expect(screen.getByText('1/3 questionnaires')).toBeTruthy();
     expect(
       screen.getByText(/Every questionnaire you complete counts toward/i)
     ).toBeTruthy();
+
+    const fill = widget.querySelector('.bg-turquoise-deep');
+    expect(fill).toBeTruthy();
+    expect(widget.querySelector('.bg-muted')).toBeNull();
+    expect(widget.querySelector('.bg-charcoal-100')).toBeTruthy();
+    expect(widget.querySelector('.text-turquoise-deep')).toBeNull();
+    expect(widget.innerHTML).not.toMatch(/#[0-9a-fA-F]{6}/);
   });
 
   it('does not render the level badge or continue text', () => {

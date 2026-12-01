@@ -2,7 +2,7 @@
 title: FAB Transformation Patterns
 description: Floating Action Button — modes, action/selection state wiring, cleanup rules
 status: updated
-date: 2026-07-20
+date: 2026-11-24
 ---
 
 # Architecture
@@ -16,11 +16,26 @@ idle (speed-dial)**. Selection mode suppresses all other modes.
 
 # Three Modes
 
-| Mode       | Dispatch                 | UI                    |
-| ---------- | ------------------------ | --------------------- |
-| Selection  | `SET_SELECTION`          | Red pill "Delete (N)" |
-| Action     | `SET_ACTION`             | Labeled teal button   |
-| Speed-dial | none (idle) / `SET_MENU` | `+` icon → role pills |
+| Mode       | Dispatch                 | UI                                       |
+| ---------- | ------------------------ | ---------------------------------------- |
+| Selection  | `SET_SELECTION`          | Red pill "Delete (N)"                    |
+| Action     | `SET_ACTION`             | Labeled turquoise button, charcoal label |
+| Speed-dial | none (idle) / `SET_MENU` | `+` icon → role pills                    |
+
+The speed-dial toggle label comes from `page-header.open_menu` /
+`page-header.close_menu`. From 768px the action, selection and menu modes render
+in the rail/sidebar instead (see ADR 031), except the page primary action, which
+renders in `ContentActionBar` inside `<main>` from md (see ADR 032).
+
+# Page Actions and Secondary Actions
+
+Every page primary goes through `SET_ACTION`; see
+`@docs/agents/action-bar-patterns.md` for the `ActionConfig.secondary` API and
+the desktop/mobile composition rules. A secondary or an active selection moves
+the action bar onto mobile and hides the FAB pill.
+
+The all-studies page (`/studies`) dispatches no action. The research form pages
+dispatch Next/Submit through `use-fab-action.ts`.
 
 # Wiring Action State
 
@@ -42,35 +57,24 @@ function MyPage() {
 The `config: null` cleanup is required — without it the FAB stays in action
 mode after the page unmounts.
 
+# Icon-only FAB with a Bar Label
+
+Omit `label` to render the phone FAB as an icon-only circle and pass the
+visible text as `barLabel`. `ContentActionBar` renders `barLabel ?? label`, so
+wide viewports still show a named action:
+
+```tsx
+config: { barLabel: t('next_step'), icon: ChevronRight, onAction }
+```
+
+The research form advance action uses this (`use-fab-action.ts`).
+
 # Ref Pattern for onAction Closures
 
 `onAction` is captured when `SET_ACTION` fires. Store the handler in a ref
-(see `use-booking-form.ts`) to avoid stale closures:
-
-```tsx
-const ref = useRef(handleSubmit);
-ref.current = handleSubmit;
-useEffect(() => {
-  if (isFormValid) {
-    dispatch({
-      type: 'SET_ACTION',
-      config: { label: 'Book Now', onAction: () => ref.current() }
-    });
-  } else {
-    dispatch({ type: 'SET_ACTION', config: null });
-  }
-  return () => dispatch({ type: 'SET_ACTION', config: null });
-}, [isFormValid, dispatch]);
-```
-
-# Examples in Codebase
-
-| Page                      | Label          | Action              | File                        |
-| ------------------------- | -------------- | ------------------- | --------------------------- |
-| Practitioner Availability | "Book Now"     | Submit booking form | `use-fab-action-sync.ts`    |
-| Role Management Shell     | "Save Changes" | Save permissions    | `role-management-shell.tsx` |
-| Record Detail (own note)  | "Edit"         | Open editor         | `record-detail.tsx`         |
-| Record Detail (paid QR)   | "Get Report"   | Open payment drawer | `record-detail.tsx`         |
+(see `use-booking-form.ts`) and call `ref.current()` inside `onAction` to
+avoid stale closures. Re-dispatch `config: null` when the action is no
+longer valid, and always return the cleanup.
 
 # Wiring Selection State
 

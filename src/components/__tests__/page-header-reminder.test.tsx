@@ -167,10 +167,13 @@ function makeBundle(startIso: string): Bundle {
   } as unknown as Bundle;
 }
 
+const BATCH_START = format(addDays(new Date(), -10), 'yyyy-MM-dd');
+const BATCH_END = format(addDays(new Date(), 20), 'yyyy-MM-dd');
+
 const BATCH_1 = {
   id: 'batch-1',
-  start: '2026-08-01',
-  end: '2026-08-31',
+  start: BATCH_START,
+  end: BATCH_END,
   questionnaireIds: ['phq2']
 };
 
@@ -193,19 +196,16 @@ const PROGRESS_DATA = {
       history: [
         {
           batchId: 'batch-1',
-          start: '2026-08-01',
-          end: '2026-08-31',
+          start: BATCH_START,
+          end: BATCH_END,
           participated: true
         }
-      ],
-      consecutiveBatches: 1
+      ]
     }
   ],
   cumulativeResponses: 1,
-  questionnaireResponses: [],
-  questionnaireXp: 8,
   completedQuestionnaireIds: [],
-  consentedStudyIds: []
+  consentedStudyIds: ['research']
 };
 
 /** Mocks the auth context for the given role, optionally with a full name. */
@@ -234,6 +234,7 @@ beforeEach(() => {
 describe('PageHeader single-card reminder', () => {
   it('shows the session card and See All when the session starts today', () => {
     mockAuth('Patient', 'pat-1', 'Pat Smith');
+    mockPathname.current = '/journal';
     mockUseUpcomingEvents.mockReturnValue({
       appointmentData: makeBundle(urgentStart()),
       sessionData: null
@@ -250,6 +251,7 @@ describe('PageHeader single-card reminder', () => {
 
   it('shows the session card and See All when the session starts tomorrow', () => {
     mockAuth('Patient', 'pat-1', 'Pat Smith');
+    mockPathname.current = '/journal';
     mockUseUpcomingEvents.mockReturnValue({
       appointmentData: makeBundle(startOn(1)),
       sessionData: null
@@ -264,6 +266,7 @@ describe('PageHeader single-card reminder', () => {
 
   it('shows the research card without See All when the session is not urgent', () => {
     mockAuth('Patient', 'pat-1', 'Pat Smith');
+    mockPathname.current = '/journal';
     mockUseUpcomingEvents.mockReturnValue({
       appointmentData: makeBundle(startOn(5)),
       sessionData: null
@@ -293,6 +296,7 @@ describe('PageHeader single-card reminder', () => {
 
   it('shows the research card without See All when there is no session', () => {
     mockAuth('Patient', 'pat-1', 'Pat Smith');
+    mockPathname.current = '/journal';
 
     render(<PageHeader />, { wrapper: createWrapper() });
 
@@ -316,6 +320,7 @@ describe('PageHeader single-card reminder', () => {
 
   it('switches from research to the session card when an urgent session arrives', async () => {
     mockAuth('Patient', 'pat-1', 'Pat Smith');
+    mockPathname.current = '/journal';
     mockUseResearchProgress.mockReturnValue({
       data: undefined,
       isLoading: true
@@ -344,6 +349,17 @@ describe('PageHeader single-card reminder', () => {
       expect(screen.getByTestId('upcoming-session-card')).toBeTruthy();
     });
     expect(screen.queryByTestId('research-header-widget')).toBeNull();
+  });
+
+  it('suppresses the session card and See All for a patient on the home path', () => {
+    mockAuth('Patient', 'pat-1', 'Pat Smith');
+    mockUseUpcomingEvents.mockReturnValue({
+      appointmentData: makeBundle(urgentStart()),
+      sessionData: null
+    });
+    render(<PageHeader />, { wrapper: createWrapper() });
+    expect(screen.queryByTestId('upcoming-session-card')).toBeNull();
+    expect(screen.queryByText('See All')).toBeNull();
   });
 
   it('suppresses the session card and See All on the /research page', () => {

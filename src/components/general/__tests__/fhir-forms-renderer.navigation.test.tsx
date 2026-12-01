@@ -141,6 +141,13 @@ vi.mock('@/components/ui/drawer', () => ({
   )
 }));
 vi.mock('react-toastify', () => ({ toast: { error: vi.fn() } }));
+vi.mock('next/link', () => ({
+  default: ({ href, children, ...props }: any) => (
+    <a href={typeof href === 'string' ? href : String(href)} {...props}>
+      {children}
+    </a>
+  )
+}));
 vi.mock('next/image', () => ({
   default: (props: any) => <img data-testid='mock-image' {...props} />
 }));
@@ -203,7 +210,6 @@ function researchProgressWith(
     ],
     cumulativeResponses: 0,
     questionnaireResponses: [],
-    questionnaireXp: 0,
     completedQuestionnaireIds: completed,
     consentedStudyIds: []
   };
@@ -246,13 +252,13 @@ describe('FhirFormsRenderer - navigation (router.replace vs push)', () => {
   const clickCta = (label: string) => {
     const button = screen
       .getAllByTestId('mock-button')
-      .find(btn => btn.textContent === label);
+      .find(btn => btn.textContent?.toLowerCase() === label.toLowerCase());
     if (!button) throw new Error(`${label} CTA not found`);
     fireEvent.click(button);
   };
 
   const clickFooterSeeResults = () => {
-    const link = screen.getByText('See Results');
+    const link = screen.getByText('See results');
     fireEvent.click(link);
   };
 
@@ -362,7 +368,7 @@ describe('FhirFormsRenderer - navigation (router.replace vs push)', () => {
     expect(screen.queryByRole('progressbar')).toBeNull();
     expect(screen.getByTestId('share-research-footer')).toBeTruthy();
     expect(screen.getByTestId('share-research-footer')).toHaveTextContent(
-      'Tap to share this survey'
+      'Share this study'
     );
 
     clickCta('See Results');
@@ -389,12 +395,8 @@ describe('FhirFormsRenderer - navigation (router.replace vs push)', () => {
     expect(mockReplace.mock.calls[0][0]).toBe('/report?id=study-a&completed=1');
   });
 
-  it('navigates immediately after QR save without waiting for the interpret webhook', async () => {
-    let resolveHook: ((value: unknown) => void) | undefined;
-    const hookPromise = new Promise(resolve => {
-      resolveHook = resolve;
-    });
-    const post = vi.fn().mockReturnValue(hookPromise);
+  it('navigates after QR save and never posts to the interpret webhook', async () => {
+    const post = vi.fn();
     vi.mocked(getAPI).mockResolvedValue({ post } as any);
 
     vi.mocked(getResponse).mockReturnValue({
@@ -421,19 +423,15 @@ describe('FhirFormsRenderer - navigation (router.replace vs push)', () => {
     await waitFor(() => expect(mockSubmitQuestionnaire).toHaveBeenCalled());
     await waitFor(() => expect(mockReplace).toHaveBeenCalled());
 
-    // The interpret webhook is still pending — navigation was not blocked.
-    expect(post).toHaveBeenCalled();
-
-    resolveHook?.({ data: { data: { asyncServiceResultId: 'sr-1' } } });
-
-    await waitFor(() => {
-      expect(dbSet).toHaveBeenCalledWith('service_requests', {
-        id: 'resp-789',
-        ownerId: 'pat-1',
-        serviceRequestId: 'sr-1',
-        updatedAt: expect.any(Number)
-      });
+    expect(post).not.toHaveBeenCalledWith('/api/v1/hook/interpret', {
+      questionnaire: 'Questionnaire/q-123',
+      description: undefined,
+      item: [{ linkId: 'score-dimension', item: [] }]
     });
+    expect(dbSet).not.toHaveBeenCalledWith(
+      'service_requests',
+      expect.anything()
+    );
   });
 
   it('mid-batch without study: CTA "See Results", no footer, replaces to the record view', async () => {
@@ -463,5 +461,104 @@ describe('FhirFormsRenderer - navigation (router.replace vs push)', () => {
       '/record?id=pat-1&view=QuestionnaireResponse/resp-789'
     );
     expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('queued: shows the saved-on-this-device confirmation with a home link and skips navigation', async () => {
+    mockSubmitQuestionnaire.mockResolvedValue({ queued: true });
+
+    render(
+      <FhirFormsRenderer
+        questionnaire={mockQuestionnaire}
+        isAuthenticated
+        patientId='pat-1'
+      />
+    );
+
+    clickCta('See Results');
+    await waitFor(() => expect(mockSubmitQuestionnaire).toHaveBeenCalled());
+
+    const notice = await screen.findByTestId('offline-queued-notice');
+    expect(notice).toHaveTextContent(/saved on this device/i);
+    expect(
+      within(notice).getByRole('link', { name: /back to home/i })
+    ).toHaveAttribute('href', '/');
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(useSubmitQuestionnaire).toHaveBeenCalledWith('q-123', true, 'PHQ-9');
+  });
+
+  it('queued: skips the interpret webhook and the guest draft save', async () => {
+    const post = vi.fn();
+    vi.mocked(getAPI).mockResolvedValue({ post } as any);
+    vi.mocked(getResponse).mockReturnValue({
+      resourceType: 'QuestionnaireResponse',
+      questionnaire: 'Questionnaire/q-123',
+      status: 'completed',
+      item: [
+        {
+          linkId: 'interpretation',
+          item: [{ linkId: 'score-dimension', item: [] }]
+        }
+      ]
+    } as any);
+    mockSubmitQuestionnaire.mockResolvedValue({ queued: true });
+
+    render(
+      <FhirFormsRenderer
+        questionnaire={mockQuestionnaire}
+        isAuthenticated={false}
+      />
+    );
+
+    clickCta('See Results');
+    await waitFor(() => expect(mockSubmitQuestionnaire).toHaveBeenCalled());
+    await screen.findByTestId('offline-queued-notice');
+
+    expect(post).not.toHaveBeenCalled();
+    expect(dbSet).not.toHaveBeenCalledWith(
+      'assessment_drafts',
+      expect.anything()
+    );
+    expect(dbSet).not.toHaveBeenCalledWith(
+      'service_requests',
+      expect.anything()
+    );
+  });
+
+  it('practitioner submission: author is the practitioner, subject is the patient', async () => {
+    render(
+      <FhirFormsRenderer
+        questionnaire={mockQuestionnaire}
+        isAuthenticated
+        patientId='pat-1'
+        role='Practitioner'
+        practitionerId='prac-1'
+      />
+    );
+
+    clickCta('See Results');
+    await waitFor(() => expect(mockSubmitQuestionnaire).toHaveBeenCalled());
+
+    const payload = mockSubmitQuestionnaire.mock.calls[0][0];
+    expect(payload.subject).toEqual({ reference: 'Patient/pat-1' });
+    expect(payload.author).toEqual({ reference: 'Practitioner/prac-1' });
+  });
+
+  it('patient submission: author and subject are both the patient', async () => {
+    render(
+      <FhirFormsRenderer
+        questionnaire={mockQuestionnaire}
+        isAuthenticated
+        patientId='pat-1'
+        role='Patient'
+      />
+    );
+
+    clickCta('See Results');
+    await waitFor(() => expect(mockSubmitQuestionnaire).toHaveBeenCalled());
+
+    const payload = mockSubmitQuestionnaire.mock.calls[0][0];
+    expect(payload.subject).toEqual({ reference: 'Patient/pat-1' });
+    expect(payload.author).toEqual({ reference: 'Patient/pat-1' });
   });
 });

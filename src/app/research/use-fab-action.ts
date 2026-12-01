@@ -1,6 +1,7 @@
 'use client';
 
 import { useFab } from '@/context/fabContext';
+import { useTranslations } from '@/i18n';
 import type { StudyProgress } from '@/utils/fhir/research';
 import { Check, ChevronRight, FlaskConical } from 'lucide-react';
 import { usePathname, useSearchParams } from 'next/navigation';
@@ -27,13 +28,21 @@ const VALID_PAGES = new Set<Page>(['title', 'questionnaire', 'batch']);
  * Sets up the FAB action for research pages.
  *
  * On research form pages (/research/register, /research/edit), the FAB
- * acts as the page CTA (Next/Submit). On the research list page, it
- * shows "Register Survey" for researchers or "Participate" for patients.
+ * acts as the page CTA (Next/Submit). The advance action stays icon-only and
+ * carries its visible label in `barLabel` for the content action bar. On the
+ * research list page, only researchers get an action: "Register Survey".
+ * Patients and guests get no action from the home page.
+ *
+ * @param options - Hook configuration
+ * @param options.isResearcher - Whether the current user is a researcher
+ * @param options.activeStudy - The study the current user can continue
+ * @param options.participate - Callback that starts participation in a study
+ * @param options.router - Router used to navigate to the form pages
+ *
+ * @returns Nothing; the FAB action is dispatched into FabContext
  */
 export function useResearchFabAction({
   isResearcher,
-  activeStudy,
-  participate,
   router
 }: {
   isResearcher: boolean;
@@ -42,6 +51,7 @@ export function useResearchFabAction({
   router: { push: (url: string) => void };
 }) {
   const { dispatch } = useFab();
+  const t = useTranslations('research');
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
@@ -61,9 +71,13 @@ export function useResearchFabAction({
   const onAdvance = formActions?.onAdvance;
   const onSubmit = formActions?.onSubmit;
 
-  // Stable ref for router to avoid infinite effect loops
+  // Stable refs so changing callback identities do not re-run the effect
   const routerRef = useRef(router);
   routerRef.current = router;
+  // Translation lookups are stable enough not to re-run the effect when the
+  // identity of t changes between renders.
+  const tRef = useRef(t);
+  tRef.current = t;
 
   useEffect(() => {
     // Research form pages: use page-level FAB
@@ -72,6 +86,7 @@ export function useResearchFabAction({
         dispatch({
           type: 'SET_ACTION',
           config: {
+            barLabel: tRef.current('next_step'),
             icon: ChevronRight,
             onAction: onAdvance,
             disabled: !canAdvance
@@ -83,7 +98,7 @@ export function useResearchFabAction({
       dispatch({
         type: 'SET_ACTION',
         config: {
-          label: 'Submit',
+          label: tRef.current('submit'),
           icon: Check,
           onAction: onSubmit
         }
@@ -96,7 +111,7 @@ export function useResearchFabAction({
       dispatch({
         type: 'SET_ACTION',
         config: {
-          label: 'Register Survey',
+          label: tRef.current('register_survey'),
           icon: FlaskConical,
           onAction: () => {
             routerRef.current.push('/research/register?page=title');
@@ -106,33 +121,15 @@ export function useResearchFabAction({
       return () => dispatch({ type: 'SET_ACTION', config: null });
     }
 
-    const firstUncompleted = activeStudy?.firstUncompletedQuestionnaireId;
-
-    if (firstUncompleted) {
-      dispatch({
-        type: 'SET_ACTION',
-        config: {
-          label: 'Participate',
-          icon: FlaskConical,
-          onAction: () => {
-            participate(activeStudy);
-          }
-        }
-      });
-    } else {
-      dispatch({ type: 'SET_ACTION', config: null });
-    }
-
+    // Patients and guests get no action from the home page.
     return () => dispatch({ type: 'SET_ACTION', config: null });
   }, [
-    activeStudy,
     dispatch,
     isResearcher,
     isResearchFormPage,
     page,
     canAdvance,
     onAdvance,
-    onSubmit,
-    participate
+    onSubmit
   ]);
 }

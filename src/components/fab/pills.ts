@@ -6,7 +6,6 @@ import {
   Form,
   HeartPulse,
   MapPin,
-  Sparkles,
   UserPlus
 } from 'lucide-react';
 import type { Pill } from './types';
@@ -22,14 +21,8 @@ export const researcherPills: Pill[] = [
     label: 'pill_register_survey',
     icon: FlaskConical,
     delay: 0,
-    action: 'register-research'
-  },
-  {
-    label: 'pill_my_survey',
-    href: '/research',
-    icon: BookText,
-    delay: 50,
-    action: 'navigate'
+    action: 'register-research',
+    sidebar: false
   }
 ];
 
@@ -57,17 +50,11 @@ export const patientPills: Pill[] = [
     action: 'navigate'
   },
   {
-    label: 'pill_join_research',
-    href: '/research',
+    label: 'pill_browse_studies',
+    href: '/studies',
     icon: FlaskConical,
     delay: 150,
     action: 'navigate'
-  },
-  {
-    label: 'pill_get_recommendation',
-    icon: Sparkles,
-    delay: 200,
-    action: 'get-recommendation'
   }
 ];
 

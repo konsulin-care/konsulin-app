@@ -9,25 +9,25 @@ import { useFab } from '@/context/fabContext';
 import { useDraftAutoSave } from '@/hooks/useDraftAutoSave';
 import { useRequiredValidation } from '@/hooks/useRequiredValidation';
 import { useTranslations } from '@/i18n';
-import { getAPI } from '@/services/api';
 import { useSubmitQuestionnaire } from '@/services/api/assessment';
 import { useResearchProgress } from '@/services/api/research';
 import { nextAssessmentInStudy } from '@/utils/fhir/research';
+import {
+  buildResearchTags,
+  withResearchTags
+} from '@/utils/fhir/research-tags';
 import { BookCheck } from 'lucide-react';
 import Image from 'next/image';
 
 import { AssessmentThemeProvider } from '@/components/general/assessment-theme-provider';
 import { CardStackContainer } from '@/components/general/card-stack-container';
+import OfflineQueuedNotice from '@/components/general/offline-queued-notice';
 import AppDrawer from '@/components/ui/app-drawer';
 import CircularProgress from '@/components/ui/circular-progress';
 import { dbGet, dbSet, STORES } from '@/lib/indexeddb';
 import type { RendererConfig } from '@aehrc/smart-forms-renderer';
 import { getResponse, useBuildForm } from '@aehrc/smart-forms-renderer';
-import {
-  Questionnaire,
-  QuestionnaireResponse,
-  QuestionnaireResponseItem
-} from 'fhir/r4';
+import { Questionnaire, QuestionnaireResponse } from 'fhir/r4';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   useCallback,
@@ -39,7 +39,23 @@ import {
 } from 'react';
 import { toast } from 'react-toastify';
 
+import { buildRendererStrings } from '@/components/general/renderer-strings';
 import { useRuntimeConfig } from '@/components/general/runtime-config-provider';
+
+/**
+ * True when a submission result is the offline queue marker rather than a
+ * persisted QuestionnaireResponse.
+ *
+ * @param result - Value returned by the submit mutation.
+ * @returns Whether the response was queued for offline replay.
+ */
+function isOfflineQueuedResult(result: unknown): boolean {
+  return (
+    typeof result === 'object' &&
+    result !== null &&
+    (result as { queued?: unknown }).queued === true
+  );
+}
 
 interface FhirFormsRendererProps {
   questionnaire: Questionnaire;
@@ -52,44 +68,12 @@ interface FhirFormsRendererProps {
 }
 
 /**
- * Posts the interpretation item to the async interpret webhook and records
- * the returned service request id in IndexedDB for later result polling.
- * Fire-and-forget: failures are logged and never block form submission.
- *
- * @param opts - Response id, draft owner, and the interpret payload.
- */
-async function triggerInterpretWebhook(opts: {
-  responseId: string;
-  ownerId: string;
-  payload: {
-    questionnaire?: string;
-    description?: string;
-    item: QuestionnaireResponseItem[];
-  };
-}): Promise<void> {
-  try {
-    const API = await getAPI();
-    const hookRes = await API.post('/api/v1/hook/interpret', opts.payload);
-    const serviceRequestId =
-      hookRes?.data?.data?.asyncServiceResultId?.trim?.() ?? '';
-    if (!serviceRequestId) return;
-    await dbSet(STORES.serviceRequests, {
-      id: opts.responseId,
-      ownerId: opts.ownerId,
-      serviceRequestId,
-      updatedAt: Date.now()
-    });
-  } catch (err) {
-    console.error('[interpret] webhook failed', err);
-  }
-}
-
-/**
  *
  */
 function FhirFormsRenderer(props: FhirFormsRendererProps) {
   const t = useTranslations('toast');
   const rd = useTranslations('research');
+  const qd = useTranslations('common');
   const {
     questionnaire,
     isAuthenticated,
@@ -113,6 +97,7 @@ function FhirFormsRenderer(props: FhirFormsRendererProps) {
   );
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isQueued, setIsQueued] = useState(false);
   const { dispatch } = useFab();
   const draftOwnerId = props.ownerId || practitionerId || patientId || '';
   const { terminologyServer } = useRuntimeConfig();
@@ -124,9 +109,10 @@ function FhirFormsRenderer(props: FhirFormsRendererProps) {
         fieldBreakpoints: { xs: 12, md: 12 },
         columnGapPixels: 24,
         rowGapPixels: 4
-      }
+      },
+      rendererStrings: buildRendererStrings(key => qd(key))
     }),
-    []
+    [qd]
   );
 
   const isBuilding = useBuildForm({
@@ -140,7 +126,8 @@ function FhirFormsRenderer(props: FhirFormsRendererProps) {
 
   const { mutateAsync: submitQuestionnaire } = useSubmitQuestionnaire(
     questionnaire.id,
-    isAuthenticated
+    isAuthenticated,
+    questionnaire.title
   );
 
   const { data: researchProgress } = useResearchProgress();
@@ -168,6 +155,44 @@ function FhirFormsRenderer(props: FhirFormsRendererProps) {
     isResearchFlow &&
     Boolean(continuation) &&
     !continuation?.nextQuestionnaireId;
+
+  /** Server-side progress for the study the continuation chain belongs to. */
+  const continuationStudy = useMemo(
+    () =>
+      researchProgress?.studies.find(
+        item => item.study.id === continuation?.studyId
+      ),
+    [researchProgress, continuation?.studyId]
+  );
+
+  /**
+   * Research meta.tag codings for the submitted response. Null for
+   * non-research flows and when the continuation batch cannot be resolved.
+   * The batch-complete milestone is only added when the server-known
+   * completions did not already cover every questionnaire in the batch.
+   */
+  const researchTags = useMemo(() => {
+    const batch = continuationStudy?.currentBatch;
+    const resolvedStudyId = continuation?.studyId ?? studyId;
+    if (!isResearchFlow || !batch || !resolvedStudyId) return null;
+    const serverCompleted = new Set(
+      continuationStudy?.completedQuestionnaireIds
+    );
+    const completesBatch =
+      isBatchComplete &&
+      batch.questionnaireIds.some(id => !serverCompleted.has(id));
+    return buildResearchTags({
+      studyId: resolvedStudyId,
+      batchId: batch.id,
+      completesBatch
+    });
+  }, [
+    isResearchFlow,
+    continuation,
+    continuationStudy,
+    studyId,
+    isBatchComplete
+  ]);
 
   /** Title of the study the completed batch belongs to, for the share invite. */
   const studyTitle =
@@ -319,7 +344,7 @@ function FhirFormsRenderer(props: FhirFormsRendererProps) {
           return;
         }
         author = { reference: `Practitioner/${practitionerId}` };
-        subject = { reference: `Practitioner/${practitionerId}` };
+        subject = { reference: `Patient/${patientId}` };
       } else {
         if (!patientId) {
           toast.error(t('missing_patient'));
@@ -334,35 +359,20 @@ function FhirFormsRenderer(props: FhirFormsRendererProps) {
       subject = undefined;
     }
 
-    const interpretationItem = questionnaireResponse.item.find(
-      item => item.linkId === 'interpretation'
-    );
-
     try {
-      const submitResult = await submitQuestionnaire({
-        ...questionnaireResponse,
-        author,
-        subject
-      });
+      const payload = { ...questionnaireResponse, author, subject };
+      const submitResult = await submitQuestionnaire(
+        researchTags ? withResearchTags(payload, researchTags) : payload
+      );
 
-      // Authenticated users only: fire-and-forget the interpret webhook so
-      // navigation is never blocked on the async interpretation. The record
-      // page polls the result via the stored service request id.
-      if (
-        isAuthenticated &&
-        interpretationItem?.item?.length &&
-        submitResult?.id
-      ) {
-        // skipcq: JS-0098 - fire-and-forget interpret webhook; record page polls the result
-        void triggerInterpretWebhook({
-          responseId: submitResult.id,
-          ownerId: draftOwnerId,
-          payload: {
-            questionnaire: questionnaireResponse.questionnaire,
-            description: questionnaire.description,
-            item: interpretationItem.item
-          }
-        });
+      if (isOfflineQueuedResult(submitResult)) {
+        // The response is saved locally and will replay later. Show the
+        // offline confirmation instead of navigating, interpreting, or
+        // storing a guest draft with an undefined response id.
+        setIsQueued(true);
+        setIsSubmitting(false);
+        setIsOpen(false);
+        return;
       }
 
       /* save questionnaire response to IndexedDB for guest */
@@ -393,8 +403,8 @@ function FhirFormsRenderer(props: FhirFormsRendererProps) {
 
   const ctaLabel =
     isResearchFlow && continuation?.nextQuestionnaireId
-      ? 'Continue'
-      : 'See Results';
+      ? qd('questionnaire_drawer.continue')
+      : qd('questionnaire_drawer.see_results');
 
   /** Submits and navigates to the next questionnaire, or the result page.
    * The destination mirrors the CTA label: only research flows continue. */
@@ -411,12 +421,12 @@ function FhirFormsRenderer(props: FhirFormsRendererProps) {
     footerContent = (
       <button
         type='button'
-        className='mt-2 w-full text-center text-sm text-gray-500 underline underline-offset-4'
+        className='text-muted-foreground mt-2 w-full text-center text-sm underline underline-offset-4'
         onClick={() => {
           handleSubmitQuestionnaire('result').catch(console.error);
         }}
       >
-        See Results
+        {qd('questionnaire_drawer.see_results')}
       </button>
     );
   } else if (isBatchComplete) {
@@ -426,7 +436,7 @@ function FhirFormsRenderer(props: FhirFormsRendererProps) {
         isPatient={isAuthenticated && Boolean(patientId)}
         fhirId={patientId}
         studyId={continuation?.studyId}
-        className='mt-2 w-full text-center text-sm text-gray-500 underline underline-offset-4'
+        className='text-muted-foreground mt-2 w-full text-center text-sm underline underline-offset-4'
       />
     );
   }
@@ -437,7 +447,7 @@ function FhirFormsRenderer(props: FhirFormsRendererProps) {
       dispatch({
         type: 'SET_ACTION',
         config: {
-          label: 'Submit',
+          label: qd('questionnaire_drawer.submit'),
           icon: BookCheck,
           onAction: handleValidation,
           isSaving: isSubmitting,
@@ -457,7 +467,8 @@ function FhirFormsRenderer(props: FhirFormsRendererProps) {
     patientId,
     isSubmitting,
     handleValidation,
-    dispatch
+    dispatch,
+    qd
   ]);
 
   // Clean up action state on unmount
@@ -467,6 +478,10 @@ function FhirFormsRenderer(props: FhirFormsRendererProps) {
 
   if (isBuilding) {
     return <PageLoader />;
+  }
+
+  if (isQueued) {
+    return <OfflineQueuedNotice />;
   }
 
   return (
@@ -509,7 +524,7 @@ function FhirFormsRenderer(props: FhirFormsRendererProps) {
               height={0}
               width={200}
               style={{ width: '200', height: 'auto' }}
-              alt='success'
+              alt={qd('questionnaire_drawer.success_alt')}
             />
           </div>
         )}

@@ -114,12 +114,15 @@ export function useReportResponses(
       until ?? null
     ],
     enabled: uniqueIds.length > 0 && !authLoading,
+    staleTime: 30 * 60 * 1000,
     queryFn: async (): Promise<QuestionnaireResponse[]> => {
       const idSet = new Set(uniqueIds);
       const questionnaires = questionnaireFilter(uniqueIds);
       const lowerBound = since ? `&authored=ge${since}` : '';
       const upperBound = until ? `&authored=le${until}` : '';
-      const commonSuffix = `&questionnaire=${questionnaires}&status=completed&_count=500${lowerBound}${upperBound}`;
+      // author/subject are required: the backend ownership filter drops any
+      // response whose identity references the caller does not carry.
+      const commonSuffix = `&questionnaire=${questionnaires}&status=completed&_count=500&_elements=id,questionnaire,status,authored,author,subject,item${lowerBound}${upperBound}`;
 
       if (isAuthenticated && fhirId) {
         const API = await getAPI();

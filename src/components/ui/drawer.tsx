@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { Drawer as DrawerPrimitive } from 'vaul';
 
+import { useScrollEdges } from '@/hooks/useScrollEdges';
 import { cn } from '@/lib/utils';
 
 const Drawer = ({
@@ -36,7 +37,7 @@ const DrawerOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DrawerPrimitive.Overlay
     ref={ref}
-    className={cn('fixed inset-0 z-50 bg-black/80', className)}
+    className={cn('bg-charcoal-900/80 fixed inset-0 z-50', className)}
     {...props}
   />
 ));
@@ -56,6 +57,8 @@ const DrawerContent = React.forwardRef<
   const [contentNode, setContentNode] = React.useState<HTMLElement | null>(
     null
   );
+  const { ref: bodyRef, attributes: bodyFadeAttributes } =
+    useScrollEdges<HTMLDivElement>();
   /** Compose the forwarded ref with a capture of the content node. */
   const composeRefs = React.useCallback(
     (node: React.ComponentRef<typeof DrawerPrimitive.Content> | null) => {
@@ -74,13 +77,17 @@ const DrawerContent = React.forwardRef<
       <DrawerPrimitive.Content
         ref={composeRefs}
         className={cn(
-          'fixed inset-x-0 bottom-0 z-50 mx-auto mt-24 flex max-h-[85dvh] w-full max-w-screen-sm flex-col rounded-t-[10px] border bg-white',
+          'bg-card fixed inset-x-0 bottom-0 z-50 mx-auto mt-24 flex max-h-[85dvh] w-full max-w-screen-sm flex-col rounded-t-[10px] border md:left-[var(--shell-offset,0px)]',
           className
         )}
         {...props}
       >
         <div className='bg-muted mx-auto mt-4 h-2 w-[100px] rounded-full' />
-        <div className='flex-1 overflow-y-auto'>
+        <div
+          ref={bodyRef}
+          className='flex-1 overflow-y-auto'
+          {...bodyFadeAttributes}
+        >
           <DrawerContentContext.Provider value={contentNode}>
             {children}
           </DrawerContentContext.Provider>

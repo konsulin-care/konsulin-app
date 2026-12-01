@@ -88,21 +88,66 @@
   }
 }
 
-/* Stretch carousel slides to the tallest slide so every card is equal
-   height. Swiper sizes slides to their content otherwise. */
-.research-carousel .swiper-slide {
-  height: auto;
+/* Responsive app shell offset.
+   Phones keep 0px (the FAB owns navigation). From md the icon rail reserves
+   72px, from lg the sidebar reserves 240px. The `:has` guard means bare
+   routes without a nav keep the full viewport width. */
+:root {
+  --shell-offset: 0px;
 }
 
-/* Same equal-height behavior for the header session/research carousel. */
-.header-carousel .swiper-slide {
-  height: auto;
+@media (min-width: 768px) {
+  :root:has([data-shell='nav']) {
+    --shell-offset: 72px;
+  }
 }
 
-/* Reserve the vertical scrollbar gutter so the centered page column does
-   not jump sideways between routes. No-op for overlay scrollbars. */
-html {
-  scrollbar-gutter: stable;
+@media (min-width: 1024px) {
+  :root:has([data-shell='nav']) {
+    --shell-offset: 240px;
+  }
+}
+
+/* Non-obstructive edge fades for inner scroll containers. The hooks in the
+   scroll containers flip data-fade-* to 'true' per overflowed edge. */
+[data-scroll-fade] {
+  --fade: 24px;
+  --fade-top: 0px;
+  --fade-bottom: 0px;
+  --fade-left: 0px;
+  --fade-right: 0px;
+  mask-image:
+    linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 var(--fade-top),
+      #000 calc(100% - var(--fade-bottom)),
+      transparent 100%
+    ),
+    linear-gradient(
+      to right,
+      transparent 0,
+      #000 var(--fade-left),
+      #000 calc(100% - var(--fade-right)),
+      transparent 100%
+    );
+  mask-composite: intersect;
+}
+
+[data-fade-top='true'] {
+  --fade-top: var(--fade);
+}
+
+[data-fade-bottom='true'] {
+  --fade-bottom: var(--fade);
+}
+
+[data-fade-left='true'] {
+  --fade-left: var(--fade);
+}
+
+[data-fade-right='true'] {
+  --fade-right: var(--fade);
 }
 
 @layer components {
@@ -124,12 +169,12 @@ html {
     background-color: var(--color-background);
     color: var(--color-foreground);
   }
-  :root {
-    /* Legacy names still read by inline styles and SCSS. */
-    --primary: var(--color-primary);
-    --secondary: var(--color-secondary);
-    --soft-gray: var(--color-muted);
-    --muted: var(--color-muted-foreground);
-    --border: var(--color-border);
+  /* Native scrollbars are hidden everywhere and replaced by the page overlay
+     thumb plus the edge fades above, so no container reserves a gutter. */
+  * {
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
   }
 }

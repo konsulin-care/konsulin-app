@@ -2,16 +2,20 @@
 
 import QuestionnaireUploadDrawer from '@/components/shared/questionnaire-upload-drawer';
 import { useAuth } from '@/context/auth/authContext';
-import { extractQuestionnaireId } from '@/utils/fhir/research';
+import { useOrganizationName } from '@/services/api/organization';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PlanDefinition, Questionnaire, ResearchStudy } from 'fhir/r4';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useFieldArray, useForm, useWatch } from 'react-hook-form';
-import { z } from 'zod';
+import {
+  useFieldArray,
+  useForm,
+  useWatch,
+  type Resolver
+} from 'react-hook-form';
 import { canAdvanceOnTitlePage } from '../can-advance';
-import { schema } from '../register/research-form';
+import { TitleStepMetadataProvider } from '../register/research-form-steps';
 import { ResearchFormActionsProvider } from '../research-form-actions-context';
 import { ResearchFormFabBridge } from '../research-form-fab-bridge';
 import {
@@ -20,72 +24,41 @@ import {
   type QuestionnaireOption
 } from '../shared';
 import { RenderStep } from '../shared-components';
+import StudyFormPreview from '../study-form-preview';
 import { buildEditUrl } from './build-edit-url';
+import {
+  computeLockedBatchIndices,
+  editSchema,
+  mapToFormData,
+  mapToPlanIds,
+  type FormData
+} from './form-defaults';
 import { submitEditStudy } from './submit-helpers';
-
-export type FormData = z.infer<typeof schema>;
 
 type Page = 'title' | 'questionnaire' | 'batch';
 
 const VALID_PAGES = new Set<Page>(['title', 'questionnaire', 'batch']);
 
+/**
+ * Map questionnaire options to the preview duration lookup.
+ * @param options - questionnaire options with their optional durations
+ * @returns minutes by questionnaire id
+ */
+function durationsFrom(
+  options: QuestionnaireOption[]
+): Record<string, number | undefined> {
+  return Object.fromEntries(
+    options.map((option): [string, number | undefined] => [
+      option.code,
+      option.duration ?? undefined
+    ])
+  );
+}
+
 interface EditResearchFormProps {
   study: ResearchStudy;
   planDefinitions: PlanDefinition[];
 }
-
-/** Extract the last path segment from a FHIR reference string. */
-const extractIdFromReference = (ref?: string): string | null => {
-  if (!ref) return null;
-  const parts = ref.split('/').filter(Boolean);
-  return parts.at(-1) ?? null;
-};
-
-/** Convert a ResearchStudy into form-ready defaults. */
-const mapToFormData = (
-  study: ResearchStudy,
-  planDefinitions: PlanDefinition[]
-): FormData => ({
-  title: study.title ?? '',
-  description: study.description ?? '',
-  batches: planDefinitions
-    .toSorted((a, b) =>
-      (a.effectivePeriod?.start ?? '').localeCompare(
-        b.effectivePeriod?.start ?? ''
-      )
-    )
-    .map(plan => ({
-      startDate: plan.effectivePeriod?.start ?? '',
-      endDate: plan.effectivePeriod?.end ?? '',
-      questionnaireIds: (plan.action ?? [])
-        .map(a => extractQuestionnaireId(a.definitionCanonical))
-        .filter((id): id is string => id !== null)
-    }))
-});
-
-/** Map study protocol references to matching plan definition IDs. */
-const mapToPlanIds = (
-  study: ResearchStudy,
-  planDefinitions: PlanDefinition[]
-): string[] => {
-  const planIdMap = new Map(planDefinitions.map(p => [p.id, p.id]));
-  return (study.protocol ?? [])
-    .map(ref => extractIdFromReference(ref.reference))
-    .filter((id): id is string => id !== null && planIdMap.has(id));
-};
-
-/** Return indices of batches whose start date is in the past. */
-const computeLockedBatchIndices = (batches: FormData['batches']): number[] => {
-  const today = new Date().toISOString().slice(0, 10);
-  return batches
-    .map((batch, i) => ({ batch, i }))
-    .filter(
-      ({ batch }) =>
-        batch.endDate < today ||
-        (batch.startDate <= today && batch.endDate >= today)
-    )
-    .map(({ i }) => i);
-};
 
 /**
  * Edit form for an existing research study.
@@ -100,6 +73,8 @@ export default function EditResearchForm({
   const router = useRouter();
   const searchParams = useSearchParams();
   const { state: authState } = useAuth();
+  const organizationId = authState?.userInfo?.organizationId;
+  const { data: organizationName = '' } = useOrganizationName(organizationId);
   const initialData = useMemo(
     () => mapToFormData(study, planDefinitions),
     [study, planDefinitions]
@@ -120,7 +95,7 @@ export default function EditResearchForm({
     : 'title';
 
   // Canonicalize: redirect to ?page=title when missing or invalid, preserving id
-  const needsCanonicalize = !rawPage || !VALID_PAGES.has(rawPage as Page);
+  const needsCanonicalize = rawPage !== page;
   useEffect(() => {
     if (needsCanonicalize) {
       router.replace(buildEditUrl(searchParams, 'title'));
@@ -130,13 +105,15 @@ export default function EditResearchForm({
   const [isUploadDrawerOpen, setIsUploadDrawerOpen] = useState(false);
 
   const form = useForm<FormData>({
-    resolver: zodResolver(schema),
+    // @type the strict edit schema validates metadata keys FormData keeps optional
+    resolver: zodResolver(editSchema) as unknown as Resolver<FormData>,
     defaultValues: initialData
   });
 
   const {
     register,
     control,
+    watch,
     setValue,
     trigger,
     handleSubmit,
@@ -150,7 +127,28 @@ export default function EditResearchForm({
 
   const title = useWatch({ control, name: 'title' });
   const description = useWatch({ control, name: 'description' });
-  const batches = useWatch({ control, name: 'batches' });
+  const targetParticipants = useWatch({
+    control,
+    name: 'targetParticipants'
+  });
+  const researchQuestion = useWatch({ control, name: 'researchQuestion' });
+  const ethicsStatus = useWatch({ control, name: 'ethicsStatus' });
+  const [whoCanJoin, ethicsReference, sharesFindings] = useWatch({
+    control,
+    name: ['whoCanJoin', 'ethicsReference', 'sharesFindings']
+  });
+  // Read batches from the form values like the register form does. A separate
+  // useWatch subscription can lag behind the field array and hand Step3 an
+  // undefined row.
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const watchedBatches = watch('batches');
+  // Keep the batches handed to the steps and the preview aligned with the
+  // field-array rows. A watched entry that lags behind falls back to its row,
+  // so it can never surface an undefined index.
+  const batches = useMemo(
+    () => fields.map((field, index) => watchedBatches[index] ?? field),
+    [fields, watchedBatches]
+  );
 
   // Deep link guard
   const shouldRedirect = page !== 'title' && !title;
@@ -176,6 +174,11 @@ export default function EditResearchForm({
   const allQuestionnaireOptions = useMemo(
     () => [...libraryOptions, ...customQuestionnaires],
     [libraryOptions, customQuestionnaires]
+  );
+
+  const previewDurations = useMemo(
+    () => durationsFrom(allQuestionnaireOptions),
+    [allQuestionnaireOptions]
   );
 
   const [selectedIds, setSelectedIds] = useState<string[]>(() =>
@@ -237,7 +240,13 @@ export default function EditResearchForm({
     () => ({
       canAdvance:
         effectivePage === 'title'
-          ? canAdvanceOnTitlePage(title, description)
+          ? canAdvanceOnTitlePage({
+              title,
+              description,
+              target: targetParticipants,
+              question: researchQuestion,
+              ethicsStatus
+            })
           : selectedIds.length > 0,
       onAdvance: () => {
         if (effectivePage === 'title') {
@@ -255,6 +264,9 @@ export default function EditResearchForm({
       effectivePage,
       title,
       description,
+      targetParticipants,
+      researchQuestion,
+      ethicsStatus,
       selectedIds.length,
       trigger,
       router,
@@ -267,25 +279,44 @@ export default function EditResearchForm({
   return (
     <ResearchFormActionsProvider value={formActions}>
       <ResearchFormFabBridge />
-      {RenderStep({
-        effectivePage,
-        title: 'Edit Research',
-        register,
-        errors,
-        libraryOptions,
-        availableQuestionnaires: allQuestionnaireOptions.filter(q =>
-          selectedIds.includes(q.code)
-        ),
-        selectedIds,
-        handleSelectLibrary,
-        handleOpenUploadDrawer,
-        fields,
-        batches,
-        setValue,
-        append,
-        remove,
-        lockedBatchIndices
-      })}
+      <TitleStepMetadataProvider
+        value={{ groupName: organizationName, control }}
+      >
+        <div className='grid gap-6 lg:grid-cols-2 lg:items-start'>
+          {RenderStep({
+            effectivePage,
+            title: 'Edit Research',
+            register,
+            errors,
+            libraryOptions,
+            availableQuestionnaires: allQuestionnaireOptions.filter(q =>
+              selectedIds.includes(q.code)
+            ),
+            selectedIds,
+            handleSelectLibrary,
+            handleOpenUploadDrawer,
+            fields,
+            batches,
+            setValue,
+            append,
+            remove,
+            lockedBatchIndices
+          })}
+          <StudyFormPreview
+            title={title ?? ''}
+            question={researchQuestion ?? ''}
+            description={description}
+            group={organizationName}
+            lead={authState?.userInfo?.fullname ?? ''}
+            whoCanJoin={whoCanJoin}
+            ethicsStatus={ethicsStatus ?? 'applying'}
+            ethicsReference={ethicsReference}
+            sharesFindings={sharesFindings ?? false}
+            batches={batches}
+            durations={previewDurations}
+          />
+        </div>
+      </TitleStepMetadataProvider>
       <QuestionnaireUploadDrawer
         open={isUploadDrawerOpen}
         onClose={() => {
@@ -303,3 +334,5 @@ export default function EditResearchForm({
     </ResearchFormActionsProvider>
   );
 }
+
+export { type FormData } from './form-defaults';

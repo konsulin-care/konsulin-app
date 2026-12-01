@@ -1,12 +1,31 @@
 import type { ComponentType } from 'react';
 
+export interface SecondaryAction {
+  /** Visible label and accessible name of the secondary action. */
+  label: string;
+  /** Icon rendered before the label. */
+  icon: ComponentType<{ className?: string }>;
+  onAction: () => void | Promise<void>;
+}
+
 export interface ActionConfig {
+  /** Label rendered on the FAB action button. Omit for an icon-only FAB. */
   label?: string;
+  /**
+   * Label used by the sticky content action bar on wide viewports when the
+   * FAB itself stays icon-only. Falls back to `label` when absent.
+   */
+  barLabel?: string;
   onAction: () => void | Promise<void>;
   icon?: ComponentType<{ className?: string }>;
   disabled?: boolean;
   isSaving?: boolean;
   variant?: FabVariant;
+  /**
+   * Outline actions rendered left of the primary. When present the action bar
+   * is also shown on narrow viewports.
+   */
+  secondary?: SecondaryAction[];
 }
 
 export interface SelectionConfig {
@@ -32,6 +51,11 @@ export interface Pill {
   delay: number;
   action: PillAction;
   href?: string;
+  /**
+   * When false, the pill is hidden from the sidebar navigation but stays
+   * available in the mobile FAB speed dial. Undefined means visible.
+   */
+  sidebar?: boolean;
 }
 
 export type PillAction =

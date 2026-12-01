@@ -3,6 +3,7 @@
 import type { ResearchBatch } from '@/utils/fhir/research';
 import { daysUntilBatch, toResearchBatch } from '@/utils/fhir/research';
 import { useQuery } from '@tanstack/react-query';
+import { format } from 'date-fns';
 import type { Bundle, PlanDefinition, ResearchStudy } from 'fhir/r4';
 import { getAPI } from '../api';
 
@@ -47,7 +48,7 @@ export function parseResearcherDashboardBundle(
   studiesBundle: Bundle,
   participantCount: number
 ): ResearcherDashboardData {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = format(new Date(), 'yyyy-MM-dd');
   const entries = studiesBundle.entry ?? [];
 
   const studies = entries
@@ -114,10 +115,10 @@ export function useResearcherDashboard(practitionerId: string | undefined) {
 
       const [studiesResponse, countResponse] = await Promise.all([
         API.get<Bundle>(
-          `/fhir/ResearchStudy?principalInvestigator=Practitioner/${practitionerId}&_include=ResearchStudy:protocol&_count=50`
+          `/fhir/ResearchStudy?principalinvestigator=Practitioner/${practitionerId}&_include=ResearchStudy:protocol&_count=50`
         ),
         API.get<Bundle>(
-          `/fhir/ResearchSubject?study:ResearchStudy.principalInvestigator=Practitioner/${practitionerId}&_summary=count`
+          `/fhir/ResearchSubject?study:ResearchStudy.principalinvestigator=Practitioner/${practitionerId}&_summary=count`
         )
       ]);
 

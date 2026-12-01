@@ -1,37 +1,41 @@
 {
-  "mid_batch_1.title": "Langkah yang baik!",
-  "mid_batch_1.body": "Anda telah menyelesaikan {completed} dari {total} asesmen dalam batch ini. Setiap respons berkontribusi untuk penelitian, jadi teruslah maju.",
-  "mid_batch_2.title": "Ritme yang bagus!",
-  "mid_batch_2.body": "{completed} dari {total} selesai. Setiap asesmen membawa kita lebih dekat ke dukungan kesehatan publik yang lebih baik.",
-  "mid_batch_3.title": "Momentum yang baik!",
-  "mid_batch_3.body": "{completed} dari {total} asesmen selesai. Partisipasi Anda memberikan dampak nyata.",
-  "mid_batch_4.title": "Teruslah maju!",
-  "mid_batch_4.body": "{completed} dari {total} selesai dalam batch ini. Setiap jawaban membantu membentuk perawatan yang lebih baik untuk semua.",
-  "mid_batch_5.title": "Satu langkah lagi!",
-  "mid_batch_5.body": "{completed} dari {total} selesai. Terima kasih sudah mengikuti penelitian ini, kita hampir sampai.",
+  "mid_batch_1": {
+    "title": "Langkah yang baik!",
+    "body": "Anda telah menyelesaikan {completed} dari {total} asesmen dalam batch ini. Setiap respons berkontribusi untuk penelitian, jadi teruslah maju."
+  },
+  "mid_batch_2": {
+    "title": "Ritme yang bagus!",
+    "body": "{completed} dari {total} selesai. Setiap asesmen membawa studi ini lebih dekat ke jawabannya."
+  },
+  "mid_batch_3": {
+    "title": "Momentum yang baik!",
+    "body": "{completed} dari {total} asesmen selesai. Partisipasi Anda memberikan dampak nyata."
+  },
+  "mid_batch_4": {
+    "title": "Teruslah maju!",
+    "body": "{completed} dari {total} selesai dalam batch ini. Setiap jawaban menambah apa yang dapat dipelajari studi ini."
+  },
+  "mid_batch_5": {
+    "title": "Satu langkah lagi!",
+    "body": "{completed} dari {total} selesai. Terima kasih sudah bertahan sejauh ini. Anda hampir sampai."
+  },
   "almost_there": "Hampir selesai!",
   "almost_there_body": "Tinggal satu asesmen lagi dalam batch ini. Anda bisa!",
-  "mid_batch_fallback.title": "Anda melakukannya dengan baik!",
-  "mid_batch_fallback.body": "Setiap respons berkontribusi untuk penelitian, jadi teruslah maju.",
+  "mid_batch_fallback": {
+    "title": "Anda melakukannya dengan baik!",
+    "body": "Setiap respons berkontribusi untuk penelitian, jadi teruslah maju."
+  },
   "batch_complete": "Anda telah menyelesaikan batch ini!",
-  "batch_complete_body": "Semua asesmen dalam batch ini telah selesai. Terima kasih telah berpartisipasi, respons Anda membantu meningkatkan kesehatan publik untuk semua.",
+  "batch_complete_body": "Semua asesmen dalam batch ini telah selesai. Terima kasih telah berpartisipasi. Respons Anda membantu penelitian ini melangkah maju.",
   "standalone": "Anda telah menyelesaikan tes!",
   "standalone_body": "Hasil Anda akan memberikan wawasan berharga tentang kesehatan Anda.",
   "standalone_research": "Terima kasih telah menyelesaikan asesmen ini!",
-  "standalone_research_body": "Respons Anda membantu meningkatkan kesehatan publik untuk semua.",
-  "share_default_label": "Ketuk untuk membagikan survei ini",
+  "standalone_research_body": "Respons Anda membantu penelitian ini melangkah maju.",
+  "share_default_label": "Bagikan studi ini",
   "share_copied": "Tautan disalin!",
+  "share_message": "Saya ikut serta dalam {title} di Konsulin. Ikut juga:",
   "loading_label": "Memuat penelitian",
   "skeleton_label": "Memuat penelitian berlangsung",
-  "share_impact_label": "Bagikan studi ini untuk memperluas dampak Anda",
-  "researcher_reward.trailblazer": "Bagikan studi untuk menumbuhkan dampak riset Anda",
-  "researcher_reward.pathfinder": "Analitik lanjutan untuk studi Anda",
-  "researcher_reward.torchbearer": "Akses awal ke hasil batch + wawasan kohort",
-  "researcher_reward.vanguard": "Lencana studi unggulan + penempatan prioritas",
-  "researcher_reward.pioneer": "Kolaborasi merancang pertanyaan riset + akses pertama ke studi baru",
-  "researcher_mission.enroll_gap": "Rekrut {gap} peserta untuk mencapai tonggak berikutnya.",
-  "researcher_mission.enroll_gap_singular": "Rekrut {gap} peserta untuk mencapai tonggak berikutnya.",
-  "researcher_mission.enroll_zero": "Rekrut 0 peserta untuk mencapai tonggak berikutnya.",
   "no_research_title": "Tidak ada penelitian berlangsung",
   "no_research_subtitle": "Saat ini belum ada studi penelitian yang tersedia.",
   "no_studies_title": "Belum ada studi penelitian",
@@ -42,8 +46,9 @@
   "consent_intro": "Partisipasi bersifat sukarela. Data Anda diproses dalam bentuk pseudonim: Anda diberi ID peserta acak agar dapat melacak kontribusi Anda, dan peneliti tidak dapat mengakses informasi identitas pribadi Anda.",
   "consent_by_heading": "Dengan menyetujui untuk berpartisipasi:",
   "consent_bullet_1": "Setiap kuesioner yang Anda selesaikan dihitung untuk studi yang sedang berlangsung.",
-  "consent_bullet_2": "Setiap batch berjalan untuk periode tetap dengan sejumlah kecil kuesioner.",
-  "consent_bullet_3": "Menyelesaikan batch sebelum ditutup mempertahankan rentetan partisipasi Anda.",
+  "consent_who": "{study} diselenggarakan oleh {group} dan dipimpin oleh {name}.",
+  "consent_batches_repeated": "Studi ini memiliki {count} batch. Anda dipersilakan kembali untuk setiap batch, tetapi tidak wajib.",
+  "consent_batches_one_time": "Ini studi sekali isi. Tidak ada batch lanjutan.",
   "consent_referral": "Pola rujukan dari membagikan studi ini kepada teman dan kolega hanya digunakan untuk membangun kembali struktur jaringan komunitas peneliti.",
   "consent_rights": "Anda dapat meninjau data Anda, menarik persetujuan, atau meminta penghapusan kapan saja, sesuai dengan GDPR dan Undang-Undang Pelindungan Data Pribadi (UU PDP) Indonesia. Penarikan tidak memengaruhi pemrosesan yang dilakukan sebelum penarikan.",
   "widget_note": "Setiap kuesioner yang Anda selesaikan dihitung untuk studi yang sedang berlangsung",
@@ -53,7 +58,7 @@
   "study_title_placeholder": "Masukkan judul studi",
   "study_description_placeholder": "Masukkan deskripsi studi",
   "title_label": "Judul",
-  "description_label": "Deskripsi (opsional)",
+  "description_label": "Deskripsi",
   "questionnaire_selection": "Pemilihan Kuesioner",
   "questionnaire_search_placeholder": "Cari kuesioner...",
   "upload_custom": "Unggah Kuesioner Kustom",
@@ -70,14 +75,311 @@
   "questionnaires_label": "Kuesioner",
   "none_assigned": "Tidak ada yang ditugaskan",
   "participate": "Ikut serta",
+  "register_survey": "Daftar Survei",
+  "next_step": "Lanjut",
+  "submit": "Kirim",
   "manage_study": "Kelola Studi",
   "see_report": "Lihat Laporan",
   "researcher_view": "Tampilan Peneliti",
   "participant_data_note": "Data peserta individual akan tersedia setelah anonimisasi pada penyelesaian studi.",
-  "referral_notice": "Seorang teman mengundang Anda ke penelitian ini. Menyelesaikan batch memberi mereka kredit komunitas. Pola rujukan hanya digunakan untuk mempelajari struktur komunitas penelitian.",
+  "referral_notice": "Seorang teman mengundang Anda ke studi ini. Pola rujukan hanya digunakan untuk mempelajari struktur komunitas penelitian.",
   "title_required": "Judul wajib diisi",
   "start_date_required": "Tanggal mulai wajib diisi",
   "end_date_required": "Tanggal selesai wajib diisi",
   "questionnaire_required": "Pilih setidaknya satu kuesioner",
-  "batch_required": "Setidaknya satu batch wajib diisi"
+  "batch_required": "Setidaknya satu batch wajib diisi",
+  "batch_progress": {
+    "about_count": "Tentang jumlah ini",
+    "cached_disclaimer": "Angka ini berasal dari cache dan diperbarui setiap 30 menit untuk mengurangi beban server."
+  },
+  "section": {
+    "study": "Studi"
+  },
+  "batch_line": {
+    "current": "Batch {index} dari {total} · Tutup {date}",
+    "completed": "Batch {index} dari {total} selesai · Tutup {date}"
+  },
+  "trail": {
+    "aria": "Jejak batch: {summary}",
+    "node": "Batch {index}: {status}",
+    "status": {
+      "done": "Selesai",
+      "current": "Berjalan",
+      "missed": "Tidak diikuti",
+      "upcoming": "Akan datang",
+      "syncing": "Menunggu sinkron"
+    }
+  },
+  "goal": {
+    "joined_with_you": "Anda dan {others} orang lainnya telah bergabung.",
+    "joined": "{count} orang telah bergabung.",
+    "remaining": "Bersama, kita butuh {remaining} orang lagi.",
+    "early_state": "Anda termasuk yang pertama bergabung. Jumlah peserta ditampilkan setelah kelompoknya cukup besar sehingga tidak ada yang bisa dikenali.",
+    "progress": "{count} dari {target}",
+    "bar_label": "Target peserta"
+  },
+  "contribution": {
+    "batch_count": "{completed}/{total} kuesioner"
+  },
+  "given": {
+    "title": "Yang telah Anda berikan",
+    "questionnaires_done": "Kuesioner selesai",
+    "studies_joined": "Studi yang diikuti",
+    "findings_to_read": "Temuan untuk dibaca"
+  },
+  "researcher_slide": {
+    "batches_one": "{count} batch",
+    "batches_other": "{count} batch",
+    "closes_in_one": "Batch ditutup dalam {days} hari",
+    "closes_in_other": "Batch ditutup dalam {days} hari",
+    "participants_one": "{count} peserta",
+    "participants_other": "{count} peserta",
+    "questionnaires_one": "{count} kuesioner",
+    "questionnaires_other": "{count} kuesioner"
+  },
+  "carousel": {
+    "open_study": "Buka studi {title}",
+    "go_to_slide": "Ke slide {index}"
+  },
+  "overview": {
+    "kicker": "{group} · dipimpin {name}",
+    "fact_time": "Waktu yang dibutuhkan",
+    "fact_kind": "Jenis studi",
+    "fact_open_until": "Dibuka sampai",
+    "fact_who": "Siapa yang bisa ikut",
+    "time_value": "Sekitar {minutes} menit",
+    "kind_one_time": "Studi sekali isi",
+    "kind_batch": "Batch {index} dari {total}",
+    "answer_heading": "Yang akan Anda isi",
+    "shared": "Sudah dibagikan",
+    "get_back_heading": "Yang Anda dapatkan",
+    "get_back_personal": "Hasil Anda sendiri, langsung setelah setiap kuesioner",
+    "get_back_comparison": "Perbandingan skor Anda antar-batch",
+    "get_back_findings": "Temuan studi dalam bahasa sehari-hari",
+    "status_open": "Terbuka",
+    "status_needs_you": "Menunggu Anda",
+    "status_shared": "Batch ini selesai",
+    "status_closed": "Sudah ditutup"
+  },
+  "joined_card": {
+    "meta_closes": "{kind} · tutup {date}",
+    "meta_opens": "{kind} · dibuka {date}",
+    "questionnaires_done": "{completed} dari {total} kuesioner selesai",
+    "shared_batch": "Anda membagikan batch ini",
+    "findings_to_read": "{count} temuan untuk dibaca"
+  },
+  "side_facts": {
+    "run_by": "Diselenggarakan oleh",
+    "lead": "Peneliti utama",
+    "ethics": "Status etik",
+    "ethics_applying": "Persetujuan etik sedang dalam proses pengajuan",
+    "ethics_approved": "Disetujui oleh komite etik",
+    "ethics_exempt": "Dikecualikan dari telaah etik",
+    "ethics_not_stated": "Tidak dinyatakan",
+    "run_by_fallback": "Konsulin",
+    "platform": "Dijalankan di Konsulin. Jawaban Anda disimpan dengan ID acak, bukan nama Anda."
+  },
+  "take_part": {
+    "button": "Ikut serta",
+    "helper": "Anda akan membaca apa arti ikut serta sebelum ada yang dibagikan.",
+    "continue": "Lanjutkan, sekitar {minutes} menit",
+    "start": "Mulai",
+    "batch_done": "Batch ini sudah selesai. Terima kasih.",
+    "after_repeated": "Batch berikutnya akan muncul di beranda Anda saat dibuka.",
+    "after_one_time": "Ini studi sekali isi. Temuan akan muncul di beranda Anda.",
+    "see_report": "Lihat laporan Anda",
+    "researcher_note": "Ini halaman yang dilihat peserta dari tautan studi.",
+    "manage_study": "Kelola studi"
+  },
+  "not_found": {
+    "message": "Studi ini tidak sedang dibuka. Studi mungkin sudah ditutup, atau tautannya tidak lengkap.",
+    "link": "Lihat studi yang dibuka"
+  },
+  "studies": {
+    "title": "Semua studi",
+    "count": "{shown} dari {total} studi. Studi Konsulin ditampilkan lebih dulu, lalu yang paling cepat ditutup.",
+    "search_placeholder": "Cari berdasarkan judul, pertanyaan, atau kelompok",
+    "run_by": "Penyelenggara",
+    "kind": "Jenis",
+    "run_by_all": "Semua",
+    "run_by_konsulin": "Konsulin",
+    "run_by_other": "Kelompok lain",
+    "kind_all": "Semua",
+    "kind_one_time": "Sekali isi",
+    "kind_repeated": "Berulang",
+    "no_match": "Tidak ada studi yang cocok. Coba kata kunci yang lebih pendek atau hapus filter.",
+    "show_more": "Tampilkan lebih banyak"
+  },
+  "researcher_card": {
+    "count": "{count} dari {target} peserta",
+    "count_no_target": "{count} peserta",
+    "count_no_target_one": "{count} peserta",
+    "batch_open": "Batch {index} dari {total} · tutup {date}",
+    "batch_upcoming": "Batch {index} dari {total} · dibuka {date}",
+    "batch_all_closed": "Semua {total} batch sudah ditutup",
+    "no_batches": "Belum ada batch",
+    "batch_scope": "Di batch {index}",
+    "findings": "Temuan {posted} dari {total}",
+    "responses": "{count} respons",
+    "finished_trend": "{trend} selesai",
+    "share": "Bagikan",
+    "tap_to_share": "Ketuk untuk membagikan",
+    "click_to_share": "Klik untuk membagikan",
+    "show_finished": "Tampilkan yang selesai ({count})",
+    "hide_finished": "Sembunyikan yang selesai"
+  },
+  "preview": {
+    "heading": "Yang akan dilihat peserta",
+    "title_placeholder": "Judul studi Anda",
+    "question_placeholder": "Pertanyaan penelitian Anda muncul di sini."
+  },
+  "target_participants_label": "Target peserta",
+  "target_participants_placeholder": "mis. 100",
+  "target_required": "Isi target minimal 1 peserta",
+  "metadata": {
+    "group": "Kelompok peneliti",
+    "question": "Pertanyaan penelitian. Satu kalimat, dengan bahasa sehari-hari.",
+    "who": "Siapa yang bisa ikut (opsional). Contoh: dewasa 18 tahun ke atas",
+    "findings": "Saya akan membagikan temuan kepada peserta dalam bahasa sehari-hari",
+    "ethics": "Status etik",
+    "ethics_reference": "Nomor persetujuan (opsional)"
+  },
+  "open_to_join": {
+    "konsulin_heading": "Oleh Konsulin",
+    "others_heading": "Dari kelompok peneliti lain",
+    "view_study": "Lihat studi",
+    "browse_all": "Telusuri semua {count} studi"
+  },
+  "open_card": {
+    "meta": "Batch {index} dari {total} · sekitar {minutes} menit",
+    "took_part": "{count} orang ikut serta"
+  },
+  "up_next": {
+    "for_study": "Untuk {study} · {group}",
+    "for_studies": "Untuk {count} studi",
+    "shared_note": "Cukup isi sekali. Jawaban Anda dihitung untuk {count} studi: {titles}.",
+    "start_minutes": "Mulai, sekitar {minutes} menit",
+    "start": "Mulai",
+    "reassurance": "Anda boleh berhenti kapan saja. Ini skrining, bukan diagnosis.",
+    "then": "Setelah itu",
+    "up_to_date": "Semua sudah terisi. Terima kasih. Tidak ada yang menunggu Anda. Studi yang masih memiliki batch berikutnya akan muncul di sini saat batch itu dibuka.",
+    "nothing_joined": "Anda belum mengikuti studi apa pun. Pilih salah satu di bawah. Sebagian besar hanya butuh beberapa menit, dan Anda langsung melihat hasil Anda begitu selesai.",
+    "closes": "tutup {date}",
+    "browse": "Telusuri studi"
+  },
+  "findings": {
+    "source": "{study} · {group} · berdasarkan {count} peserta",
+    "source_no_count": "{study} · {group}",
+    "batch_label": "Batch {index}",
+    "locked": "Ikuti studi ini untuk membaca temuannya.",
+    "empty": "Belum ada temuan. Studi masih mengumpulkan jawaban. Saat sebuah batch ditutup, tim peneliti membagikan apa yang mereka pelajari di sini dalam bahasa sehari-hari, beserta jumlah peserta yang menjadi dasarnya.",
+    "show_more": "Tampilkan lebih banyak"
+  },
+  "guest_save": {
+    "body": "Laporan Anda dapat disimpan dalam 24 jam. Setelah itu, jawaban Anda tetap dihitung untuk studi, tetapi tidak lagi dapat ditautkan ke Anda.",
+    "cta": "Simpan laporan"
+  },
+  "home_intro": {
+    "title": "Ikut serta dalam penelitian. Lihat apa yang ditemukan.",
+    "platform": "Setiap studi di sini berjalan di Konsulin dengan aturan yang sama: jawaban Anda disimpan dengan ID acak, bukan nama Anda, dan Anda dapat berhenti kapan saja.",
+    "heading_up_next": "Berikutnya",
+    "heading_your_studies": "Studi Anda · {count}",
+    "heading_open_to_join": "Terbuka untuk diikuti",
+    "heading_learning": "Yang sedang kita pelajari"
+  },
+  "researcher_intro": {
+    "title": "Studi Anda. Peserta memberikan jawaban mereka. Halaman ini membantu Anda melacak apa yang perlu Anda kembalikan kepada mereka.",
+    "heading_get_started": "Mulai dari sini",
+    "heading_at_a_glance": "Sekilas",
+    "heading_your_studies": "Studi Anda · {count}",
+    "heading_given_back": "Yang telah Anda kembalikan"
+  },
+  "researcher_status": {
+    "finding_due": "Temuan tertunda",
+    "open": "Terbuka · tutup {date}",
+    "upcoming": "Dibuka {date}",
+    "finished": "Selesai"
+  },
+  "trust_strip": {
+    "heading": "Berlaku untuk setiap studi di Konsulin",
+    "statement_1": "ID acak, bukan nama Anda. Peneliti tidak pernah melihat identitas Anda.",
+    "statement_2": "Anda memegang kendali. Tinjau data Anda, tarik persetujuan, atau hapus kapan saja.",
+    "statement_3": "Tidak pernah dijual. Data dikumpulkan hanya untuk penelitian.",
+    "statement_4": "Platform terbuka. Kodenya terbuka di github.com/konsulin-care",
+    "help_link": "Jika terasa berat saat ini, temukan bantuan di sini"
+  },
+  "given_back": {
+    "empty": "Belum ada yang dibagikan."
+  },
+  "finding_composer": {
+    "text_label": "Apa yang Anda pelajari, dan seberapa yakin Anda?",
+    "count_label": "Berdasarkan berapa peserta?",
+    "posted": "Temuan telah dibagikan.",
+    "conflict": "Studi ini berubah saat Anda menulis. Muat ulang lalu coba lagi."
+  },
+  "manage": {
+    "back": "Studi Anda",
+    "not_found": "Studi tidak ditemukan.",
+    "batch_closed": "Ditutup",
+    "batch_open": "Terbuka",
+    "batch_upcoming": "Akan datang",
+    "link_copied": "Tautan disalin.",
+    "edit_action": "Edit studi",
+    "update_study": "Perbarui studi",
+    "export_action": "Ekspor data",
+    "export_coming_soon": "Ekspor segera hadir.",
+    "share_link": "Bagikan tautan studi",
+    "batches_heading": "Batch",
+    "batch_count_one": "{count} batch",
+    "batch_count": "{count} batch",
+    "batch_responses_one": "{count} respons",
+    "batch_responses": "{count} respons",
+    "batch_counts": "{responses} respons · {completions} selesai",
+    "post_finding": "Bagikan temuan",
+    "write_finding": "Tulis temuan",
+    "edit_finding": "Edit temuan",
+    "no_finding": "Belum ada temuan",
+    "posted_on": "Dibagikan {date}",
+    "edited_at": "Diedit {date}",
+    "general": "Umum",
+    "word_count": "{count}/100 kata",
+    "save_finding": "Simpan temuan"
+  },
+  "finding_drawer": {
+    "title": "Bagikan temuan",
+    "edit_title": "Edit temuan",
+    "batch_label": "Temuan ini tentang batch yang mana?",
+    "markdown_hint": "Anda dapat menggunakan Markdown: **tebal**, daftar, dan tautan.",
+    "submit": "Bagikan kepada peserta",
+    "save": "Simpan perubahan"
+  },
+  "get_started": {
+    "step_register": "Daftarkan studi. Jelaskan sekali saja. Kata-kata yang sama akan menjadi halaman yang dibaca orang sebelum ikut serta.",
+    "step_batches": "Tentukan batch-nya. Setiap batch adalah periode saat peserta menjawab.",
+    "step_share": "Bagikan tautan studi. Setelah setiap batch, bagikan apa yang Anda temukan.",
+    "register_study": "Daftarkan studi"
+  },
+  "glance": {
+    "summary_open": "{count} batch terbuka.",
+    "summary_open_one": "1 batch terbuka.",
+    "summary_due": "{count} temuan perlu ditulis.",
+    "summary_due_one": "1 temuan perlu ditulis.",
+    "summary_clear": "Tidak ada temuan yang perlu ditulis.",
+    "this_week": "Minggu ini",
+    "responses": "{count} respons",
+    "responses_one": "{count} respons",
+    "delta_up": "+{count} dari minggu lalu",
+    "delta_down": "{count} dari minggu lalu",
+    "delta_same": "Sama dengan minggu lalu",
+    "no_responses": "Belum ada respons",
+    "closing_next": "Segera ditutup",
+    "days_left": "{count} hari lagi · {title}",
+    "days_left_one": "1 hari lagi · {title}",
+    "closes_today": "Tutup hari ini · {title}",
+    "nothing_open": "Tidak ada yang terbuka",
+    "next_opens": "Berikutnya dibuka {date}",
+    "findings_to_write": "Temuan untuk ditulis",
+    "oldest": "Tertua: Batch {index}, ditutup {date}",
+    "all_caught_up": "Semua sudah ditulis"
+  }
 }

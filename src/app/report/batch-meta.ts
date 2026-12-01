@@ -1,14 +1,24 @@
 import { trendForQuestionnaire } from '@/utils/fhir/report';
 import type { ResearchBatch } from '@/utils/fhir/research';
 import { extractQuestionnaireId } from '@/utils/fhir/research';
+import { localDateOf } from '@/utils/local-date';
 import { format, parseISO } from 'date-fns';
 import type { QuestionnaireResponse } from 'fhir/r4';
 
-/** Formats a yyyy-mm-dd date for display, e.g. "15 Aug 2026". */
-export function formatDay(date: string | undefined): string | null {
+/**
+ * Formats an ISO date or date-time for display, e.g. "15 Aug 2026".
+ *
+ * @param date - ISO 8601 date or date-time string.
+ * @param timeZone - IANA time zone used to derive the local calendar date.
+ * @returns The formatted "dd MMM yyyy" date, or null when absent or invalid.
+ */
+export function formatDay(
+  date: string | undefined,
+  timeZone?: string
+): string | null {
   if (!date) return null;
   try {
-    return format(parseISO(date.slice(0, 10)), 'dd MMM yyyy');
+    return format(parseISO(localDateOf(date, timeZone)), 'dd MMM yyyy');
   } catch {
     return null;
   }
@@ -62,6 +72,41 @@ export function sharedAuthoredDate(
     new Set(dates).size === 1
     ? (dates[0] ?? null)
     : null;
+}
+
+/** The batch announced by the completion headline, its position, position. */
+export interface CompletedBatchSummary {
+  batch: ResearchBatch;
+  /** 1-based position of the batch in the chronological order. */
+  index: number;
+}
+
+/**
+ * Picks the batch announced by the completion headline: the participated
+ * batch containing today, else the latest participated batch.
+ *
+ * @param sorted - Batches sorted by start ascending.
+ * @param participatedIds - Batch ids with at least one response.
+ * @param today - Reference date, yyyy-mm-dd.
+ * @returns The summary, or null when nothing was completed.
+ */
+export function completedBatchSummary(
+  sorted: readonly ResearchBatch[],
+  participatedIds: readonly string[],
+  today: string
+): CompletedBatchSummary | null {
+  const participated = sorted.filter(batch =>
+    participatedIds.includes(batch.id)
+  );
+  const batch =
+    participated.find(item => today >= item.start && today <= item.end) ??
+    participated.at(-1);
+  if (!batch) return null;
+
+  return {
+    batch,
+    index: sorted.findIndex(item => item.id === batch.id) + 1
+  };
 }
 
 /**

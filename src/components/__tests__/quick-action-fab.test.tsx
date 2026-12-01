@@ -28,24 +28,32 @@ vi.mock('@/lib/indexeddb', () => ({
   dbGet: vi.fn().mockResolvedValue(null)
 }));
 vi.mock('@/i18n', () => ({
-  useTranslations: vi.fn(() => (key: string) => {
-    const translations: Record<string, string> = {
-      pill_register_survey: 'Register Survey',
-      pill_my_survey: 'My Survey',
-      pill_self_checkup: 'Self Checkup',
-      pill_write_journal: 'Write Journal',
-      pill_view_schedule: 'View Schedule',
-      pill_join_research: 'Join Research',
-      pill_get_recommendation: 'Get Recommendation',
-      pill_set_availability: 'Set Availability',
-      pill_health_screening: 'Health Screening',
-      pill_soap: 'S.O.A.P.',
-      pill_register_practitioner: 'Register Practitioner',
-      pill_add_location: 'Add Location',
-      pill_add_assessments: 'Add Assessments'
-    };
-    return translations[key] ?? key;
-  })
+  useTranslations: vi.fn(
+    () => (key: string, values?: Record<string, unknown>) => {
+      const translations: Record<string, string> = {
+        open_menu: 'Open menu',
+        close_menu: 'Close menu',
+        delete_count: 'Delete ({count})',
+        pill_register_survey: 'Register Survey',
+        pill_my_survey: 'My Survey',
+        pill_self_checkup: 'Self Checkup',
+        pill_write_journal: 'Write Journal',
+        pill_view_schedule: 'View Schedule',
+        pill_join_research: 'Join Research',
+        pill_get_recommendation: 'Get Recommendation',
+        pill_set_availability: 'Set Availability',
+        pill_health_screening: 'Health Screening',
+        pill_soap: 'S.O.A.P.',
+        pill_register_practitioner: 'Register Practitioner',
+        pill_add_location: 'Add Location',
+        pill_add_assessments: 'Add Assessments'
+      };
+      return (translations[key] ?? key).replace(
+        '{count}',
+        String(values?.count ?? '')
+      );
+    }
+  )
 }));
 vi.mock('@/services/api', () => ({ getAPI: vi.fn() }));
 vi.mock('react-toastify', () => ({
@@ -97,6 +105,10 @@ function RecommendationObserver() {
   );
 }
 
+const ShareIcon = ({ className }: Readonly<{ className?: string }>) => (
+  <svg data-testid='share-icon' className={className} />
+);
+
 function TestHarness() {
   const { dispatch } = useFab();
   return (
@@ -119,6 +131,23 @@ function TestHarness() {
           }
         >
           Make Action
+        </button>
+        <button
+          data-testid='trigger-secondary'
+          onClick={() =>
+            dispatch({
+              type: 'SET_ACTION',
+              config: {
+                label: 'Update study',
+                onAction: vi.fn(),
+                secondary: [
+                  { label: 'Export data', icon: ShareIcon, onAction: vi.fn() }
+                ]
+              }
+            })
+          }
+        >
+          Make Secondary
         </button>
         <button
           data-testid='clear-action'
@@ -169,6 +198,10 @@ function getFabButton(container: HTMLElement): HTMLButtonElement | undefined {
   return buttons.item(buttons.length - 1) ?? undefined;
 }
 
+function getFixedContainers(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>('div.fixed'));
+}
+
 const MENU_ITEMS =
   /Self Checkup|Write Journal|View Schedule|Get Recommendation/;
 
@@ -184,6 +217,19 @@ describe('QuickActionFab', () => {
   it('has accessible label on collapsed button', () => {
     const { container } = renderFab();
     expect(getFabButton(container)).toHaveAttribute('aria-label', 'Open menu');
+  });
+
+  it('exposes an expanded toggle with a close label when open', () => {
+    const { container } = renderFab();
+    const fabButton = getFabButton(container);
+    expect(fabButton).toHaveAccessibleName('Open menu');
+    expect(fabButton).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(fabButton);
+
+    const openToggle = getFabButton(container);
+    expect(openToggle).toHaveAccessibleName('Close menu');
+    expect(openToggle).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('shows action mode button with label when SET_ACTION dispatched', () => {
@@ -214,58 +260,27 @@ describe('QuickActionFab', () => {
     expect(screen.queryAllByText(MENU_ITEMS)).toHaveLength(0);
   });
 
-  it('opens the ScreeningDrawer from the Get Recommendation pill', () => {
-    renderFab();
-    const fabButton = document.querySelectorAll<HTMLButtonElement>(
-      'button[class*="rounded-full"]'
-    );
-    fireEvent.click(fabButton.item(fabButton.length - 1));
-    fireEvent.click(screen.getByText('Get Recommendation'));
-    expect(screen.getByTestId('mock-screening-drawer')).toBeInTheDocument();
-    expect(mockPush).not.toHaveBeenCalledWith('/screening');
+  it('renders the labelled pill for a primary alone', () => {
+    const { container } = renderFab();
+    fireEvent.click(screen.getByTestId('trigger-action'));
+    expect(getFabButton(container).textContent).toContain('Save Changes');
   });
 
-  it('invalidates recommendation queries when screening completes via FAB', () => {
-    renderFab();
-    const fabButton = document.querySelectorAll<HTMLButtonElement>(
-      'button[class*="rounded-full"]'
-    );
-    fireEvent.click(fabButton.item(fabButton.length - 1));
-    fireEvent.click(screen.getByText('Get Recommendation'));
-    expect(screen.getByTestId('mock-screening-drawer')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByTestId('mock-screening-drawer'));
-
-    expect(mockInvalidateQueries).toHaveBeenCalledWith({
-      queryKey: ['recommendations']
-    });
-  });
-
-  it('publishes the completed screening result to the recommendation context', () => {
-    renderFab();
-    const fabButton = document.querySelectorAll<HTMLButtonElement>(
-      'button[class*="rounded-full"]'
-    );
-    fireEvent.click(fabButton.item(fabButton.length - 1));
-    fireEvent.click(screen.getByText('Get Recommendation'));
-
-    expect(screen.getByTestId('observed-result').textContent).toBe('none');
-
-    fireEvent.click(screen.getByTestId('mock-screening-drawer'));
-
-    expect(screen.getByTestId('observed-result').textContent).toBe(
-      'psychiatry'
-    );
-    expect(mockInvalidateQueries).toHaveBeenCalled();
+  it('renders nothing when the action config has a secondary', () => {
+    const { container } = renderFab();
+    fireEvent.click(screen.getByTestId('trigger-secondary'));
+    expect(screen.queryByText('Save Changes')).not.toBeInTheDocument();
+    expect(screen.queryByText('Update study')).not.toBeInTheDocument();
+    expect(getFixedContainers(container)).toHaveLength(0);
   });
 
   describe('selection mode', () => {
-    it('shows a red delete button with count when items are selected', () => {
-      renderFab();
+    it('renders nothing when items are selected', () => {
+      const { container } = renderFab();
       fireEvent.click(screen.getByTestId('trigger-selection'));
-      const deleteBtn = screen.getByText('Delete (2)').closest('button');
-      expect(deleteBtn).toBeInTheDocument();
-      expect(document.querySelector('.lucide-trash-2')).toBeTruthy();
+      expect(screen.queryByText('Delete (2)')).not.toBeInTheDocument();
+      expect(document.querySelector('.lucide-trash-2')).toBeFalsy();
+      expect(getFixedContainers(container)).toHaveLength(0);
     });
 
     it('takes priority over action state', () => {
@@ -273,14 +288,14 @@ describe('QuickActionFab', () => {
       fireEvent.click(screen.getByTestId('trigger-action'));
       expect(screen.getByText('Save Changes')).toBeInTheDocument();
       fireEvent.click(screen.getByTestId('trigger-selection'));
-      expect(screen.getByText('Delete (2)')).toBeInTheDocument();
+      expect(screen.queryByText('Delete (2)')).not.toBeInTheDocument();
       expect(screen.queryByText('Save Changes')).not.toBeInTheDocument();
     });
 
     it('reverts to normal state after selection is cleared', () => {
       const { container } = renderFab();
       fireEvent.click(screen.getByTestId('trigger-selection'));
-      expect(screen.getByText('Delete (2)')).toBeInTheDocument();
+      expect(screen.queryByText('Delete (2)')).not.toBeInTheDocument();
       fireEvent.click(screen.getByTestId('clear-selection'));
       expect(getFabButton(container).className).toMatch(/h-14.*w-14/);
       expect(container.querySelector('.lucide-plus')).toBeTruthy();

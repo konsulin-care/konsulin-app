@@ -6,19 +6,46 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useTranslations } from '@/i18n';
+import { createContext, useContext, type ReactNode } from 'react';
 
 import type {
+  Control,
   FieldErrors,
   UseFieldArrayReturn,
   UseFormReturn
 } from 'react-hook-form';
 import type { QuestionnaireOption } from '../shared';
 import { renderOptionWithMetadata } from '../shared-components';
+import type { StudyMetadataFormValues } from '../study-metadata-schema';
+import { TitleStepMetadataFields } from '../title-step-metadata-fields';
 import { BatchItem } from './batch-item';
 import type { FormData } from './research-form';
 
+interface TitleStepMetadata {
+  groupName: string;
+  control: Control<FormData>;
+}
+
+const TitleStepMetadataContext = createContext<TitleStepMetadata | null>(null);
+
 /**
- * Step 1: Title & Description
+ * Provide the study metadata context to the title step.
+ * @param props - group name and the form control
+ * @returns the provider wrapper
+ */
+export function TitleStepMetadataProvider({
+  value,
+  children
+}: Readonly<{ value: TitleStepMetadata; children: ReactNode }>) {
+  return (
+    <TitleStepMetadataContext.Provider value={value}>
+      {children}
+    </TitleStepMetadataContext.Provider>
+  );
+}
+
+/**
+ * Step 1: Title, Description and study metadata
  */
 export function Step1({
   register,
@@ -28,6 +55,7 @@ export function Step1({
   errors: FieldErrors<FormData>;
 }>) {
   const t = useTranslations('research');
+  const metadata = useContext(TitleStepMetadataContext);
   return (
     <div className='space-y-4'>
       <div className='space-y-2'>
@@ -36,12 +64,10 @@ export function Step1({
           id='title'
           {...register('title')}
           placeholder={t('study_title_placeholder')}
-          className='bg-white'
+          className='bg-card text-foreground'
         />
         {errors.title && (
-          <p className='text-sm text-red-500'>
-            {t(errors.title.message ?? '')}
-          </p>
+          <p className='text-danger text-sm'>{t(errors.title.message ?? '')}</p>
         )}
       </div>
       <div className='space-y-2'>
@@ -50,10 +76,45 @@ export function Step1({
           id='description'
           {...register('description')}
           placeholder={t('study_description_placeholder')}
-          className='focus:ring-primary block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:outline-none'
+          className='focus:ring-primary border-border bg-card text-foreground block w-full rounded-lg border px-3 py-2 text-sm focus:ring-2 focus:outline-none'
           rows={3}
         />
       </div>
+      <div className='space-y-2'>
+        <Label htmlFor='targetParticipants'>
+          {t('target_participants_label')}
+        </Label>
+        <Input
+          id='targetParticipants'
+          type='number'
+          min={1}
+          inputMode='numeric'
+          {...register('targetParticipants', {
+            setValueAs: v => (v === '' ? undefined : Number(v))
+          })}
+          placeholder={t('target_participants_placeholder')}
+          className='text-foreground'
+        />
+        {errors.targetParticipants && (
+          <p className='text-danger text-sm'>
+            {t(errors.targetParticipants.message ?? '')}
+          </p>
+        )}
+      </div>
+      {metadata && (
+        <TitleStepMetadataFields
+          groupName={metadata.groupName}
+          // @type the title step form carries the metadata keys with the study fields
+          register={
+            register as unknown as UseFormReturn<StudyMetadataFormValues>['register']
+          }
+          control={
+            metadata.control as unknown as Control<StudyMetadataFormValues>
+          }
+          // @type field errors of the combined form cover the metadata keys
+          errors={errors}
+        />
+      )}
     </div>
   );
 }
@@ -180,7 +241,9 @@ export function Step3({
           key={field.id}
           index={index}
           errors={errors}
-          batchValues={batches[index]} // skipcq: JS-0075 - safe numeric field-array index
+          // The field-array row always carries startDate/endDate/questionnaireIds,
+          // so a missing watched index can never throw here.
+          batchValues={batches[index] ?? field}
           setValue={setValue}
           onRemoveBatch={onRemoveBatch}
           isLocked={lockedBatchIndices.includes(index)}

@@ -1,6 +1,7 @@
 'use client';
 /* eslint-disable @typescript-eslint/no-unsafe-argument */
 
+import { AssessmentThemeProvider } from '@/components/general/assessment-theme-provider';
 import PageLoader from '@/components/general/page-loader';
 import { SmartFormShell } from '@/components/general/smart-form-shell';
 import { LoadingSpinnerIcon } from '@/components/icons';
@@ -15,8 +16,7 @@ import {
   buildForm,
   destroyForm,
   extractObservationBased,
-  getResponse,
-  RendererThemeProvider
+  getResponse
 } from '@aehrc/smart-forms-renderer';
 import { Bundle, Questionnaire, QuestionnaireResponse } from 'fhir/r4';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -225,7 +225,7 @@ export default function SoapForm({
   }
 
   return (
-    <RendererThemeProvider>
+    <AssessmentThemeProvider>
       <SmartFormShell
         className='custom-soap-form'
         onChange={handleResponseChange}
@@ -241,7 +241,7 @@ export default function SoapForm({
         {mode !== 'view' && (
           <Button
             disabled={isSubmitSoapLoading || requiredItemEmpty > 0}
-            className='bg-secondary w-full text-white'
+            className='bg-primary text-primary-foreground w-full'
             onClick={() => {
               const isValid = handleValidation();
               if (isValid) {
@@ -259,7 +259,7 @@ export default function SoapForm({
 
         {mode === 'view' && (
           <Button
-            className='bg-secondary w-full text-white'
+            className='bg-primary text-primary-foreground w-full'
             disabled={!isAuthorSame}
             onClick={() => {
               const queryParams = new URLSearchParams({
@@ -273,6 +273,6 @@ export default function SoapForm({
           </Button>
         )}
       </div>
-    </RendererThemeProvider>
+    </AssessmentThemeProvider>
   );
 }

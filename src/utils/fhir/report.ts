@@ -1,8 +1,7 @@
+import { localDateOf } from '@/utils/local-date';
 import { format, parseISO } from 'date-fns';
 import type { QuestionnaireResponse } from 'fhir/r4';
 import {
-  computeConsecutiveBatches,
-  computeQuestionnaireXp,
   extractQuestionnaireId,
   isDateInRange,
   sortBatches,
@@ -31,17 +30,21 @@ export interface ReportResponse {
  *
  * @param responses - Completed responses to bucket.
  * @param batches - The study's batches.
+ * @param timeZone - IANA time zone used to derive the authored calendar date.
  * @returns Map of batch id to its responses.
  */
 export function bucketResponsesByBatch<T extends ReportResponse>(
   responses: readonly T[],
-  batches: readonly ResearchBatch[]
+  batches: readonly ResearchBatch[],
+  timeZone?: string
 ): Map<string, T[]> {
   const buckets = new Map<string, T[]>();
 
   for (const response of responses) {
     const questionnaireId = extractQuestionnaireId(response.questionnaire);
-    const authored = response.authored?.slice(0, 10);
+    const authored = response.authored
+      ? localDateOf(response.authored, timeZone)
+      : undefined;
 
     const inBatch = authored
       ? batches.find(
@@ -87,6 +90,35 @@ export function deduplicateBuckets<T extends ReportResponse>(
     deduped.set(batchId, [...byQuestionnaire.values()]);
   }
   return deduped;
+}
+
+/**
+ * Keeps the newest completed response per questionnaire across all batches.
+ *
+ * The caller supplies responses already scoped to the study date range. A
+ * response without an extractable questionnaire id is skipped. Comparing by
+ * `authored`, a dated response always beats an undated one, and ties (including
+ * two undated responses) resolve to the later array position.
+ *
+ * @param responses - Completed responses to reduce, in array order.
+ * @returns Map of questionnaire id to its latest response.
+ */
+export function latestResponsesByQuestionnaire(
+  responses: readonly QuestionnaireResponse[]
+): Map<string, QuestionnaireResponse> {
+  const latest = new Map<string, QuestionnaireResponse>();
+
+  for (const response of responses) {
+    const questionnaireId = extractQuestionnaireId(response.questionnaire);
+    if (!questionnaireId) continue;
+
+    const existing = latest.get(questionnaireId);
+    if (!existing || (response.authored ?? '') >= (existing.authored ?? '')) {
+      latest.set(questionnaireId, response);
+    }
+  }
+
+  return latest;
 }
 
 /** One time row of a questionnaire trend: a single response on a batch. */
@@ -194,9 +226,6 @@ export interface ParticipationStats {
   /** Batches with at least one completed response. */
   batchesCompleted: number;
   totalBatches: number;
-  consecutiveBatches: number;
-  /** XP from distinct questionnaire completions per batch (duration × 5). */
-  xp: number;
   /** Sum of estimated durations across all completions. */
   timeInvestedMinutes: number;
 }
@@ -233,7 +262,6 @@ export function computeParticipationStats(
     participated: (deduped.get(batch.id)?.length ?? 0) > 0
   }));
 
-  const scopedIds: string[] = [];
   let assessmentsCompleted = 0;
   let timeInvested = 0;
 
@@ -242,7 +270,6 @@ export function computeParticipationStats(
     for (const response of batchResponses) {
       const questionnaireId = extractQuestionnaireId(response.questionnaire);
       if (!questionnaireId) continue;
-      scopedIds.push(questionnaireId);
       const duration = durationByQuestionnaire.get(questionnaireId);
       if (duration) timeInvested += duration;
     }
@@ -252,8 +279,6 @@ export function computeParticipationStats(
     assessmentsCompleted,
     batchesCompleted: bucketHistory.filter(entry => entry.participated).length,
     totalBatches: study.batches.length,
-    consecutiveBatches: computeConsecutiveBatches(bucketHistory),
-    xp: computeQuestionnaireXp(scopedIds, durationByQuestionnaire),
     timeInvestedMinutes: timeInvested
   };
 }

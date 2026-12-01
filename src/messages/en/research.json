@@ -1,37 +1,41 @@
 {
-  "mid_batch_1.title": "Great progress!",
-  "mid_batch_1.body": "You've completed {completed} of {total} assessments in this batch. Every response counts toward the research, so keep going.",
-  "mid_batch_2.title": "You're on a roll!",
-  "mid_batch_2.body": "{completed} of {total} done. Each assessment brings us closer to better mental health support.",
-  "mid_batch_3.title": "Nice momentum!",
-  "mid_batch_3.body": "{completed} of {total} assessments complete. Your participation is making a real difference.",
-  "mid_batch_4.title": "Keep it up!",
-  "mid_batch_4.body": "{completed} of {total} done in this batch. Every answer helps shape better care for everyone.",
-  "mid_batch_5.title": "One step closer!",
-  "mid_batch_5.body": "{completed} of {total} complete. Thank you for sticking with the research, so we're nearly there.",
+  "mid_batch_1": {
+    "title": "Great progress!",
+    "body": "You've completed {completed} of {total} assessments in this batch. Every response counts toward the research, so keep going."
+  },
+  "mid_batch_2": {
+    "title": "You're on a roll!",
+    "body": "{completed} of {total} done. Each assessment brings the study closer to an answer."
+  },
+  "mid_batch_3": {
+    "title": "Nice momentum!",
+    "body": "{completed} of {total} assessments complete. Your participation is making a real difference."
+  },
+  "mid_batch_4": {
+    "title": "Keep it up!",
+    "body": "{completed} of {total} done in this batch. Every answer adds to what the study can learn."
+  },
+  "mid_batch_5": {
+    "title": "One step closer!",
+    "body": "{completed} of {total} complete. Thank you for sticking with it. You're nearly there."
+  },
   "almost_there": "Almost there!",
   "almost_there_body": "Just one assessment left in this batch. You've got this!",
-  "mid_batch_fallback.title": "You're doing great!",
-  "mid_batch_fallback.body": "Every response counts toward the research, so keep going.",
+  "mid_batch_fallback": {
+    "title": "You're doing great!",
+    "body": "Every response counts toward the research, so keep going."
+  },
   "batch_complete": "You've completed this batch!",
-  "batch_complete_body": "That's every assessment in this batch. Thank you for participating, your responses help improve public health care.",
+  "batch_complete_body": "That's every assessment in this batch. Thank you for participating. Your responses help the research move forward.",
   "standalone": "You've completed the test!",
   "standalone_body": "Your results will give you valuable insight into your mental health.",
   "standalone_research": "Thank you for completing this assessment!",
-  "standalone_research_body": "Your response helps improve public health care.",
-  "share_default_label": "Tap to share this survey",
+  "standalone_research_body": "Your response helps the research move forward.",
+  "share_default_label": "Share this study",
   "share_copied": "Link copied!",
+  "share_message": "I'm taking part in {title} on Konsulin. Join me:",
   "loading_label": "Loading research",
   "skeleton_label": "Loading ongoing research",
-  "share_impact_label": "Share this study to grow your impact",
-  "researcher_reward.trailblazer": "Share studies to grow your research impact",
-  "researcher_reward.pathfinder": "Enhanced analytics for your studies",
-  "researcher_reward.torchbearer": "Early access to batch results + cohort insights",
-  "researcher_reward.vanguard": "Featured study badge + priority listing",
-  "researcher_reward.pioneer": "Co-design research questions + first access to new studies",
-  "researcher_mission.enroll_gap": "Enroll {gap} participants to hit the next milestone.",
-  "researcher_mission.enroll_gap_singular": "Enroll {gap} participant to hit the next milestone.",
-  "researcher_mission.enroll_zero": "Enroll 0 participants to hit the next milestone.",
   "no_research_title": "No ongoing research",
   "no_research_subtitle": "There are currently no research studies available.",
   "no_studies_title": "No research studies yet",
@@ -42,8 +46,9 @@
   "consent_intro": "Participation is voluntary. Your data is processed in pseudonymized form: you are assigned a random participant ID so you can track your contributions, and researchers cannot access your personal identifying information.",
   "consent_by_heading": "By agreeing to participate:",
   "consent_bullet_1": "Every questionnaire you complete counts toward the ongoing study.",
-  "consent_bullet_2": "Each batch runs for a fixed period with a small questionnaire set.",
-  "consent_bullet_3": "Completing a batch before it closes maintains your participation streak.",
+  "consent_who": "{study} is run by {group} and led by {name}.",
+  "consent_batches_repeated": "This study has {count} batches. Coming back for each one is welcome, never required.",
+  "consent_batches_one_time": "This is a one-time study. There is nothing to come back for.",
   "consent_referral": "Referral patterns from sharing this study with friends and colleagues are used only to reconstruct the network structure of the research community.",
   "consent_rights": "You can review your data, withdraw your consent, or request deletion at any time, in accordance with the GDPR and Indonesia's Personal Data Protection Law (UU PDP). Withdrawal does not affect processing carried out before withdrawal.",
   "widget_note": "Every questionnaire you complete counts toward the ongoing study",
@@ -53,7 +58,7 @@
   "study_title_placeholder": "Enter study title",
   "study_description_placeholder": "Enter study description",
   "title_label": "Title",
-  "description_label": "Description (optional)",
+  "description_label": "Description",
   "questionnaire_selection": "Questionnaire Selection",
   "questionnaire_search_placeholder": "Search questionnaires...",
   "upload_custom": "Upload Custom Questionnaire",
@@ -70,14 +75,311 @@
   "questionnaires_label": "Questionnaires",
   "none_assigned": "None assigned",
   "participate": "Participate",
+  "register_survey": "Register Survey",
+  "next_step": "Next",
+  "submit": "Submit",
   "manage_study": "Manage Study",
   "see_report": "See Report",
   "researcher_view": "Researcher View",
   "participant_data_note": "Individual participant data will be available after anonymization upon study completion.",
-  "referral_notice": "A friend invited you to this research. Completing the batch gives them community credit. Referral patterns are used only to study the structure of the research community.",
+  "referral_notice": "A friend invited you to this study. Referral patterns are used only to study the structure of the research community.",
   "title_required": "Title is required",
   "start_date_required": "Start date required",
   "end_date_required": "End date required",
   "questionnaire_required": "Select at least one questionnaire",
-  "batch_required": "At least one batch required"
+  "batch_required": "At least one batch required",
+  "batch_progress": {
+    "about_count": "About this count",
+    "cached_disclaimer": "This is a cached count, updated every 30 minutes to reduce server load."
+  },
+  "section": {
+    "study": "Study"
+  },
+  "batch_line": {
+    "current": "Batch {index} of {total} · Closes {date}",
+    "completed": "Batch {index} of {total} completed · Closes {date}"
+  },
+  "trail": {
+    "aria": "Batch trail: {summary}",
+    "node": "Batch {index}: {status}",
+    "status": {
+      "done": "Done",
+      "current": "Current",
+      "missed": "Not joined",
+      "upcoming": "Upcoming",
+      "syncing": "Waiting to sync"
+    }
+  },
+  "goal": {
+    "joined_with_you": "You and {others} others have joined.",
+    "joined": "{count} people have joined.",
+    "remaining": "Together, we need {remaining} more.",
+    "early_state": "You are among the first to join. We show how many people have joined once the group is large enough that no one can be singled out.",
+    "progress": "{count} of {target}",
+    "bar_label": "Participant goal"
+  },
+  "contribution": {
+    "batch_count": "{completed}/{total} questionnaires"
+  },
+  "given": {
+    "title": "What you have given",
+    "questionnaires_done": "Questionnaires done",
+    "studies_joined": "Studies joined",
+    "findings_to_read": "Findings to read"
+  },
+  "researcher_slide": {
+    "batches_one": "{count} batch",
+    "batches_other": "{count} batches",
+    "closes_in_one": "Batch closes in {days} day",
+    "closes_in_other": "Batch closes in {days} days",
+    "participants_one": "{count} participant",
+    "participants_other": "{count} participants",
+    "questionnaires_one": "{count} questionnaire",
+    "questionnaires_other": "{count} questionnaires"
+  },
+  "carousel": {
+    "open_study": "Open study {title}",
+    "go_to_slide": "Go to slide {index}"
+  },
+  "overview": {
+    "kicker": "{group} · led by {name}",
+    "fact_time": "Time needed",
+    "fact_kind": "Kind of study",
+    "fact_open_until": "Open until",
+    "fact_who": "Who can join",
+    "time_value": "About {minutes} minutes",
+    "kind_one_time": "One-time study",
+    "kind_batch": "Batch {index} of {total}",
+    "answer_heading": "What you will answer",
+    "shared": "Shared",
+    "get_back_heading": "What you get back",
+    "get_back_personal": "Your own result right after each questionnaire",
+    "get_back_comparison": "A comparison of your scores across batches",
+    "get_back_findings": "The study's findings, in everyday language",
+    "status_open": "Open to join",
+    "status_needs_you": "Needs you",
+    "status_shared": "Shared this batch",
+    "status_closed": "Closed"
+  },
+  "joined_card": {
+    "meta_closes": "{kind} · closes {date}",
+    "meta_opens": "{kind} · opens {date}",
+    "questionnaires_done": "{completed} of {total} questionnaires done",
+    "shared_batch": "You shared this batch",
+    "findings_to_read": "{count} findings to read"
+  },
+  "side_facts": {
+    "run_by": "Run by",
+    "lead": "Lead researcher",
+    "ethics": "Ethics status",
+    "ethics_applying": "Approval is being applied for",
+    "ethics_approved": "Approved by an ethics committee",
+    "ethics_exempt": "Exempt from review",
+    "ethics_not_stated": "Not stated",
+    "run_by_fallback": "Konsulin",
+    "platform": "Hosted on Konsulin. Answers travel under a random ID, never your name."
+  },
+  "take_part": {
+    "button": "Take part",
+    "helper": "You will read what taking part means before anything is shared.",
+    "continue": "Continue, about {minutes} min",
+    "start": "Start",
+    "batch_done": "Shared for this batch. Thank you.",
+    "after_repeated": "The next batch will show up on your home page when it opens.",
+    "after_one_time": "This was a one-time study. Findings will appear on your home page.",
+    "see_report": "See your report",
+    "researcher_note": "This is the page participants see from the study link.",
+    "manage_study": "Manage study"
+  },
+  "not_found": {
+    "message": "This study is not open. It may have closed, or the link may be incomplete.",
+    "link": "See open studies"
+  },
+  "studies": {
+    "title": "All studies",
+    "count": "{shown} of {total} studies. Konsulin studies come first, then the ones closing soonest.",
+    "search_placeholder": "Search by title, question or group",
+    "run_by": "Run by",
+    "kind": "Kind",
+    "run_by_all": "All",
+    "run_by_konsulin": "Konsulin",
+    "run_by_other": "Other groups",
+    "kind_all": "All",
+    "kind_one_time": "One-time",
+    "kind_repeated": "Repeated",
+    "no_match": "No study matches. Try a shorter search or clear a filter.",
+    "show_more": "Show more"
+  },
+  "researcher_card": {
+    "count": "{count} of {target} participants",
+    "count_no_target": "{count} participants",
+    "count_no_target_one": "{count} participant",
+    "batch_open": "Batch {index} of {total} · closes {date}",
+    "batch_upcoming": "Batch {index} of {total} · opens {date}",
+    "batch_all_closed": "All {total} batches closed",
+    "no_batches": "No batches yet",
+    "batch_scope": "In batch {index}",
+    "findings": "Findings {posted} of {total}",
+    "responses": "{count} responses",
+    "finished_trend": "{trend} finished",
+    "share": "Share",
+    "tap_to_share": "Tap to share",
+    "click_to_share": "Click to share",
+    "show_finished": "Show finished ({count})",
+    "hide_finished": "Hide finished"
+  },
+  "preview": {
+    "heading": "What people will see",
+    "title_placeholder": "Your study title",
+    "question_placeholder": "Your research question appears here."
+  },
+  "target_participants_label": "Target participants",
+  "target_participants_placeholder": "e.g. 100",
+  "target_required": "Enter a target of at least 1 participant",
+  "metadata": {
+    "group": "Research group",
+    "question": "Research question. One sentence, in everyday words.",
+    "who": "Who can join (optional). For example: adults aged 18 and over",
+    "findings": "I will share the findings with participants in everyday language",
+    "ethics": "Ethics status",
+    "ethics_reference": "Approval reference (optional)"
+  },
+  "open_to_join": {
+    "konsulin_heading": "By Konsulin",
+    "others_heading": "From other research groups",
+    "view_study": "View study",
+    "browse_all": "Browse all {count} studies"
+  },
+  "open_card": {
+    "meta": "Batch {index} of {total} · about {minutes} min",
+    "took_part": "{count} people took part"
+  },
+  "up_next": {
+    "for_study": "For {study} · {group}",
+    "for_studies": "For {count} studies",
+    "shared_note": "Answer once. It counts toward {count} studies: {titles}.",
+    "start_minutes": "Start, about {minutes} min",
+    "start": "Start",
+    "reassurance": "Stop whenever you like. A screening, not a diagnosis.",
+    "then": "Then",
+    "up_to_date": "You are up to date. Thank you. Nothing is waiting for you. Studies with more batches will show up here when the next batch opens.",
+    "nothing_joined": "You have not joined a study yet. Pick one below. Most take a few minutes, and you see your own result as soon as you finish.",
+    "closes": "closes {date}",
+    "browse": "Browse studies"
+  },
+  "findings": {
+    "source": "{study} · {group} · based on {count} participants",
+    "source_no_count": "{study} · {group}",
+    "batch_label": "Batch {index}",
+    "locked": "Join this study to read its findings.",
+    "empty": "No findings yet. Studies are still collecting answers. When a batch closes, the research team posts what they learned here in everyday language, with the number of people it is based on.",
+    "show_more": "Show more"
+  },
+  "guest_save": {
+    "body": "Your report can be saved for 24 hours. After that, your answers still count toward the study but can no longer be linked to you.",
+    "cta": "Save report"
+  },
+  "home_intro": {
+    "title": "Take part in research. See what it finds.",
+    "platform": "Every study here runs on Konsulin under the same rules: your answers travel under a random ID, never your name, and you can stop at any time.",
+    "heading_up_next": "Up next",
+    "heading_your_studies": "Your studies · {count}",
+    "heading_open_to_join": "Open to join",
+    "heading_learning": "What we are learning"
+  },
+  "researcher_intro": {
+    "title": "Your studies. People give you their answers. This page keeps track of what you owe them back.",
+    "heading_get_started": "Get started",
+    "heading_at_a_glance": "At a glance",
+    "heading_your_studies": "Your studies · {count}",
+    "heading_given_back": "What you have given back"
+  },
+  "researcher_status": {
+    "finding_due": "Finding due",
+    "open": "Open · closes {date}",
+    "upcoming": "Opens {date}",
+    "finished": "Finished"
+  },
+  "trust_strip": {
+    "heading": "True for every study on Konsulin",
+    "statement_1": "A random ID, not your name. Researchers never see who you are.",
+    "statement_2": "You stay in control. Review your data, withdraw or delete it at any time.",
+    "statement_3": "Never sold. Data is collected for research and nothing else.",
+    "statement_4": "Open platform. The code is public at github.com/konsulin-care",
+    "help_link": "If things feel heavy right now, find help here"
+  },
+  "given_back": {
+    "empty": "Nothing posted yet."
+  },
+  "finding_composer": {
+    "text_label": "What did you learn, and how sure are you?",
+    "count_label": "Based on how many participants?",
+    "posted": "Finding posted.",
+    "conflict": "This study changed while you were writing. Reload and try again."
+  },
+  "manage": {
+    "back": "Your studies",
+    "not_found": "Study not found.",
+    "batch_closed": "Closed",
+    "batch_open": "Open",
+    "batch_upcoming": "Upcoming",
+    "link_copied": "Link copied.",
+    "edit_action": "Edit study",
+    "update_study": "Update study",
+    "export_action": "Export data",
+    "export_coming_soon": "Export is coming soon.",
+    "share_link": "Share study link",
+    "batches_heading": "Batches",
+    "batch_count_one": "{count} batch",
+    "batch_count": "{count} batches",
+    "batch_responses_one": "{count} response",
+    "batch_responses": "{count} responses",
+    "batch_counts": "{responses} responses · {completions} finished",
+    "post_finding": "Post finding",
+    "write_finding": "Write finding",
+    "edit_finding": "Edit finding",
+    "no_finding": "No finding yet",
+    "posted_on": "Posted {date}",
+    "edited_at": "Edited at {date}",
+    "general": "General",
+    "word_count": "{count}/100 words",
+    "save_finding": "Save finding"
+  },
+  "finding_drawer": {
+    "title": "Post a finding",
+    "edit_title": "Edit finding",
+    "batch_label": "Which batch is it about?",
+    "markdown_hint": "You can use Markdown: **bold**, lists and links.",
+    "submit": "Post to participants",
+    "save": "Save changes"
+  },
+  "get_started": {
+    "step_register": "Register a study. Describe it once. The same words become the page people read before taking part.",
+    "step_batches": "Set its batches. Each batch is a window when participants answer.",
+    "step_share": "Share the study link. After each batch, post what you found.",
+    "register_study": "Register study"
+  },
+  "glance": {
+    "summary_open": "{count} batches open.",
+    "summary_open_one": "1 batch open.",
+    "summary_due": "{count} findings to write.",
+    "summary_due_one": "1 finding to write.",
+    "summary_clear": "No findings to write.",
+    "this_week": "This week",
+    "responses": "{count} responses",
+    "responses_one": "{count} response",
+    "delta_up": "+{count} from last week",
+    "delta_down": "{count} from last week",
+    "delta_same": "Same as last week",
+    "no_responses": "No responses yet",
+    "closing_next": "Closing next",
+    "days_left": "{count} days left · {title}",
+    "days_left_one": "1 day left · {title}",
+    "closes_today": "Closes today · {title}",
+    "nothing_open": "Nothing open",
+    "next_opens": "Next opens {date}",
+    "findings_to_write": "Findings to write",
+    "oldest": "Oldest: Batch {index}, closed {date}",
+    "all_caught_up": "All caught up"
+  }
 }

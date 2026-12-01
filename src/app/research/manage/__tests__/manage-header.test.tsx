@@ -1,0 +1,66 @@
+import type { ResearchStudyWithBatches } from '@/services/api/researcher';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import ManageHeader from '../manage-header';
+
+vi.mock('@/i18n', async () => {
+  const { createUseTranslationsMock } =
+    await import('@/i18n/__tests__/test-messages');
+  return { useTranslations: createUseTranslationsMock() };
+});
+
+vi.mock('react-toastify', () => ({
+  toast: { success: vi.fn() }
+}));
+
+/** Study fixture with a single open batch. */
+const STUDY: ResearchStudyWithBatches = {
+  study: {
+    resourceType: 'ResearchStudy',
+    id: 'study-1',
+    status: 'active',
+    title: 'Sleep and Mood',
+    sponsor: { display: 'Konsulin Lab' }
+  },
+  batches: [
+    {
+      id: 'batch-1',
+      start: '2026-02-01',
+      end: '2026-02-28',
+      questionnaireIds: []
+    }
+  ],
+  currentBatch: null,
+  daysRemaining: 0
+};
+
+describe('ManageHeader', () => {
+  it('renders the share icon button labelled Share study link', () => {
+    render(
+      <ManageHeader
+        study={STUDY}
+        status={{ kind: 'open', closesOn: '2026-02-28' }}
+      />
+    );
+
+    expect(
+      screen.getByRole('button', { name: 'Share study link' })
+    ).toBeInTheDocument();
+  });
+
+  it('renders no Edit study link and no Export data button', () => {
+    render(
+      <ManageHeader
+        study={STUDY}
+        status={{ kind: 'open', closesOn: '2026-02-28' }}
+      />
+    );
+
+    expect(
+      screen.queryByRole('link', { name: 'Edit study' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Export data' })
+    ).not.toBeInTheDocument();
+  });
+});

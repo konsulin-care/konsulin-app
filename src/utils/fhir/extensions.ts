@@ -19,7 +19,19 @@ export const FhirExtensionUrls = {
   locationImage: 'http://konsulin.care/fhir/StructureDefinition/locationImage', //NOSONAR
   questionnaireImage:
     'http://konsulin.care/fhir/StructureDefinition/questionnaireImage', //NOSONAR
-  referralBatch: 'http://konsulin.care/fhir/StructureDefinition/referralBatch' //NOSONAR
+  referralBatch: 'http://konsulin.care/fhir/StructureDefinition/referralBatch', //NOSONAR
+  researchTargetParticipants:
+    'http://konsulin.care/fhir/StructureDefinition/researchTargetParticipants', //NOSONAR
+  researchWhoCanJoin:
+    'http://konsulin.care/fhir/StructureDefinition/researchWhoCanJoin', //NOSONAR
+  researchEthicsStatus:
+    'http://konsulin.care/fhir/StructureDefinition/researchEthicsStatus', //NOSONAR
+  researchSharesFindings:
+    'http://konsulin.care/fhir/StructureDefinition/researchSharesFindings', //NOSONAR
+  findingParticipantCount:
+    'http://konsulin.care/fhir/StructureDefinition/findingParticipantCount', //NOSONAR
+  findingBatch: 'http://konsulin.care/fhir/StructureDefinition/findingBatch', //NOSONAR
+  findingEdited: 'http://konsulin.care/fhir/StructureDefinition/findingEdited' //NOSONAR
 } as const;
 
 /**
@@ -41,7 +53,10 @@ export const FhirSystems = {
   nuccTaxonomy: 'http://nucc.org/taxonomy', //NOSONAR
   practitionerRole: 'http://terminology.hl7.org/CodeSystem/practitioner-role', //NOSONAR
   snomedSct: 'http://snomed.info/sct', //NOSONAR
-  researchReferral: 'http://konsulin.care/fhir/CodeSystem/research-referral' //NOSONAR
+  researchReferral: 'http://konsulin.care/fhir/CodeSystem/research-referral', //NOSONAR
+  researchStudy: 'http://konsulin.care/fhir/CodeSystem/research-study', //NOSONAR
+  researchBatch: 'http://konsulin.care/fhir/CodeSystem/research-batch', //NOSONAR
+  researchMilestone: 'http://konsulin.care/fhir/CodeSystem/research-milestone' //NOSONAR
 } as const;
 
 type WithExtension = { extension?: Extension[] };

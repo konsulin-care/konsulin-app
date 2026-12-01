@@ -50,7 +50,6 @@ module.exports = [
 
   // --- React hooks recommended ---
   {
-    plugins: { 'react-hooks': reactHooks },
     rules: {
       ...reactHooks.configs.recommended.rules,
       // Disable new rules from react-hooks v5+ that flag pre-existing patterns
@@ -84,7 +83,9 @@ module.exports = [
 
   // --- Import: recommended rules + TypeScript settings ---
   {
-    plugins: { import: importPlugin },
+    // Reuse the `import` plugin instance already registered by eslint-config-next
+    // to avoid ESLint 9's "Cannot redefine plugin" error.
+    plugins: { import: require('eslint-config-next/core-web-vitals')[0].plugins.import },
     rules: {
       ...importPlugin.flatConfigs.recommended.rules,
       ...importPlugin.flatConfigs.typescript.rules
@@ -250,6 +251,25 @@ module.exports = [
       'sonarjs/no-identical-expressions': 'error',
       'sonarjs/pseudo-random': 'off',
       'sonarjs/prefer-regexp-exec': 'off'
+    }
+  },
+
+  // --- Interpretation engine: framework-free, extractable module ---
+  {
+    files: ['src/lib/interpretation/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@/*', 'react', 'next/*', 'next-intl'],
+              message:
+                'The interpretation module must stay framework-free so it can be extracted into an npm package. Use relative imports or fhir/r4 types only.'
+            }
+          ]
+        }
+      ]
     }
   },
 

@@ -188,14 +188,19 @@ describe('QuickActionFab clinic admin', () => {
     expect(actionContainer?.className).toContain('opacity-100');
   });
 
-  it('applies scroll visibility classes to selection mode container', () => {
+  it('renders no FAB container in selection mode and restores it on clear', () => {
     const { container } = renderFab();
     fireEvent.click(screen.getByTestId('trigger-selection'));
-    const selectionContainer = container.querySelector(
+    expect(
+      container.querySelector('[class*="fixed"][class*="z-50"]')
+    ).toBeNull();
+
+    fireEvent.click(screen.getByTestId('clear-selection'));
+    const idleContainer = container.querySelector(
       '[class*="fixed"][class*="z-50"]'
     );
-    expect(selectionContainer?.className).toContain('translate-y-0');
-    expect(selectionContainer?.className).toContain('opacity-100');
+    expect(idleContainer?.className).toContain('translate-y-0');
+    expect(idleContainer?.className).toContain('opacity-100');
   });
 
   it('renders practitioner pills for Practitioner role', () => {

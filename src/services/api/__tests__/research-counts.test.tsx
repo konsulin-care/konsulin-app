@@ -1,9 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+// skipcq: JS-C1003 — namespace import is deliberate: the test asserts this module surface no longer exposes two hooks, which a named import cannot express
+import * as researchCounts from '../research-counts';
 import {
   COMPLETION_COUNT_FLOOR,
-  useStudyCompletionCounts,
+  useBatchCompletions,
+  useBatchCounts,
+  usePerQuestionnaireCounts,
+  useResponseTrend,
   useStudyParticipantCount,
   withKAnonymityFloor
 } from '../research-counts';
@@ -31,6 +36,7 @@ function makeQueryClient() {
 }
 
 const CANONICAL = 'https://konsulin.care/fhir/Questionnaire';
+const THIRTY_MINUTES = 30 * 60_000;
 
 describe('withKAnonymityFloor', () => {
   it('returns totals at or above the floor', () => {
@@ -50,7 +56,17 @@ describe('withKAnonymityFloor', () => {
   });
 });
 
-describe('useStudyCompletionCounts', () => {
+describe('research-counts exports', () => {
+  it('no longer exports useStudyCompletionCounts', () => {
+    expect(researchCounts).not.toHaveProperty('useStudyCompletionCounts');
+  });
+
+  it('no longer exports useBatchParticipantCount', () => {
+    expect(researchCounts).not.toHaveProperty('useBatchParticipantCount');
+  });
+});
+
+describe('usePerQuestionnaireCounts', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getAPI).mockResolvedValue(
@@ -58,18 +74,11 @@ describe('useStudyCompletionCounts', () => {
     );
   });
 
-  it('sums canonical count queries and applies the k-anonymity floor', async () => {
-    mockAxios.get.mockImplementation((url: string) => {
-      const totals: Record<string, number> = {
-        phq2: 32,
-        'big-five-inventory': 2
-      };
-      const id = Object.keys(totals).find(key => url.includes(key));
-      return Promise.resolve({ data: { total: id ? totals[id] : 0 } });
-    });
+  it('returns a map of questionnaire id to count', async () => {
+    mockAxios.get.mockResolvedValue({ data: { total: 7 } });
 
     const { result } = renderHook(
-      () => useStudyCompletionCounts(['phq2', 'big-five-inventory']),
+      () => usePerQuestionnaireCounts(['phq2', 'soap']),
       { wrapper: makeWrapper(makeQueryClient()) }
     );
 
@@ -77,94 +86,66 @@ describe('useStudyCompletionCounts', () => {
       expect(result.current.data).toBeDefined();
     });
 
-    expect(result.current.data).toEqual({ total: 34, visibleCount: 34 });
+    expect(result.current.data).toEqual(
+      new Map([
+        ['phq2', 7],
+        ['soap', 7]
+      ])
+    );
     expect(mockAxios.get).toHaveBeenCalledWith(
       `/fhir/QuestionnaireResponse?_summary=count&questionnaire=${CANONICAL}/phq2`
     );
     expect(mockAxios.get).toHaveBeenCalledWith(
-      `/fhir/QuestionnaireResponse?_summary=count&questionnaire=${CANONICAL}/big-five-inventory`
+      `/fhir/QuestionnaireResponse?_summary=count&questionnaire=${CANONICAL}/soap`
     );
   });
 
-  it('hides totals below the floor', async () => {
-    mockAxios.get.mockResolvedValue({ data: { total: 4 } });
+  it('issues every request before any response resolves', async () => {
+    const pending: Array<(value: unknown) => void> = [];
+    mockAxios.get.mockImplementation(
+      () =>
+        new Promise(resolve => {
+          pending.push(resolve);
+        })
+    );
 
-    const { result } = renderHook(() => useStudyCompletionCounts(['phq2']), {
-      wrapper: makeWrapper(makeQueryClient())
+    const { result } = renderHook(
+      () => usePerQuestionnaireCounts(['phq2', 'soap', 'gad7']),
+      { wrapper: makeWrapper(makeQueryClient()) }
+    );
+
+    await waitFor(() => {
+      expect(mockAxios.get).toHaveBeenCalledTimes(3);
+    });
+    expect(pending).toHaveLength(3);
+    expect(result.current.data).toBeUndefined();
+
+    pending.forEach(resolve => resolve({ data: { total: 1 } }));
+    await waitFor(() => {
+      expect(result.current.data?.size).toBe(3);
+    });
+  });
+
+  it('uses a 30-minute staleTime', async () => {
+    mockAxios.get.mockResolvedValue({ data: { total: 1 } });
+
+    const queryClient = makeQueryClient();
+    const { result } = renderHook(() => usePerQuestionnaireCounts(['phq2']), {
+      wrapper: makeWrapper(queryClient)
     });
 
     await waitFor(() => {
       expect(result.current.data).toBeDefined();
     });
 
-    expect(result.current.data).toEqual({ total: 4, visibleCount: null });
-  });
-
-  it('matches the verified live distribution (sum 42)', async () => {
-    mockAxios.get.mockImplementation((url: string) => {
-      const totals: Record<string, number> = {
-        phq2: 32,
-        'Questionnaire-id': 4,
-        soap: 3,
-        'big-five-inventory': 2,
-        DH6HJ6Y4T24MYVBQ: 1
-      };
-      const id = Object.keys(totals).find(key => url.includes(key));
-      return Promise.resolve({ data: { total: id ? totals[id] : 0 } });
-    });
-
-    const ids = [
-      'phq2',
-      'Questionnaire-id',
-      'soap',
-      'big-five-inventory',
-      'DH6HJ6Y4T24MYVBQ'
-    ];
-
-    const { result } = renderHook(() => useStudyCompletionCounts(ids), {
-      wrapper: makeWrapper(makeQueryClient())
-    });
-
-    await waitFor(() => {
-      expect(result.current.data?.total).toBe(42);
-    });
-
-    expect(result.current.data?.visibleCount).toBe(42);
-    expect(mockAxios.get).toHaveBeenCalledTimes(5);
-  });
-
-  it('serves one request per questionnaire within the stale window', async () => {
-    mockAxios.get.mockImplementation((url: string) => {
-      const totals: Record<string, number> = { phq2: 32, soap: 3 };
-      const id = Object.keys(totals).find(key => url.includes(key));
-      return Promise.resolve({ data: { total: id ? totals[id] : 0 } });
-    });
-
-    const queryClient = makeQueryClient();
-    const wrapper = makeWrapper(queryClient);
-
-    const first = renderHook(() => useStudyCompletionCounts(['phq2', 'soap']), {
-      wrapper
-    });
-    await waitFor(() => {
-      expect(first.result.current.data).toBeDefined();
-    });
-    first.unmount();
-
-    const second = renderHook(
-      () => useStudyCompletionCounts(['phq2', 'soap']),
-      { wrapper }
-    );
-    await waitFor(() => {
-      expect(second.result.current.data).toBeDefined();
-    });
-
-    // 2 ids => 2 network requests even across two hook mounts (cache hit).
-    expect(mockAxios.get).toHaveBeenCalledTimes(2);
+    const query = queryClient
+      .getQueryCache()
+      .find({ queryKey: ['per-questionnaire-counts', ['phq2']] });
+    expect(query?.observers[0]?.options.staleTime).toBe(THIRTY_MINUTES);
   });
 
   it('does not query when no questionnaire ids are given', () => {
-    const { result } = renderHook(() => useStudyCompletionCounts([]), {
+    const { result } = renderHook(() => usePerQuestionnaireCounts([]), {
       wrapper: makeWrapper(makeQueryClient())
     });
 
@@ -197,6 +178,24 @@ describe('useStudyParticipantCount', () => {
     );
   });
 
+  it('uses a 30-minute staleTime', async () => {
+    mockAxios.get.mockResolvedValue({ data: { total: 7 } });
+
+    const queryClient = makeQueryClient();
+    const { result } = renderHook(() => useStudyParticipantCount('study-1'), {
+      wrapper: makeWrapper(queryClient)
+    });
+
+    await waitFor(() => {
+      expect(result.current.data).toBe(7);
+    });
+
+    const query = queryClient
+      .getQueryCache()
+      .find({ queryKey: ['study-participant-count', 'study-1'] });
+    expect(query?.observers[0]?.options.staleTime).toBe(THIRTY_MINUTES);
+  });
+
   it('does not query when studyId is undefined', () => {
     const { result } = renderHook(() => useStudyParticipantCount(undefined), {
       wrapper: makeWrapper(makeQueryClient())
@@ -204,5 +203,139 @@ describe('useStudyParticipantCount', () => {
 
     expect(result.current.isPending).toBe(true);
     expect(mockAxios.get).not.toHaveBeenCalled();
+  });
+
+  it('does not query when enabled is false', () => {
+    const { result } = renderHook(
+      () => useStudyParticipantCount('study-1', { enabled: false }),
+      { wrapper: makeWrapper(makeQueryClient()) }
+    );
+
+    expect(result.current.isPending).toBe(true);
+    expect(mockAxios.get).not.toHaveBeenCalled();
+  });
+});
+
+const BATCH_SYSTEM = 'http://konsulin.care/fhir/CodeSystem/research-batch';
+const STUDY_SYSTEM = 'http://konsulin.care/fhir/CodeSystem/research-study';
+const MILESTONE_SYSTEM =
+  'http://konsulin.care/fhir/CodeSystem/research-milestone';
+const batchTag = (id: string) => encodeURIComponent(`${BATCH_SYSTEM}|${id}`);
+const studyTag = (id: string) => encodeURIComponent(`${STUDY_SYSTEM}|${id}`);
+const milestoneTag = encodeURIComponent(`${MILESTONE_SYSTEM}|batch-complete`);
+
+describe('useBatchCounts', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getAPI).mockResolvedValue(
+      mockAxios as unknown as Awaited<ReturnType<typeof getAPI>>
+    );
+  });
+
+  it('issues batch tag count queries and returns responses and completions', async () => {
+    mockAxios.get.mockImplementation((url: string) =>
+      Promise.resolve({
+        data: { total: url.includes(`_tag=${milestoneTag}`) ? 4 : 12 }
+      })
+    );
+
+    const { result } = renderHook(() => useBatchCounts('batch-1'), {
+      wrapper: makeWrapper(makeQueryClient())
+    });
+
+    await waitFor(() => {
+      expect(result.current).toEqual({ responses: 12, completions: 4 });
+    });
+
+    const tag = batchTag('batch-1');
+    expect(mockAxios.get).toHaveBeenCalledWith(
+      `/fhir/QuestionnaireResponse?_tag=${tag}&status=completed&_summary=count`
+    );
+    expect(mockAxios.get).toHaveBeenCalledWith(
+      `/fhir/QuestionnaireResponse?_tag=${tag}&_tag=${milestoneTag}&status=completed&_summary=count`
+    );
+  });
+
+  it('does not query when the id is undefined', () => {
+    const { result } = renderHook(() => useBatchCounts(undefined), {
+      wrapper: makeWrapper(makeQueryClient())
+    });
+
+    expect(result.current).toEqual({ responses: 0, completions: 0 });
+    expect(mockAxios.get).not.toHaveBeenCalled();
+  });
+});
+
+describe('useResponseTrend', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getAPI).mockResolvedValue(
+      mockAxios as unknown as Awaited<ReturnType<typeof getAPI>>
+    );
+  });
+
+  it("issues OR'd study tag queries bounded by authored dates", async () => {
+    mockAxios.get.mockImplementation((url: string) =>
+      Promise.resolve({ data: { total: url.includes('lt') ? 5 : 9 } })
+    );
+
+    const { result } = renderHook(
+      () => useResponseTrend(['study-1', 'study-2'], '2026-02-14'),
+      { wrapper: makeWrapper(makeQueryClient()) }
+    );
+
+    await waitFor(() => {
+      expect(result.current).toEqual({ thisWeek: 9, lastWeek: 5 });
+    });
+
+    const tags = [studyTag('study-1'), studyTag('study-2')].join(',');
+    expect(mockAxios.get).toHaveBeenCalledWith(
+      `/fhir/QuestionnaireResponse?_tag=${tags}&status=completed&authored=ge2026-02-08&_summary=count`
+    );
+    expect(mockAxios.get).toHaveBeenCalledWith(
+      `/fhir/QuestionnaireResponse?_tag=${tags}&status=completed&authored=ge2026-02-01&authored=lt2026-02-08&_summary=count`
+    );
+  });
+
+  it('does not query when the study list is empty', () => {
+    const { result } = renderHook(() => useResponseTrend([], '2026-02-14'), {
+      wrapper: makeWrapper(makeQueryClient())
+    });
+
+    expect(result.current).toEqual({ thisWeek: 0, lastWeek: 0 });
+    expect(mockAxios.get).not.toHaveBeenCalled();
+  });
+});
+
+describe('useBatchCompletions', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getAPI).mockResolvedValue(
+      mockAxios as unknown as Awaited<ReturnType<typeof getAPI>>
+    );
+  });
+
+  it('returns one milestone total per batch in input order', async () => {
+    mockAxios.get.mockImplementation((url: string) =>
+      Promise.resolve({
+        data: { total: url.includes(batchTag('batch-1')) ? 3 : 8 }
+      })
+    );
+
+    const { result } = renderHook(
+      () => useBatchCompletions(['batch-1', 'batch-2']),
+      { wrapper: makeWrapper(makeQueryClient()) }
+    );
+
+    await waitFor(() => {
+      expect(result.current).toEqual([3, 8]);
+    });
+
+    expect(mockAxios.get).toHaveBeenCalledWith(
+      `/fhir/QuestionnaireResponse?_tag=${batchTag('batch-1')}&_tag=${milestoneTag}&status=completed&_summary=count`
+    );
+    expect(mockAxios.get).toHaveBeenCalledWith(
+      `/fhir/QuestionnaireResponse?_tag=${batchTag('batch-2')}&_tag=${milestoneTag}&status=completed&_summary=count`
+    );
   });
 });

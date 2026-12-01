@@ -5,6 +5,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { ResearchFormActionsProvider } from '../research-form-actions-context';
 import { useResearchFabAction } from '../use-fab-action';
 
+vi.mock('@/i18n', async () => {
+  const { createUseTranslationsMock } =
+    await import('@/i18n/__tests__/test-messages');
+  return { useTranslations: createUseTranslationsMock() };
+});
+
 vi.mock('next/navigation', () => ({
   usePathname: vi.fn().mockReturnValue('/research/register'),
   useSearchParams: vi.fn().mockReturnValue({
@@ -18,6 +24,7 @@ function FabStateReader() {
   return (
     <div>
       <span data-testid='fab-label'>{action?.label ?? 'none'}</span>
+      <span data-testid='fab-bar-label'>{action?.barLabel ?? 'none'}</span>
       <span data-testid='fab-disabled'>
         {String(action?.disabled ?? false)}
       </span>
@@ -76,9 +83,10 @@ describe('useResearchFabAction', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByTestId('fab-label')).toHaveTextContent('none');
+      expect(screen.getByTestId('fab-bar-label')).toHaveTextContent('Next');
     });
 
+    expect(screen.getByTestId('fab-label')).toHaveTextContent('none');
     expect(screen.getByTestId('fab-disabled')).toHaveTextContent('true');
   });
 });

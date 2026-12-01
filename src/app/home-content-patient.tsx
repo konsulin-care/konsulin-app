@@ -2,6 +2,7 @@
 
 import ActionCard from '@/components/general/action-card';
 import RecommendationCardStack from '@/components/general/home/recommendation-card-stack';
+import RecommendationRefreshCard from '@/components/general/home/recommendation-refresh-card';
 import ScreeningDrawer from '@/components/screening-drawer';
 import RecordCard from '@/components/shared/record-card';
 import { Button } from '@/components/ui/button';
@@ -24,21 +25,21 @@ function EmptyRecommendationState({
 }: Readonly<{ onStart: () => void; t: (key: string) => string }>) {
   return (
     <div className='px-4 pt-4'>
-      <div className='rounded-2xl border border-dashed border-gray-300 bg-[#F9F9F9] p-6 text-center'>
+      <div className='border-border bg-muted rounded-2xl border border-dashed p-6 text-center'>
         <Sparkles
-          className='mx-auto mb-3 h-6 w-6 text-[var(--secondary)]'
+          className='text-turquoise-deep mx-auto mb-3 h-6 w-6'
           aria-hidden='true'
         />
-        <p className='mb-1 text-[14px] font-bold text-gray-800'>
+        <p className='text-charcoal-700 mb-1 text-[14px] font-bold'>
           {t('get_matched')}
         </p>
-        <p className='mb-4 text-[12px] text-gray-500'>
+        <p className='text-muted-foreground mb-4 text-[12px]'>
           {t('start_assessment')}
         </p>
         <Button
           variant='default'
           onClick={onStart}
-          className='bg-[var(--secondary)] text-white'
+          className='bg-primary text-primary-foreground'
         >
           {t('start_assessment')}
         </Button>
@@ -109,10 +110,13 @@ export default function HomeContentPatient() {
     ) {
       return (
         <div className='px-4 pt-4'>
-          <div className='rounded-2xl border border-dashed border-gray-300 bg-[#F9F9F9] p-6 text-center'>
-            <p className='text-[12px] text-gray-500'>
+          <div className='border-border bg-muted rounded-2xl border border-dashed p-6 text-center'>
+            <p className='text-muted-foreground mb-4 text-[12px]'>
               {isRecError ? t('no_recommendations') : t('no_practitioners')}
             </p>
+            <Button variant='outline' onClick={openDrawer}>
+              {t('find_another_cta')}
+            </Button>
           </div>
         </div>
       );
@@ -120,8 +124,10 @@ export default function HomeContentPatient() {
     return (
       <div className='overflow-x-hidden px-0 pt-4'>
         <RecommendationCardStack
+          key={JSON.stringify(savedResult)}
           recommendations={recommendationsData?.recommendations ?? []}
           onBook={handleBook}
+          trailingCard={<RecommendationRefreshCard onStart={openDrawer} />}
         />
       </div>
     );
@@ -139,12 +145,12 @@ export default function HomeContentPatient() {
     }
     if (error) {
       return (
-        <div className='rounded-lg bg-red-50 p-4 text-center'>
-          <p className='text-[12px] text-red-600'>{t('failed_records')}</p>
+        <div className='bg-danger-tint rounded-lg p-4 text-center'>
+          <p className='text-danger text-[12px]'>{t('failed_records')}</p>
           <button
             type='button'
             onClick={() => window.location.reload()}
-            className='mt-2 text-[12px] text-red-700 underline'
+            className='text-danger mt-2 text-[12px] underline'
           >
             {t('tap_retry')}
           </button>
@@ -165,7 +171,7 @@ export default function HomeContentPatient() {
       );
     }
     return (
-      <div className='rounded-lg bg-[#F9F9F9] p-4 text-center text-[12px] text-gray-500'>
+      <div className='bg-muted text-muted-foreground rounded-lg p-4 text-center text-[12px]'>
         {t('no_records')}
       </div>
     );
@@ -186,7 +192,7 @@ export default function HomeContentPatient() {
       {/* SECONDARY: Quick Actions */}
       <div className='px-4 py-4'>
         <ActionCard
-          icon={<Building2 className='h-5 w-5 text-gray-600' />}
+          icon={<Building2 className='text-muted-foreground h-5 w-5' />}
           title={t('show_clinics')}
           description={t('find_practitioners')}
           href='/clinic'

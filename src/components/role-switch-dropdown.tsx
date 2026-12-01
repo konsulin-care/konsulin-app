@@ -2,6 +2,7 @@
 /* eslint-disable @typescript-eslint/no-misused-promises */
 
 import { UserIcon } from '@/components/icons';
+import MenuLinkItem from '@/components/shared/menu-link-item';
 import {
   DropdownMenu as Dropdown,
   DropdownMenuContent as DropdownContent,
@@ -11,8 +12,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useTranslations } from '@/i18n';
 import { fetchCSRFToken } from '@/services/auth';
-import { useRouter } from 'next/navigation';
-import { useCallback, useState } from 'react';
+import { LogOut } from 'lucide-react';
+import { useState } from 'react';
 import { toast } from 'react-toastify';
 
 import { HeaderText } from '@/components/role-avatar-popup-header';
@@ -49,8 +50,13 @@ async function switchRole(role: string, errorMessage: string): Promise<void> {
   }
 }
 
-/** Renders dropdown menu items for switching to other roles. */
-function RoleSwitchMenuItems({
+/**
+ * Renders the separator and dropdown items for every other role.
+ *
+ * @param props.otherRoles - Roles other than the active one as switch targets
+ * @returns The role switch menu items, or null when there is no other role
+ */
+export function RoleSwitchMenuItems({
   otherRoles
 }: Readonly<{
   otherRoles: string[];
@@ -70,8 +76,8 @@ function RoleSwitchMenuItems({
               switchRole(role, t('practitioner.switch_role_error'))
             }
           >
-            <Icon className='mr-3 h-4 w-4 text-[#2c2f35]' />
-            <span className='text-sm font-medium text-[#2c2f35]'>
+            <Icon className='text-foreground mr-3 h-4 w-4' />
+            <span className='text-foreground text-sm font-medium'>
               {roleLabel(role)}
             </span>
           </DropdownItem>
@@ -101,15 +107,12 @@ export function RoleSwitchDropdown({
   displayName,
   onOpenChange
 }: Readonly<RoleSwitchDropdownProps>) {
-  const router = useRouter();
+  const tPageHeader = useTranslations('page-header');
   const [open, setOpen] = useState(false);
-  const handleProfileClick = useCallback(
-    () => router.push('/profile'),
-    [router]
-  );
 
   return (
     <Dropdown
+      modal={false}
       open={open}
       onOpenChange={isOpen => {
         setOpen(isOpen);
@@ -125,12 +128,19 @@ export function RoleSwitchDropdown({
           />
         </div>
       </DropdownTrigger>
-      <DropdownContent align='end' sideOffset={8} className='bg-white'>
-        <DropdownItem className='cursor-pointer' onClick={handleProfileClick}>
-          <UserIcon className='mr-3 h-4 w-4 text-[#2c2f35]' />
-          <span className='text-sm font-medium text-[#2c2f35]'>Profile</span>
-        </DropdownItem>
+      <DropdownContent align='end' sideOffset={8} className='bg-card'>
+        <MenuLinkItem
+          href='/profile'
+          icon={UserIcon}
+          label={tPageHeader('profile')}
+        />
         <RoleSwitchMenuItems otherRoles={otherRoles} />
+        <DropdownSeparator />
+        <MenuLinkItem
+          href='/logout'
+          icon={LogOut}
+          label={tPageHeader('log_out')}
+        />
       </DropdownContent>
     </Dropdown>
   );

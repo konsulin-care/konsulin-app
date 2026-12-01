@@ -1,6 +1,7 @@
 import { ANONYMOUS_SESSION_IDENTIFIER_SYSTEM } from '@/constants/anonymous-session';
 import { Roles } from '@/constants/roles';
 import { useAuth } from '@/context/auth/authContext';
+import { pruneForeignResearchQueries } from '@/lib/query-persistence/clear';
 import { clearConsentFlag, readConsentFlag } from '@/utils/consent';
 import type { ResearchProgress, StudyProgress } from '@/utils/fhir/research';
 import {
@@ -9,7 +10,6 @@ import {
 } from '@/utils/fhir/research';
 import {
   parseQuestionnaireResponseSearchset,
-  parseStudiesBundle,
   recomputeStudyProgress
 } from '@/utils/fhir/research-bundle';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -19,6 +19,12 @@ import { useEffect, useRef, useState } from 'react';
 import { ensureAnonymousSession } from '../anonymous-session';
 import { getAPI } from '../api';
 import { submitFhirBundle } from './fhir-bundle';
+import {
+  fetchConsentedStudyIds,
+  fetchStudiesByIds,
+  fetchStudyCatalogue
+} from './research-catalogue';
+import { prefetchCurrentBatchQuestionnaires } from './research-prefetch';
 
 export type { QuestionnaireInfo } from './questionnaire-info';
 
@@ -31,45 +37,6 @@ export interface ResearchIdentity {
 /** Common search suffix: only completed responses, minimal fields. */
 const QR_SEARCH_SUFFIX =
   '&status=completed&_elements=questionnaire,authored,author&_count=500';
-
-/**
- * Builds a FHIR batch bundle that fetches the active studies (with their
- * batch PlanDefinitions via _include) and, for patients, their
- * ResearchSubjects, in a single round trip.
- *
- * @param identity - Patient or guest identity.
- * @param today - Reference date, yyyy-mm-dd.
- * @returns A FHIR batch bundle of GET search requests.
- */
-export function buildStudiesBundle(
-  identity: ResearchIdentity,
-  today: string
-): Bundle {
-  const entries: NonNullable<Bundle['entry']> = [
-    {
-      request: {
-        method: 'GET',
-        url: `ResearchStudy?date=ge${today}&status=active&_include=ResearchStudy:protocol`
-      }
-    }
-  ];
-
-  // Per-study consent check: only patients have a FHIR identity to query.
-  if (identity.kind === 'patient') {
-    entries.push({
-      request: {
-        method: 'GET',
-        url: `ResearchSubject?patient=Patient/${identity.id}&_elements=study,status&_count=100`
-      }
-    });
-  }
-
-  return {
-    resourceType: 'Bundle',
-    type: 'batch',
-    entry: entries
-  };
-}
 
 /**
  * Builds the QuestionnaireResponse search URL for an identity, optionally
@@ -111,6 +78,7 @@ export function buildQuestionnaireResponseSearch(
  * @returns React Query result with ResearchProgress data.
  */
 function useResearchIdentity() {
+  const queryClient = useQueryClient();
   const { state: authState, isLoading: isAuthLoading } = useAuth();
   const [identity, setIdentity] = useState<ResearchIdentity | null>(null);
   const [identityFailed, setIdentityFailed] = useState(false);
@@ -159,6 +127,13 @@ function useResearchIdentity() {
     };
   }, [isAuthLoading, isEligible, isAuthenticated, fhirId]);
 
+  // Drop cached progress that belongs to a previous identity (for example a
+  // guest session that became a patient) while keeping shared count queries.
+  useEffect(() => {
+    if (!identity) return;
+    pruneForeignResearchQueries(queryClient, identity);
+  }, [identity, queryClient]);
+
   return { identity, identityFailed, isEligible };
 }
 
@@ -170,14 +145,15 @@ async function fetchResearchProgress(
   const today = format(new Date(), 'yyyy-MM-dd');
   const API = await getAPI();
 
-  const studiesResponse = await API.post<Bundle>(
-    '/fhir',
-    buildStudiesBundle(identity, today)
-  );
-  const { studyProgress, consentedStudyIds } = parseStudiesBundle(
-    studiesResponse.data,
-    today
-  );
+  const catalogue = await fetchStudyCatalogue(API, today);
+  const consentedStudyIds =
+    identity.kind === 'patient'
+      ? await fetchConsentedStudyIds(API, identity.id)
+      : [];
+  const known = new Set(catalogue.map(study => study.study.id));
+  const missing = consentedStudyIds.filter(id => !known.has(id));
+  const closed = await fetchStudiesByIds(API, missing, today);
+  const studyProgress = [...catalogue, ...closed];
 
   // Nothing to measure without active studies, or structure-only mode:
   // keep batches populated and feed no responses (counts stay zero).
@@ -224,6 +200,7 @@ export function useResearchProgress(options?: {
   skipResponseSearch?: boolean;
 }) {
   const skipResponseSearch = options?.skipResponseSearch ?? false;
+  const queryClient = useQueryClient();
   const { identity, identityFailed, isEligible } = useResearchIdentity();
 
   const query = useQuery({
@@ -237,6 +214,19 @@ export function useResearchProgress(options?: {
     staleTime: 5 * 60_000,
     queryFn: () => fetchResearchProgress(identity, skipResponseSearch)
   });
+
+  // Warm the questionnaire cache for the current batch once full progress is
+  // available. Counts and batch structure can render from cache, but opening
+  // an uncompleted questionnaire needs its Questionnaire GET.
+  useEffect(() => {
+    if (skipResponseSearch || !query.data) return;
+    // skipcq: JS-0098 - fire-and-forget prefetch; failures fall back to on-demand
+    void prefetchCurrentBatchQuestionnaires(queryClient, query.data).catch(
+      () => {
+        /* prefetch is best-effort */
+      }
+    );
+  }, [query.data, queryClient, skipResponseSearch]);
 
   // v5's isLoading (isPending && isFetching) is false while the query is
   // disabled during identity resolution, which would flash the empty state.

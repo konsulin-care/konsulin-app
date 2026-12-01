@@ -23,11 +23,11 @@ Each domain has a focused document under `@docs/agents/`.
 - Utility-first: no custom CSS unless design requires it
 - Use CSS variables from the theme for colors (not arbitrary hex)
 - Responsive breakpoints: mobile-first (sm, md, lg)
-- State-driven styling: for custom `@layer utilities` classes that
-  respond to `data-state`, `aria-*`, or `[data-*]` attributes, define
-  an explicit CSS class with `!important` (e.g.
-  `.foo[data-state='active']`). Do NOT use Tailwind `data-[*]:`
-  variant modifiers — they silently fail for custom utilities.
+- State-driven styling: Tailwind `data-[*]:` variants work with theme
+  utilities (e.g. `data-[state=open]:bg-accent`) and with custom
+  utilities declared via `@utility`. They do NOT work on plain classes
+  declared inside `@layer utilities` — use `@utility` for custom
+  utilities that need state variants.
 
 # JavaScript/TypeScript Standards
 
@@ -53,6 +53,15 @@ Each domain has a focused document under `@docs/agents/`.
 - Cache stable resources (Practitioner, Organization) with TTL
 - Use `_include` to eager-load referenced resources and avoid N+1 queries
 - Use `_summary=count` for list endpoints when only metadata is needed
+- **Persisted queries**: any query persisted to IndexedDB must use an
+  allowlisted key, return structured-cloneable plain data (never an axios
+  response), and never hold a QuestionnaireResponse or clinical data.
+  Bump the `CACHE_BUSTER` constant whenever the persisted shape changes.
+- **Localised copy**: every user-visible string ships in both locales
+  (`src/messages/en` and `src/messages/id`) with matching key sets, rendered
+  through `useTranslations`. Never hardcode a JSX attribute literal
+  (`aria-label`, `title`, `placeholder`, `alt`, `label`); the literal guard
+  fails the build.
 - **Bundle resource referencing**: When constructing a FHIR transaction
   bundle, reference resources created within the same bundle via
   `urn:uuid:<uuid>` (`fullUrl` on the creating entry). New resources

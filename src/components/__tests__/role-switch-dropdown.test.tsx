@@ -29,6 +29,7 @@ vi.mock('react-toastify', () => ({
 
 import { AvatarInfo } from '@/components/role-avatar-popup-types';
 import { RoleSwitchDropdown } from '@/components/role-switch-dropdown';
+import enPageHeader from '@/messages/en/page-header.json';
 import { fetchCSRFToken } from '@/services/auth';
 
 const baseAvatar: AvatarInfo = {
@@ -81,6 +82,58 @@ describe('RoleSwitchDropdown', () => {
     expect(within(menu).getByText('Clinic Admin')).toBeInTheDocument();
     expect(within(menu).queryByRole('img')).toBeNull();
     expect(within(menu).queryByAltText('practitioner')).toBeNull();
+  });
+
+  it('lists a Profile item linking to /profile with the catalogue label', async () => {
+    render(
+      <RoleSwitchDropdown
+        otherRoles={['Practitioner']}
+        currentAvatar={baseAvatar}
+        onOpenChange={vi.fn()}
+      />
+    );
+
+    fireEvent.pointerDown(screen.getByText('JD'));
+    fireEvent.click(screen.getByText('JD'));
+
+    const menu = await screen.findByRole('menu');
+    expect(
+      within(menu).getByRole('link', { name: enPageHeader.profile })
+    ).toHaveAttribute('href', '/profile');
+  });
+
+  it('lists a Log out item linking to /logout', async () => {
+    render(
+      <RoleSwitchDropdown
+        otherRoles={['Practitioner']}
+        currentAvatar={baseAvatar}
+        onOpenChange={vi.fn()}
+      />
+    );
+
+    fireEvent.pointerDown(screen.getByText('JD'));
+    fireEvent.click(screen.getByText('JD'));
+
+    const menu = await screen.findByRole('menu');
+    expect(
+      within(menu).getByRole('link', { name: /log out/i })
+    ).toHaveAttribute('href', '/logout');
+  });
+
+  it('does not lock body scroll when the menu opens', async () => {
+    render(
+      <RoleSwitchDropdown
+        otherRoles={['Practitioner']}
+        currentAvatar={baseAvatar}
+        onOpenChange={vi.fn()}
+      />
+    );
+
+    fireEvent.pointerDown(screen.getByText('JD'));
+    fireEvent.click(screen.getByText('JD'));
+
+    await screen.findByRole('menu');
+    expect(document.body.hasAttribute('data-scroll-locked')).toBe(false);
   });
 });
 

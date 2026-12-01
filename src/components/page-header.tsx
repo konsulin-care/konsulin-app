@@ -13,6 +13,14 @@ import {
   shouldShowSeeAll,
   useUpcomingSession
 } from '@/components/page-header-sections';
+import {
+  getDefaultBackRoute,
+  getDisplayName,
+  getPageIndicator,
+  isResearchHome,
+  normalizePathname,
+  shouldHideSessionCard
+} from '@/components/page-header-utils';
 import { Roles } from '@/constants/roles';
 import { useAuth } from '@/context/auth/authContext';
 import { useUpcomingEvents } from '@/hooks/useUpcomingEvents';
@@ -33,88 +41,39 @@ interface PageHeaderProps {
   hideUpcomingSession?: boolean;
 }
 
-const MAIN_ROUTES = new Set([
-  '/clinic',
-  '/record',
-  '/assessments',
-  '/profile',
-  '/recommendation',
-  '/schedule',
-  '/research'
-]);
+const BACK_BUTTON_CLASS =
+  'text-foreground absolute left-0 flex h-10 w-10 items-center justify-center';
 
-/** Returns the page title based on current route. */
-function getPageIndicator(
-  pathname: string,
-  searchParams: URLSearchParams,
-  t: (key: string) => string
-): string | null {
-  switch (pathname) {
-    case '/': {
-      return t('dashboard');
-    }
-    case '/clinic': {
-      if (searchParams.has('id')) return null;
-      return t('book_session');
-    }
-    case '/assessments': {
-      return t('assessment_center');
-    }
-    case '/profile': {
-      return t('user_profile');
-    }
-    case '/recommendation': {
-      return t('recommended');
-    }
-    case '/research': {
-      return t('research');
-    }
-    default: {
-      return '';
-    }
+/** Renders the header back navigation link or history button. */
+function HeaderBackButton({
+  show,
+  backAction,
+  label,
+  onBack
+}: Readonly<{
+  show: boolean;
+  backAction: string | undefined;
+  label: string;
+  onBack: () => void;
+}>) {
+  if (!show) return null;
+  if (backAction) {
+    return (
+      <a href={backAction} aria-label={label} className={BACK_BUTTON_CLASS}>
+        <ChevronLeftIcon size={24} aria-hidden='true' />
+      </a>
+    );
   }
-}
-
-/** Determines the default back navigation route. */
-function getDefaultBackRoute(
-  pathname: string,
-  searchParams: URLSearchParams
-): string | undefined {
-  if (pathname === '/') return undefined;
-
-  // Research form pages: navigate between pages
-  if (pathname === '/research/register' || pathname === '/research/edit') {
-    const page = searchParams.get('page');
-    if (page === 'batch') {
-      // Preserve id param for edit
-      const params = new URLSearchParams(searchParams);
-      params.set('page', 'questionnaire');
-      return `${pathname}?${params.toString()}`;
-    }
-    if (page === 'questionnaire') {
-      const params = new URLSearchParams(searchParams);
-      params.set('page', 'title');
-      return `${pathname}?${params.toString()}`;
-    }
-    // ?page=title or no param → /research
-    return '/research';
-  }
-
-  if (MAIN_ROUTES.has(pathname)) {
-    if (searchParams.toString()) return pathname;
-    return '/';
-  }
-  return undefined;
-}
-
-/** Resolves the display name, falling back to email for placeholder values. */
-function getDisplayName(
-  userInfo: { fullname?: string; email?: string } | undefined
-): string | undefined {
-  if (!userInfo?.fullname || userInfo.fullname.trim() === '-') {
-    return userInfo?.email;
-  }
-  return userInfo?.fullname;
+  return (
+    <button
+      type='button'
+      aria-label={label}
+      onClick={onBack}
+      className={BACK_BUTTON_CLASS}
+    >
+      <ChevronLeftIcon size={24} aria-hidden='true' />
+    </button>
+  );
 }
 
 /**
@@ -126,26 +85,28 @@ export default function PageHeader({
   backRoute: overrideBackRoute,
   hideUpcomingSession
 }: Readonly<PageHeaderProps>) {
-  const rawPathname = usePathname();
-  const pathname =
-    rawPathname.length > 1 && rawPathname.endsWith('/')
-      ? rawPathname.slice(0, -1)
-      : rawPathname;
+  const pathname = normalizePathname(usePathname());
   const searchParams = useSearchParams();
   const router = useRouter();
   const { state: authState, isLoading: isLoadingAuth } = useAuth();
   const { appointmentData, sessionData } = useUpcomingEvents();
 
-  const t = useTranslations('page-header');
-  const indicator =
-    overrideIndicator ?? getPageIndicator(pathname, searchParams, t) ?? '';
-
   const role = authState.userInfo.role_name;
   const isPatient = role === Roles.Patient;
   const isAdmin = role === Roles.ClinicAdmin;
+  const researchHome = isResearchHome(
+    pathname,
+    role,
+    authState.isAuthenticated
+  );
+
+  const t = useTranslations('page-header');
+  const indicator =
+    overrideIndicator ??
+    getPageIndicator(pathname, searchParams, t, researchHome) ??
+    '';
 
   const displayName = getDisplayName(authState.userInfo);
-
   const [selectedClinicId, setSelectedClinicId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -194,15 +155,16 @@ export default function PageHeader({
     authState.isAuthenticated
   );
 
-  /** /research renders no header reminder cards, mirroring canShowResearchHeader. */
-  const hideSessionCard = hideUpcomingSession || pathname === '/research';
-
+  const hideSessionCard = shouldHideSessionCard(
+    pathname,
+    researchHome,
+    hideUpcomingSession
+  );
   const hasSessionCard = isSessionCardAvailable(
     upcomingData,
     isAdmin,
     hideSessionCard
   );
-
   const isSessionUrgent = hasSessionCard && isSessionWithinWindow(upcomingData);
 
   const researchEligible = canShowResearchHeader({
@@ -237,34 +199,28 @@ export default function PageHeader({
     overrideBackRoute ?? getDefaultBackRoute(pathname, searchParams);
 
   return (
-    <div className='bg-[#efefef] px-4 pt-4 pb-8'>
+    <div className='bg-background px-4 pt-4 pb-8'>
       <div className='relative flex items-center justify-end'>
-        {showBack &&
-          (backAction ? (
-            <a
-              href={backAction}
-              aria-label={t('go_back')}
-              className='absolute left-0 flex h-10 w-10 items-center justify-center'
-            >
-              <ChevronLeftIcon size={24} color='#2c2f35' aria-hidden='true' />
-            </a>
-          ) : (
-            <button
-              type='button'
-              aria-label={t('go_back')}
-              onClick={() => router.back()}
-              className='absolute left-0 flex h-10 w-10 items-center justify-center'
-            >
-              <ChevronLeftIcon size={24} color='#2c2f35' aria-hidden='true' />
-            </button>
-          ))}
-        <AuthArea
-          isLoading={isLoadingAuth}
-          isAuthenticated={authState.isAuthenticated}
-          indicator={indicator}
-          displayName={displayName}
-          guestAvatar={guestAvatar}
+        <HeaderBackButton
+          show={showBack}
+          backAction={backAction}
+          label={t('go_back')}
+          onBack={() => router.back()}
         />
+        {indicator && (
+          <div className='text-foreground hidden text-sm font-bold md:block'>
+            {indicator}
+          </div>
+        )}
+        <div className='md:hidden'>
+          <AuthArea
+            isLoading={isLoadingAuth}
+            isAuthenticated={authState.isAuthenticated}
+            indicator={indicator}
+            displayName={displayName}
+            guestAvatar={guestAvatar}
+          />
+        </div>
       </div>
 
       <HeaderReminder
@@ -275,7 +231,7 @@ export default function PageHeader({
 
       {shouldShowSeeAll(hasSessionCard, isSessionUrgent, researchEligible) && (
         <div className='mt-1 flex justify-end'>
-          <Link href='/schedule' className='text-[10px] text-[#2c2f35]'>
+          <Link href='/schedule' className='text-foreground text-xs'>
             See All
           </Link>
         </div>

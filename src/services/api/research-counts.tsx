@@ -1,5 +1,7 @@
+import { FhirSystems } from '@/utils/fhir/extensions';
 import { toCanonicalQuestionnaireUrl } from '@/utils/fhir/questionnaire-url';
-import { useQuery } from '@tanstack/react-query';
+import { BATCH_COMPLETE_CODE } from '@/utils/fhir/research-tags';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import type { Bundle } from 'fhir/r4';
 import { useMemo } from 'react';
 import { getAPI } from '../api';
@@ -7,12 +9,171 @@ import { getAPI } from '../api';
 /** Minimum visible completion total to avoid re-identifying individuals. */
 export const COMPLETION_COUNT_FLOOR = 5;
 
-/** Aggregated completion counts across a set of questionnaires. */
-export interface StudyCompletionCounts {
-  /** Raw sum of completed responses across the questionnaires. */
-  total: number;
-  /** Total when at or above the k-anonymity floor, else null. */
-  visibleCount: number | null;
+/** How long count queries stay fresh before refetching. */
+const COUNT_STALE_TIME = 30 * 60_000;
+
+/** Counts shared by a single research batch. */
+export interface BatchCounts {
+  responses: number;
+  completions: number;
+}
+
+/** Completed response totals for the current and previous week. */
+export interface ResponseTrend {
+  thisWeek: number;
+  lastWeek: number;
+}
+
+/** Encodes a `_tag` token as `encodeURIComponent(system|code)`. */
+function tagToken(system: string, code: string): string {
+  return encodeURIComponent(`${system}|${code}`);
+}
+
+/** Shifts an ISO `YYYY-MM-DD` date by a number of UTC days. */
+function shiftIsoDate(isoDate: string, days: number): string {
+  const date = new Date(`${isoDate}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+/**
+ * Fetches completed responses and completions for a research batch via count
+ * queries tagged with the batch (completions also the milestone).
+ *
+ * @param batchId - Research batch id, or undefined to skip both queries.
+ * @returns Counts for responses and completions, zero while pending.
+ */
+export function useBatchCounts(batchId: string | undefined): BatchCounts {
+  const enabled = Boolean(batchId);
+  const batchTag = batchId ? tagToken(FhirSystems.researchBatch, batchId) : '';
+  const milestoneTag = tagToken(
+    FhirSystems.researchMilestone,
+    BATCH_COMPLETE_CODE
+  );
+
+  const responsesQuery = useQuery({
+    queryKey: ['batch-counts', 'responses', batchId],
+    enabled,
+    staleTime: COUNT_STALE_TIME,
+    queryFn: async (): Promise<number> => {
+      const API = await getAPI();
+      const { data } = await API.get<Bundle>(
+        `/fhir/QuestionnaireResponse?_tag=${batchTag}&status=completed&_summary=count`
+      );
+      return data.total ?? 0;
+    }
+  });
+
+  const completionsQuery = useQuery({
+    queryKey: ['batch-counts', 'completions', batchId],
+    enabled,
+    staleTime: COUNT_STALE_TIME,
+    queryFn: async (): Promise<number> => {
+      const API = await getAPI();
+      const { data } = await API.get<Bundle>(
+        `/fhir/QuestionnaireResponse?_tag=${batchTag}&_tag=${milestoneTag}&status=completed&_summary=count`
+      );
+      return data.total ?? 0;
+    }
+  });
+
+  return {
+    responses: responsesQuery.data ?? 0,
+    completions: completionsQuery.data ?? 0
+  };
+}
+
+/**
+ * Fetches completed response totals for the last two weeks across studies.
+ *
+ * Joins the study tag tokens into a single `_tag` OR list and bounds each
+ * count query by authored dates.
+ *
+ * @param studyIds - Research study ids; an empty list disables the query.
+ * @param today - Today's date in `YYYY-MM-DD` form.
+ * @returns Counts for this week and the previous week, zero while pending.
+ */
+export function useResponseTrend(
+  studyIds: string[],
+  today: string
+): ResponseTrend {
+  const ids = useMemo(
+    () => [...new Set(studyIds)].toSorted((a, b) => a.localeCompare(b)),
+    [studyIds]
+  );
+  const enabled = ids.length > 0;
+  const tagList = ids
+    .map(id => tagToken(FhirSystems.researchStudy, id))
+    .join(',');
+  const weekStart = shiftIsoDate(today, -6);
+  const lastWeekStart = shiftIsoDate(today, -13);
+
+  const thisWeekQuery = useQuery({
+    queryKey: ['response-trend', 'this-week', tagList, weekStart],
+    enabled,
+    staleTime: COUNT_STALE_TIME,
+    queryFn: async (): Promise<number> => {
+      const API = await getAPI();
+      const { data } = await API.get<Bundle>(
+        `/fhir/QuestionnaireResponse?_tag=${tagList}&status=completed&authored=ge${weekStart}&_summary=count`
+      );
+      return data.total ?? 0;
+    }
+  });
+
+  const lastWeekQuery = useQuery({
+    queryKey: ['response-trend', 'last-week', tagList, weekStart],
+    enabled,
+    staleTime: COUNT_STALE_TIME,
+    queryFn: async (): Promise<number> => {
+      const API = await getAPI();
+      const { data } = await API.get<Bundle>(
+        `/fhir/QuestionnaireResponse?_tag=${tagList}&status=completed&authored=ge${lastWeekStart}&authored=lt${weekStart}&_summary=count`
+      );
+      return data.total ?? 0;
+    }
+  });
+
+  return {
+    thisWeek: thisWeekQuery.data ?? 0,
+    lastWeek: lastWeekQuery.data ?? 0
+  };
+}
+
+/**
+ * Fetches the completion total for each batch, in input order.
+ *
+ * Runs one batch-complete milestone count query per batch via useQueries and
+ * returns the totals aligned with the input list (zero while pending).
+ *
+ * @param batchIds - Research batch ids to count completions for.
+ * @returns One completion total per batch id, in input order.
+ */
+export function useBatchCompletions(batchIds: string[]): number[] {
+  const milestoneTag = tagToken(
+    FhirSystems.researchMilestone,
+    BATCH_COMPLETE_CODE
+  );
+
+  const results = useQueries({
+    queries: batchIds.map(batchId => {
+      const batchTag = tagToken(FhirSystems.researchBatch, batchId);
+      return {
+        queryKey: ['batch-completions', batchId],
+        enabled: Boolean(batchId),
+        staleTime: COUNT_STALE_TIME,
+        queryFn: async (): Promise<number> => {
+          const API = await getAPI();
+          const { data } = await API.get<Bundle>(
+            `/fhir/QuestionnaireResponse?_tag=${batchTag}&_tag=${milestoneTag}&status=completed&_summary=count`
+          );
+          return data.total ?? 0;
+        }
+      };
+    })
+  });
+
+  return results.map(result => result.data ?? 0);
 }
 
 /**
@@ -30,68 +191,20 @@ export function withKAnonymityFloor(
 }
 
 /**
- * Sums the completed QuestionnaireResponse totals for a set of
- * questionnaires, one `_summary=count` query per questionnaire.
- *
- * @param API - Authenticated FHIR API instance.
- * @param questionnaireIds - Bare questionnaire ids to count.
- * @returns The summed completion total.
- */
-async function fetchCompletionTotal(
-  API: Awaited<ReturnType<typeof getAPI>>,
-  questionnaireIds: string[]
-): Promise<number> {
-  let total = 0;
-  for (const id of questionnaireIds) {
-    const canonical = toCanonicalQuestionnaireUrl(id);
-    if (!canonical) continue;
-    const response = await API.get<{ total?: number }>(
-      `/fhir/QuestionnaireResponse?_summary=count&questionnaire=${canonical}`
-    );
-    total += response.data.total ?? 0;
-  }
-  return total;
-}
-
-/**
- * Fetches the aggregate completion count for a study batch's questionnaires.
- *
- * Runs one `_summary=count&questionnaire=<canonical>` query per questionnaire
- * id and sums the totals. Results are cached for at least 15 minutes so
- * social-proof widgets do not hammer the FHIR server on every render.
- *
- * @param questionnaireIds - Bare questionnaire ids in the batch.
- * @returns React Query result with summed totals and k-anonymity masking.
- */
-export function useStudyCompletionCounts(questionnaireIds: string[]) {
-  const ids = useMemo(
-    () => [...new Set(questionnaireIds)].toSorted((a, b) => a.localeCompare(b)),
-    [questionnaireIds]
-  );
-
-  return useQuery({
-    queryKey: ['study-completion-counts', ids],
-    enabled: ids.length > 0,
-    staleTime: 15 * 60_000,
-    queryFn: async (): Promise<StudyCompletionCounts> => {
-      const API = await getAPI();
-      const total = await fetchCompletionTotal(API, ids);
-      return { total, visibleCount: withKAnonymityFloor(total) };
-    }
-  });
-}
-
-/**
  * Fetches the participant count for a single study.
  *
  * @param studyId - ResearchStudy id, or undefined to skip the query.
+ * @param options - Optional query flags; `enabled: false` suppresses the request.
  * @returns React Query result whose data is the participant count.
  */
-export function useStudyParticipantCount(studyId: string | undefined) {
+export function useStudyParticipantCount(
+  studyId: string | undefined,
+  options?: { enabled?: boolean }
+) {
   return useQuery({
     queryKey: ['study-participant-count', studyId],
-    enabled: Boolean(studyId),
-    staleTime: 15 * 60_000,
+    enabled: Boolean(studyId) && (options?.enabled ?? true),
+    staleTime: COUNT_STALE_TIME,
     queryFn: async (): Promise<number> => {
       const API = await getAPI();
       const { data } = await API.get<Bundle>(
@@ -108,9 +221,9 @@ export type PerQuestionnaireCounts = Map<string, number>;
 /**
  * Fetches completion counts per questionnaire for researcher view.
  *
- * Runs one `_summary=count&questionnaire=<canonical>` query per questionnaire
- * id and returns a map of questionnaire id to count. Results are cached for
- * at least 15 minutes.
+ * Issues one `_summary=count&questionnaire=<canonical>` request per
+ * questionnaire in parallel and returns a map of questionnaire id to count.
+ * Results are cached for 30 minutes.
  *
  * @param questionnaireIds - Bare questionnaire ids in the batch.
  * @returns React Query result with a Map of questionnaire id to count.
@@ -124,19 +237,22 @@ export function usePerQuestionnaireCounts(questionnaireIds: string[]) {
   return useQuery({
     queryKey: ['per-questionnaire-counts', ids],
     enabled: ids.length > 0,
-    staleTime: 15 * 60_000,
+    staleTime: COUNT_STALE_TIME,
     queryFn: async (): Promise<PerQuestionnaireCounts> => {
       const API = await getAPI();
-      const map = new Map<string, number>();
-      for (const id of ids) {
-        const canonical = toCanonicalQuestionnaireUrl(id);
-        if (!canonical) continue;
-        const response = await API.get<{ total?: number }>(
-          `/fhir/QuestionnaireResponse?_summary=count&questionnaire=${canonical}`
-        );
-        map.set(id, response.data.total ?? 0);
-      }
-      return map;
+      const entries = await Promise.all(
+        ids.map(async (id): Promise<[string, number] | null> => {
+          const canonical = toCanonicalQuestionnaireUrl(id);
+          if (!canonical) return null;
+          const response = await API.get<{ total?: number }>(
+            `/fhir/QuestionnaireResponse?_summary=count&questionnaire=${canonical}`
+          );
+          return [id, response.data.total ?? 0];
+        })
+      );
+      return new Map(
+        entries.filter((entry): entry is [string, number] => entry !== null)
+      );
     }
   });
 }

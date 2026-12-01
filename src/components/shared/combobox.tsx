@@ -87,7 +87,7 @@ export type ComboboxProps = SingleSelectProps | MultiSelectProps;
 // ---------------------------------------------------------------------------
 
 /** Below this width the picker renders as a bottom sheet instead of a popover. */
-const MOBILE_QUERY = '(max-width: 640px)';
+const MOBILE_QUERY = '(max-width: 767px)';
 /** Per-row height used to cap the popover list. */
 const ROW_HEIGHT_PX = 40;
 /** Default rows visible before the popover list scrolls. */
@@ -177,7 +177,7 @@ function OptionList({
         className={cn(
           'shrink-0',
           inputHeaderTestId !== undefined &&
-            'sticky top-0 z-10 border-b bg-white p-3'
+            'bg-card sticky top-0 z-10 border-b p-3'
         )}
       >
         <CommandInput
@@ -185,7 +185,7 @@ function OptionList({
           wrapperClassName={
             inputHeaderTestId === undefined
               ? undefined
-              : 'rounded-xl border-0 bg-[#efefef]'
+              : 'rounded-xl border-0 bg-muted'
           }
         />
       </div>
@@ -232,7 +232,7 @@ function OptionList({
 /**
  * Responsive combobox with single and multi-select modes.
  *
- * Desktop (`min-width: 640px`): shadcn Popover + cmdk, unchanged styling.
+ * Desktop (`min-width: 768px`): shadcn Popover + cmdk, unchanged styling.
  * Mobile: a bare vaul `Drawer` sheet with the search input pinned at the top —
  * deliberately NOT `AppDrawer`, so the one-open-at-a-time drawer registry is
  * never triggered. While the sheet is open the host AppDrawer is suspended
@@ -288,7 +288,7 @@ export default function Combobox(props: ComboboxProps) {
       ? {}
       : { role: 'combobox' as const, 'aria-expanded': open };
   const triggerClassName =
-    'h-[56px] w-full justify-between bg-white px-3 text-sm font-normal';
+    'h-[56px] w-full justify-between bg-card px-3 text-sm font-normal';
 
   /** Shared search+list props for both the popover and the sheet body. */
   const listProps = {

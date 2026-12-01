@@ -80,7 +80,13 @@ const AUTH_USER = {
 };
 
 type FabDispatchCall = [
-  action: { type: string; config: { label?: string } | null }
+  action: {
+    type: string;
+    config: {
+      label?: string;
+      secondary?: { label: string }[];
+    } | null;
+  }
 ];
 
 function mockDispatch() {
@@ -105,6 +111,37 @@ function findActionCall(dispatch: ReturnType<typeof vi.fn>, label: string) {
     const action = (c as FabDispatchCall)[0];
     return action?.type === 'SET_ACTION' && action?.config?.label === label;
   }) as FabDispatchCall | undefined;
+}
+
+/** Return the SET_ACTION config whose primary label matches. */
+function findActionConfig(
+  dispatch: ReturnType<typeof vi.fn>,
+  label: string
+): FabDispatchCall[0]['config'] {
+  return findActionCall(dispatch, label)?.[0].config ?? null;
+}
+
+/** Render RecordDetail with an own-journal Observation for the given patient. */
+function renderOwnJournal(dispatch: ReturnType<typeof vi.fn>) {
+  vi.mocked(useAuth).mockReturnValue({
+    state: {
+      isAuthenticated: true,
+      userInfo: {
+        fullname: 'John Doe',
+        email: 'john@example.com',
+        fhirId: 'user-123'
+      }
+    },
+    isLoading: false
+  } as any);
+  mockDetail({
+    resourceType: 'Observation',
+    id: 'obs-1',
+    code: { coding: [{ system: 'https://loinc.org', code: '51855-5' }] },
+    subject: { reference: 'Patient/user-123' }
+  });
+  render(<RecordDetail resourceType='Observation' resourceId='obs-1' />);
+  return dispatch;
 }
 
 function lastActionLabel(
@@ -322,5 +359,37 @@ describe('RecordDetail - dispatches by resourceType + content', () => {
     await waitFor(() => {
       expect(lastActionLabel(dispatch)).toBe('Share Record');
     });
+  });
+
+  it('adds a Share Record secondary to the Edit action for an own journal', () => {
+    const dispatch = mockDispatch();
+    renderOwnJournal(dispatch);
+    const config = findActionConfig(dispatch, 'Edit');
+    expect(config?.secondary?.map(s => s.label)).toEqual(['Share Record']);
+  });
+
+  it('adds a Share Record secondary to the Get Report action', async () => {
+    const dispatch = mockDispatch();
+    mockFeeRef.current = FEE;
+    mockDetail(QR_ASSESSMENT);
+    render(
+      <RecordDetail resourceType='QuestionnaireResponse' resourceId='qr-1' />
+    );
+    await waitFor(() => {
+      expect(
+        findActionConfig(dispatch, 'Get Report')?.secondary?.map(s => s.label)
+      ).toEqual(['Share Record']);
+    });
+  });
+
+  it('has no secondary on the Share Record primary', () => {
+    const dispatch = mockDispatch();
+    mockDetail(QR_ASSESSMENT);
+    render(
+      <RecordDetail resourceType='QuestionnaireResponse' resourceId='qr-1' />
+    );
+    expect(
+      findActionConfig(dispatch, 'Share Record')?.secondary
+    ).toBeUndefined();
   });
 });

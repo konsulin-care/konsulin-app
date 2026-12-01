@@ -1,6 +1,7 @@
 import type { ResearchProgress } from '@/utils/fhir/research';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
+import { addDays, format } from 'date-fns';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PageHeader from '../page-header';
 
@@ -76,10 +77,13 @@ function createWrapper() {
   };
 }
 
+const BATCH_START = format(addDays(new Date(), -10), 'yyyy-MM-dd');
+const BATCH_END = format(addDays(new Date(), 20), 'yyyy-MM-dd');
+
 const BATCH_1 = {
   id: 'batch-1',
-  start: '2026-08-01',
-  end: '2026-08-31',
+  start: BATCH_START,
+  end: BATCH_END,
   questionnaireIds: ['phq2', 'big-five-inventory']
 };
 
@@ -102,19 +106,16 @@ const PROGRESS_DATA: ResearchProgress = {
       history: [
         {
           batchId: 'batch-1',
-          start: '2026-08-01',
-          end: '2026-08-31',
+          start: BATCH_START,
+          end: BATCH_END,
           participated: true
         }
-      ],
-      consecutiveBatches: 1
+      ]
     }
   ],
   cumulativeResponses: 1,
-  questionnaireResponses: ['phq2'],
-  questionnaireXp: 8,
   completedQuestionnaireIds: ['phq2'],
-  consentedStudyIds: []
+  consentedStudyIds: ['research']
 };
 
 /** The widget must be hidden by role gating, not by a missing data source. */
@@ -132,7 +133,7 @@ function renderHeader() {
 
 describe('PageHeader research widget gating', () => {
   it('shows the widget for patients', () => {
-    mockPathname.current = '/';
+    mockPathname.current = '/journal';
     mockUseAuth.mockReturnValue({
       isLoading: false,
       state: {
@@ -146,7 +147,7 @@ describe('PageHeader research widget gating', () => {
   });
 
   it('shows the widget for guests', () => {
-    mockPathname.current = '/';
+    mockPathname.current = '/journal';
     mockUseAuth.mockReturnValue({
       isLoading: false,
       state: { isAuthenticated: false, userInfo: {} }
@@ -173,6 +174,20 @@ describe('PageHeader research widget gating', () => {
     mockUseAuth.mockReturnValue({
       isLoading: false,
       state: { isAuthenticated: true, userInfo: { role_name: 'Clinic Admin' } }
+    });
+
+    renderHeader();
+    expect(screen.queryByTestId('research-header-widget')).toBeNull();
+  });
+
+  it('hides the widget on the research home page', () => {
+    mockPathname.current = '/';
+    mockUseAuth.mockReturnValue({
+      isLoading: false,
+      state: {
+        isAuthenticated: true,
+        userInfo: { role_name: 'Patient', fhirId: 'P1', fullname: 'Test' }
+      }
     });
 
     renderHeader();

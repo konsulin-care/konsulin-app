@@ -13,7 +13,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@/i18n', async () => {
   const { createUseTranslationsMock } =
     await import('@/i18n/__tests__/test-messages');
-  return { useTranslations: createUseTranslationsMock() };
+  const factory = createUseTranslationsMock();
+  // Cache the translator per namespace: components list it in effect deps, so
+  // returning a fresh function each render would loop forever.
+  const cache = new Map<string, ReturnType<typeof factory>>();
+  const useTranslations = (namespace?: string) => {
+    const key = namespace ?? '';
+    const cached = cache.get(key);
+    if (cached) return cached;
+    const translator = factory(namespace);
+    cache.set(key, translator);
+    return translator;
+  };
+  return { useTranslations };
 });
 
 vi.mock('next/navigation', () => ({
@@ -140,7 +152,8 @@ vi.mock('@/constants/roles', () => ({
 
 import { useRequiredValidation } from '@/hooks/useRequiredValidation';
 import { useSubmitQuestionnaire } from '@/services/api/assessment';
-import { useBuildForm } from '@aehrc/smart-forms-renderer';
+import { FhirSystems } from '@/utils/fhir/extensions';
+import { getResponse, useBuildForm } from '@aehrc/smart-forms-renderer';
 import type { Questionnaire } from 'fhir/r4';
 import type { ReadonlyURLSearchParams } from 'next/navigation';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -253,6 +266,175 @@ describe('FhirFormsRenderer - loading state', () => {
     expect(
       viewport?.querySelector('[data-testid="mock-smart-form"]')
     ).not.toBeNull();
+  });
+});
+
+describe('FhirFormsRenderer - research response tags', () => {
+  type ActionState = { onAction?: () => void };
+  let lastAction: ActionState | null | undefined;
+  let mutateAsync: ReturnType<typeof vi.fn>;
+
+  const batch = {
+    id: 'batch-1',
+    start: '2026-08-01',
+    end: '2026-08-31',
+    questionnaireIds: ['q-123', 'q-2']
+  };
+
+  /** Builds one-study progress where the current batch is `batch`. */
+  const progressWith = (completed: string[], questionnaireIds: string[]) => ({
+    studies: [
+      {
+        study: {
+          resourceType: 'ResearchStudy',
+          id: 'study-a',
+          status: 'active',
+          title: 'Study A'
+        },
+        batches: [{ ...batch, questionnaireIds }],
+        currentBatch: { ...batch, questionnaireIds },
+        completedCount: completed.length,
+        totalCount: questionnaireIds.length,
+        isComplete: completed.length >= questionnaireIds.length,
+        firstUncompletedQuestionnaireId:
+          questionnaireIds.find(id => !completed.includes(id)) ?? null,
+        completedQuestionnaireIds: completed,
+        history: [],
+        consecutiveBatches: 0
+      }
+    ],
+    cumulativeResponses: 0,
+    questionnaireResponses: [],
+    completedQuestionnaireIds: completed,
+    consentedStudyIds: []
+  });
+
+  const renderAndOpenDrawer = (progress: unknown) => {
+    lastAction = undefined;
+    vi.mocked(mockUseResearchProgress).mockReturnValue({ data: progress });
+    render(
+      <FabProvider>
+        <FhirFormsRenderer
+          questionnaire={mockQuestionnaire}
+          isAuthenticated
+          patientId='pat-1'
+          formType='research'
+        />
+        <DirtyStateObserver
+          onDirtyState={s => {
+            lastAction = s as ActionState | null;
+          }}
+        />
+      </FabProvider>
+    );
+    fireEvent.change(screen.getByTestId('mock-form-input'), {
+      target: { value: 'a' }
+    });
+    act(() => {
+      lastAction?.onAction?.();
+    });
+  };
+
+  const clickCta = (label: string) => {
+    const button = screen
+      .getAllByTestId('mock-button')
+      .find(btn => btn.textContent?.toLowerCase() === label.toLowerCase());
+    if (!button) throw new Error(`${label} CTA not found`);
+    fireEvent.click(button);
+  };
+
+  const sentTags = () =>
+    (
+      mutateAsync.mock.calls[0][0] as {
+        meta?: { tag?: { system?: string; code?: string }[] };
+      }
+    ).meta?.tag ?? [];
+
+  beforeEach(() => {
+    setupBeforeEach();
+    vi.mocked(useSearchParams).mockReturnValue(
+      new URLSearchParams() as ReadonlyURLSearchParams
+    );
+    mutateAsync = vi.fn().mockResolvedValue({ id: 'resp-789' });
+    vi.mocked(useSubmitQuestionnaire).mockReturnValue({
+      mutateAsync,
+      isLoading: false
+    } as any);
+    vi.mocked(getResponse).mockReturnValue({
+      resourceType: 'QuestionnaireResponse',
+      questionnaire: 'Questionnaire/q-123',
+      status: 'completed',
+      item: [{ linkId: 'q1', text: 'Answer 1' }]
+    } as any);
+  });
+
+  it('tags a mid-batch research submission with the study and batch codings', async () => {
+    vi.mocked(useSearchParams).mockReturnValue(
+      new URLSearchParams('study=study-a') as ReadonlyURLSearchParams
+    );
+    renderAndOpenDrawer(progressWith([], ['q-123', 'q-2']));
+    clickCta('Continue');
+
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalled());
+    const tags = sentTags();
+    expect(tags).toContainEqual({
+      system: FhirSystems.researchStudy,
+      code: 'study-a'
+    });
+    expect(tags).toContainEqual({
+      system: FhirSystems.researchBatch,
+      code: 'batch-1'
+    });
+    expect(tags.some(tag => tag.system === FhirSystems.researchMilestone)).toBe(
+      false
+    );
+  });
+
+  it('adds the batch-complete milestone only on the first completing submission', async () => {
+    vi.mocked(useSearchParams).mockReturnValue(
+      new URLSearchParams('study=study-a') as ReadonlyURLSearchParams
+    );
+    renderAndOpenDrawer(progressWith([], ['q-123']));
+    clickCta('See Results');
+
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalled());
+    expect(sentTags()).toContainEqual({
+      system: FhirSystems.researchMilestone,
+      code: 'batch-complete'
+    });
+  });
+
+  it('omits the milestone when the server already knows the batch is complete', async () => {
+    vi.mocked(useSearchParams).mockReturnValue(
+      new URLSearchParams('study=study-a') as ReadonlyURLSearchParams
+    );
+    renderAndOpenDrawer(progressWith(['q-123'], ['q-123']));
+    clickCta('See Results');
+
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalled());
+    const tags = sentTags();
+    expect(tags).toContainEqual({
+      system: FhirSystems.researchBatch,
+      code: 'batch-1'
+    });
+    expect(tags.some(tag => tag.system === FhirSystems.researchMilestone)).toBe(
+      false
+    );
+  });
+
+  it('leaves a non-research submission without research codings', async () => {
+    renderAndOpenDrawer(progressWith([], ['q-123', 'q-2']));
+    clickCta('See Results');
+
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalled());
+    expect(
+      sentTags().some(
+        tag =>
+          tag.system === FhirSystems.researchStudy ||
+          tag.system === FhirSystems.researchBatch ||
+          tag.system === FhirSystems.researchMilestone
+      )
+    ).toBe(false);
   });
 });
 
@@ -401,7 +583,6 @@ describe('FhirFormsRenderer - Kirim removal and FAB dirty state', () => {
         ],
         cumulativeResponses: 0,
         questionnaireResponses: [],
-        questionnaireXp: 0,
         completedQuestionnaireIds: ['q-123'],
         consentedStudyIds: []
       }
@@ -419,8 +600,8 @@ describe('FhirFormsRenderer - Kirim removal and FAB dirty state', () => {
     await waitFor(() => {
       expect(share).toHaveBeenCalledWith({
         title: 'Study X',
-        text: `Join me as a citizen scientist through Study X in Konsulin.\n${window.location.origin}/research?view=study-x&ref=p_pat-1`,
-        url: `${window.location.origin}/research?view=study-x&ref=p_pat-1`
+        text: `I'm taking part in Study X on Konsulin. Join me:\n${window.location.origin}/study?id=study-x&ref=p_pat-1`,
+        url: `${window.location.origin}/study?id=study-x&ref=p_pat-1`
       });
     });
   });

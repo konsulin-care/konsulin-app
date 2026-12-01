@@ -53,13 +53,7 @@ export default function ModalQr({ value, open, onOpenChange }: Props) {
         viewBox='0 0 256 256'
       />
       <DrawerFooter>
-        <Button
-          variant='secondary'
-          className='text-white'
-          onClick={handleCopyLink}
-        >
-          {t('qr.copy_link')}
-        </Button>
+        <Button onClick={handleCopyLink}>{t('qr.copy_link')}</Button>
       </DrawerFooter>
     </DrawerContent>
   );
@@ -75,9 +69,7 @@ export default function ModalQr({ value, open, onOpenChange }: Props) {
   return (
     <Drawer>
       <DrawerTrigger asChild>
-        <Button className='bg-secondary rounded-xl text-white'>
-          {t('qr.show')}
-        </Button>
+        <Button>{t('qr.show')}</Button>
       </DrawerTrigger>
       {drawerContent}
     </Drawer>

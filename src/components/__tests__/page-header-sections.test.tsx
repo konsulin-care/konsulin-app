@@ -1,12 +1,72 @@
 import type { MergedAppointment } from '@/types/appointment';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render } from '@testing-library/react';
 import { addDays, format } from 'date-fns';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import PageHeader from '../page-header';
 import {
+  AdminClinicCard,
+  AuthArea,
   canShowResearchHeader,
   isSessionCardAvailable,
   isSessionWithinWindow,
   shouldShowSeeAll
 } from '../page-header-sections';
+
+const { mockUseAuth, mockPathname } = vi.hoisted(() => ({
+  mockUseAuth: vi.fn(() => ({
+    isLoading: false,
+    state: { isAuthenticated: false, userInfo: {} }
+  })),
+  mockPathname: { current: '/' }
+}));
+
+vi.mock('@/i18n', () => ({
+  useTranslations: vi.fn(() => (key: string) => key)
+}));
+
+vi.mock('@/context/auth/authContext', () => ({
+  useAuth: () => mockUseAuth()
+}));
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => mockPathname.current
+}));
+
+vi.mock('@/hooks/useUpcomingEvents', () => ({
+  useUpcomingEvents: () => ({ appointmentData: null, sessionData: null })
+}));
+
+vi.mock('@/services/api/research', () => ({
+  useResearchProgress: () => ({ data: null, isLoading: false })
+}));
+
+vi.mock('@/components/role-avatar-popup', () => ({
+  default: () => <div data-testid='role-avatar' />
+}));
+
+vi.mock('@/lib/indexeddb', () => ({
+  STORES: { uiPreferences: 'ui' },
+  dbGet: vi.fn().mockResolvedValue(null)
+}));
+
+vi.mock('@/services/api', () => ({
+  getAPI: vi.fn()
+}));
+
+/** Renders PageHeader inside a fresh query client. */
+function renderHeader() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } }
+  });
+  return render(<PageHeader />, {
+    wrapper: ({ children }: { children: React.ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    )
+  });
+}
 
 /** Local naive ISO string offset by the given number of days from now. */
 function slotOn(dayOffset: number): string {
@@ -102,7 +162,7 @@ describe('canShowResearchHeader', () => {
   const base = {
     isLoadingAuth: false,
     isAdmin: false,
-    pathname: '/',
+    pathname: '/journal',
     isPatient: false,
     isAuthenticated: true
   };
@@ -137,7 +197,97 @@ describe('canShowResearchHeader', () => {
     ).toBe(false);
   });
 
+  it('is false on the research home page', () => {
+    expect(
+      canShowResearchHeader({ ...base, isPatient: true, pathname: '/' })
+    ).toBe(false);
+  });
+
+  it('is false on /study and /studies', () => {
+    for (const pathname of ['/study', '/studies']) {
+      expect(
+        canShowResearchHeader({ ...base, isPatient: true, pathname })
+      ).toBe(false);
+    }
+  });
+
   it('is false while auth is loading', () => {
     expect(canShowResearchHeader({ ...base, isLoadingAuth: true })).toBe(false);
+  });
+});
+
+describe('PageHeader token styling', () => {
+  it('uses the background token on the root band', () => {
+    mockPathname.current = '/';
+    const { container } = renderHeader();
+
+    const root = container.firstElementChild;
+    expect(root).not.toBeNull();
+    expect(root).toHaveClass('bg-background');
+    expect(root?.className).not.toContain('bg-[#efefef]');
+  });
+
+  it('renders the back chevron with a currentColor stroke', () => {
+    mockPathname.current = '/clinic';
+    const { container } = renderHeader();
+
+    const svg = container.querySelector('a svg');
+    expect(svg).not.toBeNull();
+    expect(svg).toHaveAttribute('stroke', 'currentColor');
+    expect(svg?.outerHTML).not.toContain('#2c2f35');
+  });
+
+  it('renders the admin clinic card skeleton on the muted surface', () => {
+    const { container } = render(
+      <AdminClinicCard isLoading clinicName={undefined} />
+    );
+
+    const card = container.firstElementChild;
+    expect(card).not.toBeNull();
+    expect(card).toHaveClass('bg-muted');
+    expect(card?.outerHTML).not.toContain('#F9F9F9');
+
+    const bars = container.querySelectorAll('.bg-charcoal-100');
+    expect(bars.length).toBeGreaterThan(0);
+    expect(card?.outerHTML).not.toContain('bg-gray-200');
+  });
+
+  it('renders the managing clinic card with token colours', () => {
+    const { container } = render(
+      <AdminClinicCard isLoading={false} clinicName='Klinik Sehat' />
+    );
+
+    const link = container.querySelector('a');
+    expect(link).not.toBeNull();
+    expect(link).toHaveClass('bg-muted');
+
+    const clinicName = container.querySelector('.text-turquoise-deep');
+    expect(clinicName).not.toBeNull();
+    expect(clinicName).toHaveTextContent('Klinik Sehat');
+    expect(link?.outerHTML).not.toContain('text-secondary');
+
+    const icon = container.querySelector('svg');
+    expect(icon).toHaveClass('text-foreground');
+    expect(link?.outerHTML).not.toContain('text-black');
+  });
+
+  it('renders the guest identity lines with the foreground token', () => {
+    const { getByText, container } = render(
+      <AuthArea
+        isLoading={false}
+        isAuthenticated={false}
+        indicator='Belum masuk'
+        displayName={undefined}
+        guestAvatar={{
+          seed: 'guest',
+          initials: 'G',
+          backgroundColor: '#13c2c2'
+        }}
+      />
+    );
+
+    expect(getByText('Guest')).toHaveClass('text-foreground');
+    expect(getByText('Belum masuk')).toHaveClass('text-foreground');
+    expect(container.innerHTML).not.toContain('#2c2f35');
   });
 });

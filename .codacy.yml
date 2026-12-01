@@ -1,8 +1,4 @@
 ---
-engines:
-  eslint:
-    enabled: true
-    config_file: eslint.config.cjs
 exclude_paths:
   - "**/*_test.go"
   - "**/*.test.ts"

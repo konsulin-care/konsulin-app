@@ -4,7 +4,6 @@ import { IActionAuth, IStateAuth } from './authTypes';
 export const initialState: IStateAuth = {
   isAuthenticated: false,
   userInfo: {
-    userId: null,
     fullname: '',
     email: '',
     role_name: Roles.Guest,
