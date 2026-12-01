@@ -286,7 +286,8 @@
     "heading_up_next": "Up next",
     "heading_your_studies": "Your studies · {count}",
     "heading_open_to_join": "Open to join",
-    "heading_learning": "What we are learning"
+    "heading_learning": "What we are learning",
+    "first_run_body": "You have not joined a study yet. Pick one below. Most take a few minutes, and you see your own result as soon as you finish."
   },
   "researcher_intro": {
     "title": "Your studies. People give you their answers. This page keeps track of what you owe them back.",

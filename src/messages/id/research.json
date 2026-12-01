@@ -286,7 +286,8 @@
     "heading_up_next": "Berikutnya",
     "heading_your_studies": "Studi Anda · {count}",
     "heading_open_to_join": "Terbuka untuk diikuti",
-    "heading_learning": "Yang sedang kita pelajari"
+    "heading_learning": "Yang sedang kita pelajari",
+    "first_run_body": "Anda belum mengikuti studi apa pun. Pilih salah satu di bawah. Sebagian besar hanya butuh beberapa menit, dan Anda langsung melihat hasil Anda begitu selesai."
   },
   "researcher_intro": {
     "title": "Studi Anda. Peserta memberikan jawaban mereka. Halaman ini membantu Anda melacak apa yang perlu Anda kembalikan kepada mereka.",
