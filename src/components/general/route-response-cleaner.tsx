@@ -1,12 +1,24 @@
 'use client';
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access */
 
 import { STORES, cursorDeleteAll, dbGet } from '@/lib/indexeddb';
+import { format } from 'date-fns';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 
+/** Shape of an assessment draft record stored in IndexedDB. */
+interface AssessmentDraftValue {
+  response?: { id?: string };
+  batchEnd?: string;
+}
+
 /**
+ * Deletes stale IndexedDB drafts whenever the route changes.
  *
+ * Assessment drafts are removed when their research batch has expired, or
+ * when they are submitted copies (`response.id` set) outside an exempt route.
+ * Unsubmitted drafts are always kept so a research flow can resume.
+ *
+ * @returns Always `null`; the component only performs side effects.
  */
 export default function RouteResponseCleaner() {
   const pathname = usePathname();
@@ -17,21 +29,25 @@ export default function RouteResponseCleaner() {
 
     // eslint-disable-next-line @typescript-eslint/no-floating-promises
     (async () => {
-      const saved = await dbGet<{ value: string }>(STORES.uiPreferences, [
-        '',
-        'skip-response-cleanup'
-      ]).catch((err: unknown) => {
+      let isSkipCleanup = false;
+      try {
+        const saved = await dbGet<{ value: string }>(STORES.uiPreferences, [
+          '',
+          'skip-response-cleanup'
+        ]);
+        isSkipCleanup = saved?.value === 'true';
+      } catch (err: unknown) {
         console.warn('[IndexedDB]', err);
-        return null;
-      });
+      }
       if (cancelled) return;
-      const isSkipCleanup = saved?.value === 'true';
 
       const categoryParam = searchParams.get('category');
+      const today = format(new Date(), 'yyyy-MM-dd');
 
       cursorDeleteAll(
         STORES.assessmentDrafts,
         (value: unknown, key: IDBValidKey) => {
+          const draft = value as AssessmentDraftValue;
           const questionnaireId = Array.isArray(key) ? key[1] : '';
           const id = searchParams.get('id');
           const isOnQuestionnairePage =
@@ -41,12 +57,20 @@ export default function RouteResponseCleaner() {
             pathname === '/record' && id && categoryParam === '1';
           const isOnReportPage = pathname === '/report';
 
+          const isExpired =
+            typeof draft.batchEnd === 'string' && draft.batchEnd < today;
+          if (isExpired) return !isSkipCleanup;
+
+          const isSubmitted =
+            typeof draft.response?.id === 'string' &&
+            draft.response.id.length > 0;
+          if (!isSubmitted) return false;
+
           return (
             !isOnQuestionnairePage &&
             !isOnResultPage &&
             !isOnReportPage &&
-            !isOnAuthPage &&
-            !isSkipCleanup
+            !isOnAuthPage
           );
         }
       ).catch((err: unknown) => console.warn('[IndexedDB]', err));

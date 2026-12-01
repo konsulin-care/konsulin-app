@@ -58,7 +58,51 @@ describe('RouteResponseCleaner', () => {
     render(<RouteResponseCleaner />);
 
     await waitFor(() => expect(mockCursorDeleteAll).toHaveBeenCalled());
-    expect(draftPredicate()({}, ['', 'phq2'])).toBe(true);
+    expect(draftPredicate()({ response: { id: 'qr1' } }, ['', 'phq2'])).toBe(
+      true
+    );
+  });
+
+  it('keeps unsubmitted drafts on non-exempt pages', async () => {
+    render(<RouteResponseCleaner />);
+
+    await waitFor(() => expect(mockCursorDeleteAll).toHaveBeenCalled());
+    expect(draftPredicate()({}, ['', 'phq2'])).toBe(false);
+    expect(draftPredicate()({ response: {} }, ['', 'phq2'])).toBe(false);
+  });
+
+  it('keeps submitted draft copies on exempt pages', async () => {
+    mockPathname.mockReturnValue('/report');
+
+    render(<RouteResponseCleaner />);
+
+    await waitFor(() => expect(mockCursorDeleteAll).toHaveBeenCalled());
+    expect(draftPredicate()({ response: { id: 'qr1' } }, ['', 'phq2'])).toBe(
+      false
+    );
+  });
+
+  it('deletes expired drafts on any route unless skip-response-cleanup is set', async () => {
+    mockPathname.mockReturnValue('/report');
+
+    const { unmount } = render(<RouteResponseCleaner />);
+
+    await waitFor(() => expect(mockCursorDeleteAll).toHaveBeenCalled());
+    expect(draftPredicate()({ batchEnd: '2000-01-01' }, ['', 'phq2'])).toBe(
+      true
+    );
+
+    unmount();
+    vi.clearAllMocks();
+    mockPathname.mockReturnValue('/report');
+    mockDbGet.mockResolvedValue({ value: 'true' });
+
+    render(<RouteResponseCleaner />);
+
+    await waitFor(() => expect(mockCursorDeleteAll).toHaveBeenCalled());
+    expect(draftPredicate()({ batchEnd: '2000-01-01' }, ['', 'phq2'])).toBe(
+      false
+    );
   });
 
   it('respects the skip-response-cleanup override on the report page', async () => {
