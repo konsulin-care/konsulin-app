@@ -2,6 +2,7 @@
 
 import ClaimReportFab from '@/components/assessment/claim-report-fab';
 import { useFab } from '@/context/fabContext';
+import { useCountdown } from '@/hooks/useCountdown';
 import { useShareStudy } from '@/hooks/useShareStudy';
 import { useTranslations } from '@/i18n';
 import { addToCalendar } from '@/utils/calendar/open';
@@ -40,6 +41,11 @@ export interface ReportFabProps {
   isPatient: boolean;
   /** Patient FHIR id used for share attribution. */
   fhirId?: string;
+  /**
+   * Absolute guest claim deadline in milliseconds, or null when unknown.
+   * Once reached, the guest claim action is no longer offered.
+   */
+  claimDeadline?: number | null;
 }
 
 /**
@@ -51,7 +57,8 @@ export interface ReportFabProps {
  * get an add-to-calendar reminder; every other patient gets the study
  * share action. The unmount effect clears the FAB action; the guest
  * dispatch effect registers no cleanup so the claim action is never
- * wiped when share-url state settles.
+ * wiped when share-url state settles. Guests whose claim deadline has
+ * passed render no claim action.
  *
  * @param props - Study progress, URL study id, reference date, and visitor context.
  */
@@ -62,11 +69,13 @@ export function ReportFab({
   isGuest,
   hasResponses,
   isPatient,
-  fhirId
+  fhirId,
+  claimDeadline = null
 }: Readonly<ReportFabProps>) {
   const t = useTranslations('common');
   const { dispatch } = useFab();
   const router = useRouter();
+  const { expired } = useCountdown(claimDeadline ?? null);
 
   const { handleShare } = useShareStudy({
     studyId,
@@ -176,6 +185,7 @@ export function ReportFab({
   );
 
   if (isGuest) {
+    if (expired) return null;
     return (
       <ClaimReportFab path={`/report?id=${studyId}`} visible={hasResponses} />
     );

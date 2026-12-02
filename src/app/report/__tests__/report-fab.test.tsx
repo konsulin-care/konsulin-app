@@ -119,6 +119,48 @@ function dispatchedAction(): ActionConfig {
   return config;
 }
 
+/** Returns the last SET_ACTION config dispatched, including a null clear. */
+function lastDispatchedConfig(): ActionConfig | null {
+  const configs = mockFabDispatch.mock.calls
+    .map(([action]) => action)
+    .filter(
+      (action): action is Extract<FabAction, { type: 'SET_ACTION' }> =>
+        action.type === 'SET_ACTION'
+    )
+    .map(action => action.config);
+  return configs.at(-1) ?? null;
+}
+
+describe('ReportFab guest claim deadline', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('still offers the claim action when the deadline is in the future', () => {
+    renderFab(makeStudy(), {
+      isGuest: true,
+      hasResponses: true,
+      isPatient: false,
+      fhirId: undefined,
+      claimDeadline: Date.now() + 60_000
+    });
+    const action = dispatchedAction();
+    expect(action.label).toBe(enCommon.report.fab_claim);
+    expect(action.variant).toBe('primary');
+  });
+
+  it('offers no claim action once the deadline has passed', () => {
+    renderFab(makeStudy(), {
+      isGuest: true,
+      hasResponses: true,
+      isPatient: false,
+      fhirId: undefined,
+      claimDeadline: Date.now() - 60_000
+    });
+    expect(lastDispatchedConfig()).toBeNull();
+  });
+});
+
 describe('ReportFab patient actions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
