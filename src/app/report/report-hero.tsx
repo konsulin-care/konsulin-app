@@ -3,43 +3,67 @@
 import { useTranslations } from '@/i18n';
 import { sortBatches, type ResearchBatch } from '@/utils/fhir/research';
 import type { QuestionnaireResponse } from 'fhir/r4';
+import Link from 'next/link';
 import { useMemo } from 'react';
 
-import { baselineCardCount, completedBatchSummary } from './batch-meta';
+import { completedBatchSummary, formatDay } from './batch-meta';
 
 /** Props for the report hero. */
 export interface ReportHeroProps {
+  /** Study id; when set the title links to the study page. */
+  studyId?: string;
   studyTitle: string;
-  /** True when the URL carries ?completed=1 (batch-completion headline). */
+  /** True when the URL carries ?completed=1 (single thanks line). */
   completed: boolean;
   /** Reference date, yyyy-mm-dd. */
   today: string;
   batches: readonly ResearchBatch[];
   buckets: ReadonlyMap<string, readonly QuestionnaireResponse[]>;
-  durationByQuestionnaire: ReadonlyMap<string, number | null>;
-  /** @deprecated Unused; kept until hero test fixtures drop it. */
+  /** @deprecated Unused; kept so report-view keeps compiling. */
+  durationByQuestionnaire?: ReadonlyMap<string, number | null>;
+  /** @deprecated Unused; kept so report-view keeps compiling. */
   totalXp?: number;
-  isPatient: boolean;
-  latestBatchByQuestionnaire: ReadonlyMap<string, string>;
+  /** @deprecated Unused; kept so report-view keeps compiling. */
+  isPatient?: boolean;
+  /** @deprecated Unused; kept so report-view keeps compiling. */
+  latestBatchByQuestionnaire?: ReadonlyMap<string, string>;
 }
 
 /**
- * Report hero above the participation card: completion headline (with
- * ?completed=1) or study title, level bar for patients, and a single
- * baseline note. The trail and the guest save card live below.
+ * Latest authored date among the responses of one batch, formatted for
+ * display.
  *
- * @param props - Study title, completion flag, reference date, batches,
- *   response buckets, duration map, global XP, patient flag, and the
- *   latest-batch anchor per questionnaire.
+ * @param responses - Responses bucketed under one batch.
+ * @param fallback - Date used when no response carries a valid authored date.
+ * @returns The formatted date, e.g. "10 Sep 2026".
+ */
+function latestAuthoredDate(
+  responses: readonly QuestionnaireResponse[],
+  fallback: string
+): string {
+  const latest = responses
+    .map(response => response.authored)
+    .filter((authored): authored is string => typeof authored === 'string')
+    .toSorted((a, b) => a.localeCompare(b))
+    .at(-1);
+  return formatDay(latest) ?? formatDay(fallback) ?? fallback;
+}
+
+/**
+ * Report hero: the study title (linked to the study page), one batch status
+ * line, and a single thanks line when the batch-completion flag is set.
+ *
+ * @param props - Study title, study id, completion flag, reference date,
+ *   batches, and response buckets.
  * @returns The hero section.
  */
 export function ReportHero({
+  studyId,
   studyTitle,
   completed,
   today,
   batches,
-  buckets,
-  latestBatchByQuestionnaire
+  buckets
 }: Readonly<ReportHeroProps>) {
   const t = useTranslations('common');
 
@@ -56,51 +80,39 @@ export function ReportHero({
     [sorted, participatedIds, today]
   );
 
-  const baselineTotal = useMemo(() => {
-    const prefix = (index: number): string =>
-      t('report.batch_prefix', { index });
-    return sorted.reduce(
-      (sum, batch) =>
-        sum +
-        baselineCardCount(
-          buckets,
-          sorted,
-          batch.id,
-          latestBatchByQuestionnaire,
-          prefix
-        ),
-      0
-    );
-  }, [sorted, buckets, latestBatchByQuestionnaire, t]);
-
-  const showHeadline = completed && summary !== null;
-  const headline = showHeadline
-    ? t('report.batch_done', {
-        index: summary.index
-      })
-    : studyTitle;
-  const baselineKey =
-    baselineTotal === 1
-      ? 'report.baseline_note_one'
-      : 'report.baseline_note_other';
+  const date = summary
+    ? latestAuthoredDate(buckets.get(summary.batch.id) ?? [], summary.batch.end)
+    : null;
 
   return (
     <section data-testid='report-hero' className='mb-4'>
       <h1
-        data-testid={
-          showHeadline ? 'report-hero-headline' : 'report-study-title'
-        }
-        className='text-foreground text-xl font-bold'
+        data-testid='report-study-title'
+        className='text-foreground line-clamp-2 text-lg font-bold text-balance md:text-xl'
       >
-        {headline}
+        {studyId ? (
+          <Link href={`/study?id=${studyId}`}>{studyTitle}</Link>
+        ) : (
+          studyTitle
+        )}
       </h1>
 
-      {baselineTotal > 0 && (
+      {summary && date && (
         <p
-          data-testid='report-hero-baseline-note'
-          className='text-muted-foreground mt-2 text-xs'
+          data-testid='report-status-line'
+          className='text-muted-foreground mt-1 text-sm'
         >
-          {t(baselineKey, { count: baselineTotal })}
+          {t('report.status_line', {
+            index: summary.index,
+            total: batches.length,
+            date
+          })}
+        </p>
+      )}
+
+      {completed && summary && (
+        <p data-testid='report-thanks' className='text-foreground mt-1 text-sm'>
+          {t('report.thanks_batch', { index: summary.index })}
         </p>
       )}
     </section>

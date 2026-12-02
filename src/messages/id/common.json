@@ -270,6 +270,8 @@
     "title": "Laporan Penelitian",
     "not_found": "Laporan tidak ditemukan",
     "thanks": "Terima kasih.",
+    "status_line": "Batch {index} dari {total} selesai · {date}",
+    "thanks_batch": "Terima kasih telah menyelesaikan Batch {index}.",
     "no_assessments": "Belum ada asesmen yang selesai",
     "baseline": "Baseline",
     "baseline_compare": "Baseline · dibandingkan di {batch}",

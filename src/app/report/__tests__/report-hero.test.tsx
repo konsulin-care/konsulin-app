@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import type { QuestionnaireResponse } from 'fhir/r4';
+import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/i18n', async () => {
@@ -7,6 +8,12 @@ vi.mock('@/i18n', async () => {
     await import('@/i18n/__tests__/test-messages');
   return { useTranslations: createUseTranslationsMock() };
 });
+
+vi.mock('next/link', () => ({
+  default: ({ href, children }: { href: string; children: ReactElement }) => (
+    <a href={href}>{children}</a>
+  )
+}));
 
 import { scanSource } from '@/styles/__tests__/raw-color-scan';
 import type { ResearchBatch } from '@/utils/fhir/research';
@@ -48,14 +55,18 @@ function makeResponse(
   };
 }
 
-/** Default hero props: patient, no completion flag, two batches. */
+/** Default hero props: no completion flag, two batches, both participated. */
 function makeProps(overrides: Partial<ReportHeroProps> = {}): ReportHeroProps {
   return {
+    studyId: 'study1',
     studyTitle: 'Mental Health Survey',
     completed: false,
     today: '2026-09-10',
     batches: [AUGUST_BATCH, SEPTEMBER_BATCH],
-    buckets: new Map<string, QuestionnaireResponse[]>(),
+    buckets: new Map<string, QuestionnaireResponse[]>([
+      ['b1', [makeResponse('r1', 'phq2', '2026-08-15')]],
+      ['b2', [makeResponse('r2', 'phq2', '2026-09-10')]]
+    ]),
     durationByQuestionnaire: DURATIONS,
     totalXp: 0,
     isPatient: true,
@@ -64,100 +75,58 @@ function makeProps(overrides: Partial<ReportHeroProps> = {}): ReportHeroProps {
   };
 }
 
-const NO_TIMELINE_OR_NUDGE = [
-  'report-hero-timeline',
-  'report-hero-timeline-dot',
-  'report-claim-nudge',
-  'report-hero-next-batch'
-];
-
 describe('ReportHero', () => {
-  it('announces the completed batch without XP when completed=1', () => {
-    render(
-      <ReportHero
-        {...makeProps({
-          completed: true,
-          buckets: new Map<string, QuestionnaireResponse[]>([
-            ['b1', [makeResponse('r1', 'phq2', '2026-08-15T10:00:00Z')]],
-            [
-              'b2',
-              [
-                makeResponse('r2', 'phq2', '2026-09-10T10:00:00Z'),
-                makeResponse('r3', 'ocean', '2026-09-11T10:00:00Z')
-              ]
-            ]
-          ])
-        })}
-      />
-    );
-    expect(screen.getByTestId('report-hero-headline')).toHaveTextContent(
-      'Batch 2 done. Thank you.'
-    );
-    expect(screen.queryByTestId('report-study-title')).toBeNull();
-  });
-
-  it('shows the study title when the completed flag is absent', () => {
+  it('shows the full study title linked to the study page', () => {
     render(<ReportHero {...makeProps()} />);
-    expect(screen.getByTestId('report-study-title')).toHaveTextContent(
-      'Mental Health Survey'
+    const title = screen.getByTestId('report-study-title');
+    expect(title).toHaveTextContent('Mental Health Survey');
+    expect(title).toHaveClass('line-clamp-2');
+    expect(screen.getByRole('link')).toHaveAttribute(
+      'href',
+      '/study?id=study1'
     );
-    expect(screen.queryByTestId('report-hero-headline')).toBeNull();
   });
 
-  it('renders no level label, XP text or level bar', () => {
-    render(<ReportHero {...makeProps({ isPatient: true, totalXp: 45 })} />);
-    for (const id of [
-      'report-hero-level',
-      'report-hero-level-label',
-      'report-hero-level-xp',
-      'report-hero-level-bar'
-    ]) {
-      expect(screen.queryByTestId(id)).toBeNull();
-    }
-    for (const testId of NO_TIMELINE_OR_NUDGE) {
-      expect(screen.queryByTestId(testId)).toBeNull();
-    }
-  });
-
-  it('shows a guest only the headline, with no level bar or nudge', () => {
-    render(<ReportHero {...makeProps({ isPatient: false })} />);
-    expect(screen.getByTestId('report-study-title')).toHaveTextContent(
-      'Mental Health Survey'
+  it('renders the participated batch status line with its latest date', () => {
+    render(<ReportHero {...makeProps()} />);
+    expect(screen.getByTestId('report-status-line')).toHaveTextContent(
+      'Batch 2 of 2 completed · 10 Sep 2026'
     );
-    expect(screen.queryByTestId('report-hero-level')).toBeNull();
-    for (const testId of NO_TIMELINE_OR_NUDGE) {
-      expect(screen.queryByTestId(testId)).toBeNull();
-    }
+    expect(screen.queryByTestId('report-thanks')).toBeNull();
   });
 
-  it('renders the baseline note exactly once when a card is a baseline', () => {
+  it('renders the thanks line only with the completed flag and no baseline note', () => {
+    const { rerender } = render(<ReportHero {...makeProps()} />);
+    expect(screen.queryByTestId('report-thanks')).toBeNull();
+
+    rerender(<ReportHero {...makeProps({ completed: true })} />);
+    expect(screen.getByTestId('report-thanks')).toHaveTextContent(
+      'Thank you for completing Batch 2.'
+    );
+    expect(screen.queryByTestId('report-hero-baseline-note')).toBeNull();
+  });
+
+  it('renders no baseline note when a card is a baseline', () => {
     render(
       <ReportHero
         {...makeProps({
           buckets: new Map<string, QuestionnaireResponse[]>([
-            ['b1', [makeResponse('r1', 'phq2', '2026-08-15T10:00:00Z')]]
+            ['b1', [makeResponse('r1', 'phq2', '2026-08-15')]]
           ]),
           latestBatchByQuestionnaire: new Map<string, string>([['phq2', 'b1']])
         })}
       />
     );
-    expect(screen.getAllByTestId('report-hero-baseline-note')).toHaveLength(1);
+    expect(screen.queryByTestId('report-hero-baseline-note')).toBeNull();
   });
 
-  it('renders the hero with design tokens only for patients and guests', () => {
-    const { rerender } = render(
-      <ReportHero {...makeProps({ isPatient: true, totalXp: 45 })} />
-    );
-    const collect = (): string => {
-      const hero = screen.getByTestId('report-hero');
-      return [hero, ...hero.querySelectorAll('*')]
-        .map(node => node.getAttribute('class') ?? '')
-        .join(' ');
-    };
-    expect(scanSource(collect())).toEqual([]);
-
-    rerender(<ReportHero {...makeProps({ isPatient: false })} />);
-    expect(scanSource(collect())).toEqual([]);
+  it('renders the hero with design tokens only', () => {
+    render(<ReportHero {...makeProps()} />);
+    const hero = screen.getByTestId('report-hero');
+    const classes = [hero, ...hero.querySelectorAll('*')]
+      .map(node => node.getAttribute('class') ?? '')
+      .join(' ');
+    expect(scanSource(classes)).toEqual([]);
   });
 });
 

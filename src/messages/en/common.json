@@ -270,6 +270,8 @@
     "title": "Research Report",
     "not_found": "Report not found",
     "thanks": "Thank you.",
+    "status_line": "Batch {index} of {total} completed · {date}",
+    "thanks_batch": "Thank you for completing Batch {index}.",
     "no_assessments": "No completed assessments yet",
     "baseline": "Baseline",
     "baseline_compare": "Baseline · compared in {batch}",
