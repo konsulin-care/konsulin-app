@@ -104,6 +104,7 @@
     "node": "Batch {index}: {status}",
     "status": {
       "done": "Selesai",
+      "before-join": "Sebelum Anda bergabung",
       "current": "Berjalan",
       "missed": "Tidak diikuti",
       "upcoming": "Akan datang",

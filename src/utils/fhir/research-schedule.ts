@@ -2,8 +2,9 @@ import { format, parseISO } from 'date-fns';
 import { questionnaireIdOf } from './questionnaire-url';
 import type { ResearchBatch } from './research';
 
-/** Timeline status of one batch relative to today. */
-export type BatchTimelineStatus = 'done' | 'missed' | 'current' | 'upcoming';
+/** Timeline status of one batch relative to today and participation. */
+export type BatchTimelineStatus =
+  'done' | 'before-join' | 'missed' | 'current' | 'upcoming';
 
 /** Minimal response projection used to find the batch awaiting sync. */
 export interface WaitingResponse {
@@ -75,15 +76,21 @@ export function nextBatchWithQuestionnaire(
  * @param batch - Batch to classify.
  * @param participated - Set of batch ids with responses.
  * @param today - Reference date, yyyy-mm-dd.
+ * @param firstParticipatedStart - Start of the earliest participated batch, or
+ *   null when no batch was participated.
  * @returns The timeline status.
  */
 function statusOf(
   batch: ResearchBatch,
   participated: ReadonlySet<string>,
-  today: string
+  today: string,
+  firstParticipatedStart: string | null
 ): BatchTimelineStatus {
   if (today > batch.end) {
-    return participated.has(batch.id) ? 'done' : 'missed';
+    if (participated.has(batch.id)) return 'done';
+    const joined = firstParticipatedStart !== null;
+    const precedesJoin = joined && batch.start < firstParticipatedStart;
+    return joined && !precedesJoin ? 'missed' : 'before-join';
   }
   if (today >= batch.start) return 'current';
   return 'upcoming';
@@ -122,8 +129,10 @@ export function waitingBatchIds(
 /**
  * Builds the batch timeline: entries sorted by start ascending with 1-based
  * indexes. A past batch is `done` when it has responses (its id is in
- * `participatedBatchIds`) and `missed` otherwise; the batch containing today
- * is `current`; later batches are `upcoming`.
+ * `participatedBatchIds`). A past batch without responses is `before-join`
+ * when it starts before the first participated batch, or when no batch was
+ * participated at all; otherwise it is `missed`. The batch containing today is
+ * `current`; later batches are `upcoming`.
  *
  * @param batches - Batches of a study, in any order.
  * @param participatedBatchIds - Batch ids with at least one response.
@@ -136,9 +145,13 @@ export function batchTimeline(
   today: string
 ): BatchTimelineEntry[] {
   const participated = new Set(participatedBatchIds);
-  return sortBatches(batches).map((batch, index) => ({
+  const sorted = sortBatches(batches);
+  const firstParticipatedStart =
+    sorted.find(batch => participated.has(batch.id))?.start ?? null;
+
+  return sorted.map((batch, index) => ({
     batch,
     index: index + 1,
-    status: statusOf(batch, participated, today)
+    status: statusOf(batch, participated, today, firstParticipatedStart)
   }));
 }

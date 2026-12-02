@@ -104,6 +104,7 @@
     "node": "Batch {index}: {status}",
     "status": {
       "done": "Done",
+      "before-join": "Before you joined",
       "current": "Current",
       "missed": "Not joined",
       "upcoming": "Upcoming",

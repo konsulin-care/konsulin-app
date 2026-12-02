@@ -121,6 +121,23 @@ describe('batchTimeline', () => {
     expect(entries[1].status).toBe('missed');
   });
 
+  it('marks past unparticipated batches before the first participated batch as before-join', () => {
+    const entries = batchTimeline(batches, ['batch-feb'], TODAY);
+    expect(entries[0].status).toBe('before-join');
+  });
+
+  it('marks every past batch as before-join when the participant never took part', () => {
+    const entries = batchTimeline(batches, [], TODAY);
+    expect(entries[0].status).toBe('before-join');
+    expect(entries[1].status).toBe('before-join');
+  });
+
+  it('keeps a past unparticipated batch after the first participated batch as missed', () => {
+    const entries = batchTimeline(batches, ['batch-jan'], TODAY);
+    expect(entries[0].status).toBe('done');
+    expect(entries[1].status).toBe('missed');
+  });
+
   it('marks the batch containing today as current', () => {
     const entries = batchTimeline(batches, ['batch-jan'], TODAY);
     expect(entries[2].status).toBe('current');
