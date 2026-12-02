@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import type { Bundle, PlanDefinition, ResearchStudy } from 'fhir/r4';
 import { getAPI } from '../api';
+import { studyJoinedCountPath } from './research-counts';
 
 /** A study with its associated batches and computed metadata. */
 export interface ResearchStudyWithBatches {
@@ -41,7 +42,8 @@ function extractIdFromReference(value?: string): string | null {
  *
  * @param studiesBundle - Bundle with ResearchStudy (match) and PlanDefinition
  *   (include) entries.
- * @param participantCount - Total participant count from _summary=count query.
+ * @param participantCount - Total participant count from the study-joined
+ *   `_summary=count` query.
  * @returns Typed dashboard data.
  */
 export function parseResearcherDashboardBundle(
@@ -95,8 +97,28 @@ export function parseResearcherDashboardBundle(
 }
 
 /**
+ * Collects the bare ResearchStudy ids from a studies bundle.
+ *
+ * @param bundle - Bundle that may contain ResearchStudy entries.
+ * @returns Study ids in bundle order, skipping entries without an id.
+ */
+function collectStudyIds(bundle: Bundle): string[] {
+  return (bundle.entry ?? [])
+    .filter(
+      (entry): entry is typeof entry & { resource: ResearchStudy } =>
+        entry.resource?.resourceType === 'ResearchStudy'
+    )
+    .map(entry => entry.resource.id)
+    .filter(Boolean);
+}
+
+/**
  * Fetches the researcher dashboard data: studies with batches and total
  * participant count.
+ *
+ * Studies are fetched first; the participant total then comes from the
+ * study-joined QuestionnaireResponse count across those study ids. No count
+ * request is made when the researcher has no studies.
  *
  * @param practitionerId - FHIR Practitioner id of the researcher.
  * @returns React Query result with ResearcherDashboardData.
@@ -113,20 +135,23 @@ export function useResearcherDashboard(practitionerId: string | undefined) {
 
       const API = await getAPI();
 
-      const [studiesResponse, countResponse] = await Promise.all([
-        API.get<Bundle>(
-          `/fhir/ResearchStudy?principalinvestigator=Practitioner/${practitionerId}&_include=ResearchStudy:protocol&_count=50`
-        ),
-        API.get<Bundle>(
-          `/fhir/ResearchSubject?study:ResearchStudy.principalinvestigator=Practitioner/${practitionerId}&_summary=count`
-        )
-      ]);
+      const studiesResponse = await API.get<Bundle>(
+        `/fhir/ResearchStudy?principalinvestigator=Practitioner/${practitionerId}&_include=ResearchStudy:protocol&_count=50`
+      );
 
-      const participantCount = countResponse.data.total ?? 0;
+      const studyIds = collectStudyIds(studiesResponse.data);
+
+      if (studyIds.length === 0) {
+        return parseResearcherDashboardBundle(studiesResponse.data, 0);
+      }
+
+      const countResponse = await API.get<Bundle>(
+        studyJoinedCountPath(studyIds)
+      );
 
       return parseResearcherDashboardBundle(
         studiesResponse.data,
-        participantCount
+        countResponse.data.total ?? 0
       );
     }
   });

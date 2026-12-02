@@ -214,7 +214,7 @@ describe('useResearcherDashboard requests', () => {
     });
 
     await waitFor(() => {
-      expect(mockAxios.get).toHaveBeenCalledTimes(2);
+      expect(mockAxios.get).toHaveBeenCalled();
     });
 
     const urls = mockAxios.get.mock.calls.map(call => String(call[0]));
@@ -224,21 +224,56 @@ describe('useResearcherDashboard requests', () => {
     expect(studiesUrl).not.toContain('principalInvestigator');
   });
 
-  it('counts subjects with the lowercase principalinvestigator code', async () => {
-    renderHook(() => useResearcherDashboard('prac-1'), {
+  it('counts study-joined responses across the researcher study ids', async () => {
+    mockAxios.get.mockImplementation((url: string) => {
+      if (url.includes('/fhir/ResearchStudy?')) {
+        return Promise.resolve({
+          data: makeStudiesBundle(
+            [makeStudy('study-1'), makeStudy('study-2')],
+            []
+          )
+        });
+      }
+      return Promise.resolve({ data: { total: 7 } });
+    });
+
+    const { result } = renderHook(() => useResearcherDashboard('prac-1'), {
       wrapper: makeWrapper(makeQueryClient())
     });
 
     await waitFor(() => {
-      expect(mockAxios.get).toHaveBeenCalledTimes(2);
+      expect(result.current.isSuccess).toBe(true);
     });
 
     const urls = mockAxios.get.mock.calls.map(call => String(call[0]));
-    const countUrl = urls.find(url => url.includes('/fhir/ResearchSubject?'));
-
-    expect(countUrl).toContain(
-      'study:ResearchStudy.principalinvestigator=Practitioner/prac-1'
+    const countUrl = urls.find(url =>
+      url.includes('/fhir/QuestionnaireResponse?')
     );
-    expect(countUrl).not.toContain('principalInvestigator');
+
+    expect(countUrl).toBeDefined();
+    expect(countUrl).toContain('study-1');
+    expect(countUrl).toContain('study-2');
+    expect(countUrl).toContain('_summary=count');
+    expect(urls.some(url => url.includes('/fhir/ResearchSubject?'))).toBe(
+      false
+    );
+    expect(result.current.data?.totalParticipants).toBe(7);
+  });
+
+  it('skips the count request and returns 0 when there are no studies', async () => {
+    const { result } = renderHook(() => useResearcherDashboard('prac-1'), {
+      wrapper: makeWrapper(makeQueryClient())
+    });
+
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+
+    expect(mockAxios.get).toHaveBeenCalledTimes(1);
+    const urls = mockAxios.get.mock.calls.map(call => String(call[0]));
+    expect(urls.some(url => url.includes('/fhir/QuestionnaireResponse?'))).toBe(
+      false
+    );
+    expect(result.current.data?.totalParticipants).toBe(0);
   });
 });
