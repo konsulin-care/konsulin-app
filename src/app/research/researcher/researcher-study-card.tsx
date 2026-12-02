@@ -9,7 +9,8 @@ import { useTranslations } from '@/i18n';
 import { useLocale } from '@/lib/locale';
 import {
   useBatchCompletions,
-  useBatchCounts
+  useBatchCounts,
+  useStudyParticipantCount
 } from '@/services/api/research-counts';
 import type { ResearchStudyWithBatches } from '@/services/api/researcher';
 import { getResearchTarget } from '@/utils/fhir/research-target';
@@ -36,14 +37,8 @@ const TREND_CLASS = 'text-muted-foreground text-xs';
 /** One study batch as stored on the researcher fixture. */
 type StudyBatch = ResearchStudyWithBatches['batches'][number];
 
-/** The batch a card reports on, with its 1-based display index. */
-interface FocusBatch {
-  batch: StudyBatch;
-  index: number;
-}
-
 /**
- * Picks the batch whose counts the card reports on.
+ * Picks the batch whose response counts the card reports on.
  *
  * Prefers the open batch (earliest closing when several), otherwise the most
  * recently started batch. Returns null when no batch has started.
@@ -51,20 +46,17 @@ interface FocusBatch {
  * @param batches - The study batches in display order.
  * @param openBatch - The open batch resolved by `summarizeStudyCard`, if any.
  * @param today - Reference date, yyyy-mm-dd.
- * @returns The focus batch and its 1-based index, or null.
+ * @returns The focus batch, or null.
  */
 function focusBatchOf(
   batches: StudyBatch[],
   openBatch: StudyBatch | undefined,
   today: string
-): FocusBatch | null {
+): StudyBatch | null {
   const latestStarted = batches
     .filter(b => b.start <= today)
     .toSorted((a, b) => b.start.localeCompare(a.start))[0];
-  const batch = openBatch ?? latestStarted;
-  if (batch === undefined) return null;
-  const index = batches.findIndex(b => b.id === batch.id);
-  return index === -1 ? null : { batch, index: index + 1 };
+  return openBatch ?? latestStarted ?? null;
 }
 
 /**
@@ -131,13 +123,9 @@ export default function ResearcherStudyCard({
   );
   const startedBatches = study.batches.filter(b => b.start <= reference);
 
-  const { responses, completions } = useBatchCounts(focusBatch?.batch.id);
+  const { responses } = useBatchCounts(focusBatch?.id);
   const trend = useBatchCompletions(startedBatches.map(b => b.id));
-
-  const scopeLabel =
-    focusBatch === null
-      ? undefined
-      : t('researcher_card.batch_scope', { index: focusBatch.index });
+  const count = useStudyParticipantCount(studyId).data ?? 0;
 
   return (
     <section
@@ -161,11 +149,7 @@ export default function ResearcherStudyCard({
         {batchLineText(summary.batchLine, locale, t)}
       </p>
       <div data-testid='participant-row'>
-        <ParticipantProgress
-          count={completions}
-          target={target}
-          scopeLabel={scopeLabel}
-        />
+        <ParticipantProgress count={count} target={target} />
       </div>
       <p data-testid='responses-row' className={BODY_CLASS}>
         {t('researcher_card.responses', { count: responses })}
