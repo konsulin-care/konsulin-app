@@ -31,8 +31,10 @@ describe('StudySideFacts', () => {
     expect(screen.getByText('Not stated')).toBeInTheDocument();
   });
 
-  it('renders the collective count only for patients', () => {
+  it('renders the collective goal for guests and patients', () => {
     const { rerender } = render(<StudySideFacts study={STUDY} isPatient />);
+    expect(screen.getByTestId('goal')).toBeInTheDocument();
+    rerender(<StudySideFacts study={STUDY} isPatient={false} isGuest />);
     expect(screen.getByTestId('goal')).toBeInTheDocument();
     rerender(<StudySideFacts study={STUDY} isPatient={false} />);
     expect(screen.queryByTestId('goal')).toBeNull();

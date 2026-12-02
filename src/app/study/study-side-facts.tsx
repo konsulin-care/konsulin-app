@@ -29,7 +29,7 @@ function Fact({ label, value }: Readonly<{ label: string; value: string }>) {
 }
 
 /**
- * Side facts of a study: collective count (patients only), run by, lead
+ * Side facts of a study: collective count (patients and guests), run by, lead
  * researcher, ethics status and the platform line.
  * @param props - study, role flags and metadata
  * @returns the side facts block
@@ -49,12 +49,8 @@ export function StudySideFacts({
     : t('side_facts.ethics_not_stated');
   return (
     <aside className='flex flex-col gap-2'>
-      {isPatient ? (
-        <CollectiveGoal
-          study={study}
-          isGuest={isGuest}
-          isConsented={isConsented}
-        />
+      {isPatient || isGuest ? (
+        <CollectiveGoal study={study} isConsented={isConsented} />
       ) : null}
       <dl>
         <Fact

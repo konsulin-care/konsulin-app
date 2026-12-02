@@ -10,18 +10,8 @@ vi.mock('@/i18n', async () => {
 });
 
 vi.mock('@/app/research/collective-goal', () => ({
-  CollectiveGoal: ({
-    study,
-    isGuest
-  }: {
-    study: ResearchStudy;
-    isGuest: boolean;
-  }) => (
-    <div
-      data-testid='collective-goal'
-      data-study={study.id}
-      data-guest={String(isGuest)}
-    />
+  CollectiveGoal: ({ study }: { study: ResearchStudy }) => (
+    <div data-testid='collective-goal' data-study={study.id} />
   )
 }));
 
@@ -70,16 +60,15 @@ describe('GivenPanel', () => {
       'data-study',
       'up-next-study'
     );
-    expect(screen.getByTestId('collective-goal')).toHaveAttribute(
-      'data-guest',
-      'false'
-    );
   });
 
-  it('shows no collective count to guests', () => {
+  it('renders the collective goal for guests when an up-next study exists', () => {
     renderPanel({ isGuest: true });
 
-    expect(screen.queryByTestId('collective-goal')).toBeNull();
+    expect(screen.getByTestId('collective-goal')).toHaveAttribute(
+      'data-study',
+      'up-next-study'
+    );
     expect(screen.getByText('What you have given')).toBeInTheDocument();
   });
 });

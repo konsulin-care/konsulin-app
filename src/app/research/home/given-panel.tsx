@@ -66,18 +66,17 @@ function GivenPanelLoading() {
 
 /**
  * Participant home glance at what the participant has given: questionnaires
- * done, studies joined and findings to read. Patients also see the collective
- * count for the up-next study below the tiles; guests never do.
+ * done, studies joined and findings to read. Patients and guests also see the
+ * collective count for the up-next study below the tiles.
  *
- * @param props - Totals, findings count, up-next study, guest and consent
- *   status, loading and error states.
+ * @param props - Totals, findings count, up-next study, consent status,
+ *   loading and error states.
  * @returns The panel element.
  */
 export default function GivenPanel({
   totals,
   findingsToRead,
   upNextStudy,
-  isGuest,
   isConsented = false,
   isLoading = false,
   isError = false
@@ -115,12 +114,8 @@ export default function GivenPanel({
         <Stat value={totals.studies} label={t('given.studies_joined')} />
         <Stat value={findingsToRead} label={t('given.findings_to_read')} />
       </div>
-      {isGuest || upNextStudy === null ? null : (
-        <CollectiveGoal
-          study={upNextStudy}
-          isGuest={isGuest}
-          isConsented={isConsented}
-        />
+      {upNextStudy === null ? null : (
+        <CollectiveGoal study={upNextStudy} isConsented={isConsented} />
       )}
     </section>
   );
