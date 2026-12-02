@@ -157,5 +157,20 @@
         "body": "Aktivitas sehari-hari terasa lebih berat bagi Anda dibanding sembilan dari sepuluh orang. Itu bukan hal yang mudah, dan dukungan dapat membantu. Pemeriksaan kesehatan adalah langkah selanjutnya yang baik untuk menemukan penyebabnya dan bantuan yang sesuai bagi Anda."
       }
     }
+  },
+  "phq-2": {
+    "score": {
+      "label": "Skor total",
+      "low": {
+        "title": "Sedikit tanda suasana hati menurun",
+        "short": "Gejala rendah",
+        "body": "Dalam dua minggu terakhir, Anda hanya sedikit mengalami tanda suasana hati yang menurun atau hilangnya minat. Teruskan kebiasaan yang membuat Anda merasa baik, dan periksa kondisi diri Anda secara rutin."
+      },
+      "elevated": {
+        "title": "Tanda suasana hati menurun lebih sering",
+        "short": "Gejala meningkat",
+        "body": "Belakangan ini suasana hati yang menurun atau hilangnya minat lebih sering muncul, dan hal ini layak mendapat perhatian. Skrining singkat ini tidak dapat menjelaskan penyebabnya. Pemeriksaan yang lebih lengkap seperti PHQ-9, atau berbicara dengan tenaga kesehatan, dapat membantu Anda memahami kondisi Anda. Ini bukan diagnosis."
+      }
+    }
   }
 }

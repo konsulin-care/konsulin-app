@@ -2,6 +2,7 @@ import { createRegistry } from '../registry';
 import type { InstrumentDefinition } from '../types';
 import { GAD_7 } from './gad-7';
 import { OLBI } from './olbi';
+import { PHQ_2 } from './phq-2';
 import { PHQ_9 } from './phq-9';
 import { RES_8 } from './res-8';
 import { WHODAS_12 } from './whodas-12';
@@ -13,6 +14,7 @@ import { WHODAS_12 } from './whodas-12';
  */
 export const INSTRUMENTS: readonly InstrumentDefinition[] = [
   PHQ_9,
+  PHQ_2,
   GAD_7,
   OLBI,
   RES_8,

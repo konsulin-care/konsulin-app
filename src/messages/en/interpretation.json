@@ -157,5 +157,20 @@
         "body": "Daily activities have been harder for you than for nine in ten people. That's a lot to manage, and support can help. A health check is a good next step to find the cause and the help that fits you."
       }
     }
+  },
+  "phq-2": {
+    "score": {
+      "label": "Total score",
+      "low": {
+        "title": "Few signs of low mood",
+        "short": "Low symptoms",
+        "body": "In the past two weeks you've had few signs of low mood or loss of interest. Keep up the routines that help you feel well, and check in with yourself regularly."
+      },
+      "elevated": {
+        "title": "More signs of low mood",
+        "short": "Elevated symptoms",
+        "body": "Low mood or loss of interest has come up more often lately, and that deserves attention. This short screen can't tell the cause. A fuller check such as the PHQ-9, or a talk with a health professional, can help you understand what's going on. This is not a diagnosis."
+      }
+    }
   }
 }
