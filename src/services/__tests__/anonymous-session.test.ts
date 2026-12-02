@@ -2,9 +2,11 @@ import type { AxiosInstance } from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  ANON_SESSION_EXPIRY_KEY,
   buildAnonymousIdentifier,
   decodeJwtPayload,
-  ensureAnonymousSession
+  ensureAnonymousSession,
+  readAnonymousSessionExpiry
 } from '@/services/anonymous-session';
 
 vi.mock('@/services/api', () => ({
@@ -15,6 +17,13 @@ import { getAPI } from '@/services/api';
 
 const mockApi = {
   post: vi.fn()
+};
+
+/** Builds an unsigned JWT token whose payload is the provided object. */
+const makeToken = (payload: Record<string, unknown>): string => {
+  const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+  const body = btoa(JSON.stringify(payload));
+  return `${header}.${body}.signature`;
 };
 
 describe('decodeJwtPayload', () => {
@@ -140,5 +149,48 @@ describe('ensureAnonymousSession', () => {
     await expect(ensureAnonymousSession()).rejects.toThrow(
       'Failed to resolve guest_id'
     );
+  });
+
+  it('stores the guest id and exp times 1000 in localStorage', async () => {
+    const token = makeToken({ guest_id: 'exp-guest', exp: 1700000000 });
+    mockApi.post.mockResolvedValue({
+      data: { data: { token, guest_id: 'exp-guest' } }
+    });
+
+    await ensureAnonymousSession();
+
+    expect(localStorage.getItem(ANON_SESSION_EXPIRY_KEY)).toBe(
+      JSON.stringify({ guestId: 'exp-guest', expiresAt: 1700000000000 })
+    );
+    expect(readAnonymousSessionExpiry()).toBe(1700000000000);
+  });
+});
+
+describe('readAnonymousSessionExpiry', () => {
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it('returns the stored expiresAt when it is a finite number', () => {
+    localStorage.setItem(
+      ANON_SESSION_EXPIRY_KEY,
+      JSON.stringify({ guestId: 'g', expiresAt: 1234 })
+    );
+    expect(readAnonymousSessionExpiry()).toBe(1234);
+  });
+
+  it('returns null when the entry is missing', () => {
+    localStorage.removeItem(ANON_SESSION_EXPIRY_KEY);
+    expect(readAnonymousSessionExpiry()).toBeNull();
+  });
+
+  it('returns null when the entry is malformed', () => {
+    localStorage.setItem(ANON_SESSION_EXPIRY_KEY, 'not-json');
+    expect(readAnonymousSessionExpiry()).toBeNull();
+    localStorage.setItem(
+      ANON_SESSION_EXPIRY_KEY,
+      JSON.stringify({ expiresAt: 'nope' })
+    );
+    expect(readAnonymousSessionExpiry()).toBeNull();
   });
 });

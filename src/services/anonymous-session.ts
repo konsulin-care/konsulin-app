@@ -10,6 +10,9 @@ type AnonymousSessionResponse = {
   guest_id?: string;
 };
 
+/** localStorage key holding the guest claim deadline for the anonymous session. */
+export const ANON_SESSION_EXPIRY_KEY = 'konsulin.anonSession.expiry';
+
 /** Decodes the payload of a JWT token without verification. */
 export const decodeJwtPayload = (
   token: string
@@ -66,7 +69,53 @@ export const ensureAnonymousSession = async (
     throw new Error('Failed to resolve guest_id from anonymous session');
   }
 
+  persistSessionExpiry(token, guestId);
+
   return guestId;
+};
+
+/**
+ * Persists the guest claim deadline derived from the token `exp` claim.
+ * Silently ignores missing storage or storage write errors.
+ */
+const persistSessionExpiry = (token: string, guestId: string): void => {
+  if (!token) return;
+
+  const decoded = decodeJwtPayload(token);
+  const exp = decoded?.exp;
+  if (typeof exp !== 'number' || !Number.isFinite(exp)) return;
+
+  try {
+    const storage = globalThis.localStorage;
+    if (!storage) return;
+    storage.setItem(
+      ANON_SESSION_EXPIRY_KEY,
+      JSON.stringify({ guestId, expiresAt: exp * 1000 })
+    );
+  } catch {
+    // Storage may be unavailable (private mode, quota); the session still works.
+  }
+};
+
+/**
+ * Reads the persisted anonymous session deadline.
+ * Returns the stored `expiresAt` when it is a finite number, otherwise null.
+ */
+export const readAnonymousSessionExpiry = (): number | null => {
+  try {
+    const storage = globalThis.localStorage;
+    if (!storage) return null;
+    const raw = storage.getItem(ANON_SESSION_EXPIRY_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null) return null;
+    const expiresAt = (parsed as { expiresAt?: unknown }).expiresAt;
+    return typeof expiresAt === 'number' && Number.isFinite(expiresAt)
+      ? expiresAt
+      : null;
+  } catch {
+    return null;
+  }
 };
 
 /** Builds a FHIR Identifier for the anonymous session guest ID. */
