@@ -37,5 +37,12 @@
   "no_patient_today": "Tidak ada pasien hari ini",
   "soap_required_fields": "Masih ada kolom wajib yang belum terisi, yuk dilengkapi dulu!",
   "image_note_alt": "catatan",
-  "image_exercise_alt": "olahraga"
+  "image_exercise_alt": "olahraga",
+  "about": {
+    "title": "Tentang kuesioner ini",
+    "questions": "{count} pertanyaan",
+    "minutes": "Sekitar {minutes} menit",
+    "screening": "Hasil ini adalah alat bantu skrining, bukan diagnosis.",
+    "guest_note": "Anda mengisi sebagai tamu. Simpan laporan Anda setelahnya untuk menyimpan hasil."
+  }
 }

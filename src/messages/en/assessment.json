@@ -37,5 +37,12 @@
   "no_patient_today": "No patient today",
   "soap_required_fields": "Masih ada kolom wajib yang belum terisi, yuk dilengkapi dulu!",
   "image_note_alt": "note",
-  "image_exercise_alt": "exercise"
+  "image_exercise_alt": "exercise",
+  "about": {
+    "title": "About this questionnaire",
+    "questions": "{count} questions",
+    "minutes": "About {minutes} min",
+    "screening": "Results are a screening aid, not a diagnosis.",
+    "guest_note": "You're answering as a guest. Save your report afterwards to keep your results."
+  }
 }
