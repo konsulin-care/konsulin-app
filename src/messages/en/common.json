@@ -299,11 +299,13 @@
     "fab_remind": "Remind Me",
     "fab_share": "Invite a Friend",
     "disclaimer": "These scores are screening results for research purposes only and are not a medical diagnosis. If you are feeling distressed, please reach out to a qualified professional.",
-    "save_headline_next": "Save your report to compare it in the next batch.",
-    "save_headline_last": "Save your report to keep this record and receive the study's findings.",
-    "save_free": "Taking part in the survey and saving your report are free of charge. This is our part in supporting your contribution.",
-    "jump_label": "Jump to a questionnaire",
-    "save_window": "Guest reports can be saved within 24 hours. After that, your answers still count toward the study but can no longer be linked to you."
+    "save_headline": "Save your report for free to track your scores across batches.",
+    "save_benefit_findings": "Receive the study's findings",
+    "save_benefit_compare": "Compare your scores in later batches",
+    "save_benefit_reminder": "Get reminded when the next batch opens",
+    "save_within": "Save within",
+    "save_expired": "The save window has closed. Your answers still count toward the study but can no longer be linked to you.",
+    "jump_label": "Jump to a questionnaire"
   },
   "schedule": {
     "search": "Search",

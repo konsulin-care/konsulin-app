@@ -299,11 +299,13 @@
     "fab_remind": "Ingatkan Saya",
     "fab_share": "Ajak Teman",
     "disclaimer": "Skor ini adalah hasil skrining untuk keperluan penelitian saja dan bukan diagnosis medis. Jika Anda merasa terbebani, silakan hubungi tenaga profesional yang berkualifikasi.",
-    "save_headline_next": "Simpan laporan Anda untuk membandingkannya di batch berikutnya.",
-    "save_headline_last": "Simpan laporan Anda untuk menyimpan catatan ini dan menerima temuan studi.",
-    "save_free": "Ikut survei dan menyimpan laporan tidak dipungut biaya. Ini bagian kami untuk mendukung kontribusi Anda.",
-    "jump_label": "Lompat ke kuesioner",
-    "save_window": "Laporan tamu dapat disimpan dalam 24 jam. Setelah itu, jawaban Anda tetap dihitung untuk studi, tetapi tidak lagi dapat ditautkan ke Anda."
+    "save_headline": "Simpan laporan Anda secara gratis untuk memantau skor di setiap batch.",
+    "save_benefit_findings": "Terima temuan studi",
+    "save_benefit_compare": "Bandingkan skor Anda di batch berikutnya",
+    "save_benefit_reminder": "Dapatkan pengingat saat batch berikutnya dibuka",
+    "save_within": "Simpan dalam",
+    "save_expired": "Batas waktu penyimpanan telah lewat. Jawaban Anda tetap dihitung untuk studi, tetapi tidak lagi dapat ditautkan ke Anda.",
+    "jump_label": "Lompat ke kuesioner"
   },
   "schedule": {
     "search": "Cari",
