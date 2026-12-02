@@ -5,6 +5,7 @@ import { OLBI } from './olbi';
 import { PHQ_2 } from './phq-2';
 import { PHQ_9 } from './phq-9';
 import { RES_8 } from './res-8';
+import { WHO_5 } from './who-5';
 import { WHODAS_12 } from './whodas-12';
 
 /**
@@ -18,7 +19,8 @@ export const INSTRUMENTS: readonly InstrumentDefinition[] = [
   GAD_7,
   OLBI,
   RES_8,
-  WHODAS_12
+  WHODAS_12,
+  WHO_5
 ];
 
 /**

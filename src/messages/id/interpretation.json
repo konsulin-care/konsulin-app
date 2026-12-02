@@ -172,5 +172,25 @@
         "body": "Belakangan ini suasana hati yang menurun atau hilangnya minat lebih sering muncul, dan hal ini layak mendapat perhatian. Skrining singkat ini tidak dapat menjelaskan penyebabnya. Pemeriksaan yang lebih lengkap seperti PHQ-9, atau berbicara dengan tenaga kesehatan, dapat membantu Anda memahami kondisi Anda. Ini bukan diagnosis."
       }
     }
+  },
+  "who-5": {
+    "total": {
+      "label": "Skor total",
+      "poor": {
+        "short": "Kesejahteraan rendah",
+        "title": "Kesejahteraan Anda sedang rendah",
+        "body": "Dalam dua minggu terakhir, Anda jarang merasa ceria, tenang, aktif, atau segar saat bangun. Skor pada rentang ini sering berkaitan dengan suasana hati yang menurun, sehingga layak diperiksa lebih lanjut. Skrining depresi seperti PHQ-9, atau berbicara dengan tenaga kesehatan, adalah langkah selanjutnya yang baik. Ini bukan diagnosis."
+      },
+      "reduced": {
+        "short": "Kesejahteraan berkurang",
+        "title": "Kesejahteraan Anda agak berkurang",
+        "body": "Anda memiliki beberapa hari yang baik, tetapi belakangan ini perasaan ceria, tenang, atau segar tidak sering muncul. Langkah kecil seperti tidur teratur, bergerak aktif, dan meluangkan waktu bersama orang yang Anda percaya dapat membantu. Jika kondisi ini berlanjut, pertimbangkan untuk berbicara dengan tenaga kesehatan."
+      },
+      "good": {
+        "short": "Kesejahteraan baik",
+        "title": "Kesejahteraan Anda tampak baik",
+        "body": "Dalam dua minggu terakhir, Anda sering merasa ceria, tenang, aktif, dan segar. Teruskan hal-hal yang mendukung Anda."
+      }
+    }
   }
 }

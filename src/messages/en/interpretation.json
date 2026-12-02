@@ -172,5 +172,25 @@
         "body": "Low mood or loss of interest has come up more often lately, and that deserves attention. This short screen can't tell the cause. A fuller check such as the PHQ-9, or a talk with a health professional, can help you understand what's going on. This is not a diagnosis."
       }
     }
+  },
+  "who-5": {
+    "total": {
+      "label": "Total score",
+      "poor": {
+        "short": "Poor well-being",
+        "title": "Your well-being has been low",
+        "body": "Over the past two weeks you've rarely felt cheerful, calm, active or rested. Scores in this range are often linked to low mood, so it's worth a closer look. A depression screen such as the PHQ-9, or a talk with a health professional, is a good next step. This is not a diagnosis."
+      },
+      "reduced": {
+        "short": "Reduced well-being",
+        "title": "Your well-being is somewhat reduced",
+        "body": "You've had some good days, but feeling cheerful, calm or rested hasn't come often lately. Small steps such as regular sleep, movement and time with people you trust can help. If this continues, consider talking with a health professional."
+      },
+      "good": {
+        "short": "Good well-being",
+        "title": "Your well-being looks good",
+        "body": "Over the past two weeks you've often felt cheerful, calm, active and rested. Keep doing what supports you."
+      }
+    }
   }
 }
