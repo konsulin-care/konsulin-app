@@ -111,8 +111,8 @@
     }
   },
   "goal": {
-    "joined_with_you": "You and {others} others have joined.",
-    "joined": "{count} people have joined.",
+    "joined_with_you": "You and {others} others have taken part.",
+    "joined": "{count} people have taken part.",
     "remaining": "Together, we need {remaining} more.",
     "early_state": "You are among the first to join. We show how many people have joined once the group is large enough that no one can be singled out.",
     "progress": "{count} of {target}",

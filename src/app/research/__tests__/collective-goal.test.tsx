@@ -58,31 +58,24 @@ beforeEach(() => {
 });
 
 describe('CollectiveGoal', () => {
-  it('disables the count and hides the goal for guests', () => {
+  it('enables the count and shows the goal for a guest at or above the floor', () => {
     renderGoal({ data: 7, isError: false }, { isGuest: true });
 
     expect(mockUseStudyParticipantCount).toHaveBeenCalledWith(STUDY.id, {
-      enabled: false
+      enabled: true
     });
-    expect(screen.queryByTestId('collective-goal')).toBeNull();
+    expect(screen.getByTestId('collective-goal')).toHaveTextContent(
+      '7 people have taken part.'
+    );
   });
 
-  it('renders nothing for a failed guest count', () => {
-    renderGoal({ data: undefined, isError: true }, { isGuest: true });
-
-    expect(mockUseStudyParticipantCount).toHaveBeenCalledWith(STUDY.id, {
-      enabled: false
-    });
-    expect(screen.queryByTestId('collective-goal')).toBeNull();
-  });
-
-  it('hides the just-started invitation for a guest below the floor', () => {
+  it('shows the early-state line for a guest below the floor', () => {
     renderGoal({ data: 3, isError: false }, { isGuest: true });
 
-    expect(screen.queryByTestId('collective-goal')).toBeNull();
-    expect(
-      screen.queryByText('This study has just started. Be one of the first.')
-    ).toBeNull();
+    expect(screen.getByTestId('collective-goal')).toHaveTextContent(
+      'You are among the first to join. We show how many people have joined once the group is large enough that no one can be singled out.'
+    );
+    expect(screen.queryByText(/^\d+ people have taken part\.$/)).toBeNull();
   });
 
   it('renders nothing while the count is loading', () => {
@@ -107,7 +100,7 @@ describe('CollectiveGoal', () => {
     expect(
       screen.getByTestId('collective-goal').querySelector('button')
     ).toBeNull();
-    expect(screen.queryByText(/^\d+ people have joined\.$/)).toBeNull();
+    expect(screen.queryByText(/^\d+ people have taken part\.$/)).toBeNull();
   });
 
   it('applies the floor to others for a consented participant', () => {
@@ -123,7 +116,7 @@ describe('CollectiveGoal', () => {
     renderGoal({ data: 10, isError: false }, { isConsented: true });
 
     expect(screen.getByTestId('collective-goal')).toHaveTextContent(
-      'You and 9 others have joined.'
+      'You and 9 others have taken part.'
     );
     expect(
       screen.getByRole('button', { name: 'About this count' })
@@ -134,7 +127,7 @@ describe('CollectiveGoal', () => {
     renderGoal({ data: 7, isError: false });
 
     expect(screen.getByTestId('collective-goal')).toHaveTextContent(
-      '7 people have joined.'
+      '7 people have taken part.'
     );
     expect(
       screen.getByRole('button', { name: 'About this count' })

@@ -13,33 +13,38 @@ import { ParticipantCountInfo } from './participant-count-info';
 /** Props for the collective goal line of a study. */
 interface CollectiveGoalProps {
   study: ResearchStudy;
-  isGuest: boolean;
+  /**
+   * @deprecated Guests now see the goal line too, so callers may pass this
+   * flag but it no longer changes the output. It is kept optional so existing
+   * call sites keep compiling.
+   */
+  isGuest?: boolean;
   isConsented: boolean;
 }
 
 /**
  * Renders the collective participation goal line for a study.
  *
- * Pending and failed queries render nothing. Guests are excluded entirely:
- * their count query stays disabled and the goal line is hidden. Studies below
- * the k-anonymity floor show only the "just started" invitation. At or above
- * the floor the line reports how many others joined (consented participants)
- * or the total joined count, followed by the cached-count info tooltip.
+ * The participant count query always runs, including for guests, since
+ * QuestionnaireResponse count queries are public. Pending and failed queries
+ * render nothing. Studies below the k-anonymity floor show only the "just
+ * started" invitation. At or above the floor the line reports how many others
+ * took part (consented participants) or the total participant count, followed
+ * by the cached-count info tooltip.
  *
- * @param props - Study, guest status and consent status.
- * @returns The goal line, or null when it must stay hidden.
+ * @param props - Study and consent status.
+ * @returns The goal line, or null while the count is pending or failed.
  */
 export function CollectiveGoal({
   study,
-  isGuest,
   isConsented
 }: Readonly<CollectiveGoalProps>) {
   const t = useTranslations('research');
   const { data, isError } = useStudyParticipantCount(study.id, {
-    enabled: !isGuest
+    enabled: true
   });
 
-  if (isGuest || data === undefined || isError) return null;
+  if (data === undefined || isError) return null;
 
   const others = isConsented ? data - 1 : data;
   const belowFloor =

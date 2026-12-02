@@ -111,8 +111,8 @@
     }
   },
   "goal": {
-    "joined_with_you": "Anda dan {others} orang lainnya telah bergabung.",
-    "joined": "{count} orang telah bergabung.",
+    "joined_with_you": "Anda dan {others} orang lainnya telah berpartisipasi.",
+    "joined": "{count} orang telah berpartisipasi.",
     "remaining": "Bersama, kita butuh {remaining} orang lagi.",
     "early_state": "Anda termasuk yang pertama bergabung. Jumlah peserta ditampilkan setelah kelompoknya cukup besar sehingga tidak ada yang bisa dikenali.",
     "progress": "{count} dari {target}",
