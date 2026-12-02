@@ -5,6 +5,7 @@ import ContentWraper from '@/components/general/content-wraper';
 import EmptyState from '@/components/general/empty-state';
 import { LoadingSpinnerIcon } from '@/components/icons';
 import PageHeader from '@/components/page-header';
+import PageLayout from '@/components/page-layout';
 import { Roles } from '@/constants/roles';
 import { useAuth } from '@/context/auth/authContext';
 import { useTodaySessions } from '@/hooks/useTodaySessions';
@@ -14,6 +15,7 @@ import { useQuestionnaire } from '@/services/api/assessment';
 import { questionnaireIdLabel } from '@/utils/fhir/questionnaire-url';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import AssessmentAboutPanel from './assessment-about-panel';
 import Participant from './soap/participant';
 
 const FhirFormsRenderer = lazyComponent(
@@ -67,14 +69,14 @@ export default function AssessmentsDetail() {
     setPatientListToday(todaySessions);
   }, [todaySessions]);
 
-  const title =
-    questionnaireIsLoading || isAuthLoading
-      ? ''
-      : resolveDetailPageTitle(questionnaire, id);
+  const isLoading =
+    questionnaireIsLoading || isAuthLoading || isPatientListLoading;
+  const title = isLoading ? '' : resolveDetailPageTitle(questionnaire, id);
+  const questionnaireResource = questionnaire?.[0]?.resource;
 
   /** Renders loading state, empty state, or the Questionnaire form with participant selector. */
   const renderContent = () => {
-    if (questionnaireIsLoading || isAuthLoading || isPatientListLoading) {
+    if (isLoading) {
       return (
         <div className='flex min-h-screen min-w-full items-center justify-center'>
           <LoadingSpinnerIcon
@@ -119,11 +121,26 @@ export default function AssessmentsDetail() {
   };
 
   return (
-    <>
+    <PageLayout variant='wide'>
       <PageHeader pageIndicator={title} />
-      <ContentWraper>
-        <div className='min-h-screen p-4'>{renderContent()}</div>
+      <ContentWraper className='pt-4'>
+        <div className='grid gap-6 p-4 lg:grid-cols-3'>
+          <div
+            data-testid='assessment-form-column'
+            className={
+              isLoading ? 'min-h-screen lg:col-span-2' : 'lg:col-span-2'
+            }
+          >
+            {renderContent()}
+          </div>
+          {questionnaireResource ? (
+            <AssessmentAboutPanel
+              questionnaire={questionnaireResource}
+              isGuest={role === Roles.Guest}
+            />
+          ) : null}
+        </div>
       </ContentWraper>
-    </>
+    </PageLayout>
   );
 }

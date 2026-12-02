@@ -1,5 +1,51 @@
-import { describe, expect, it } from 'vitest';
-import { resolveDetailPageTitle } from '../assessments-detail';
+import { render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/i18n', () => ({
+  useTranslations: vi.fn(() => (key: string) => key)
+}));
+
+vi.mock('@/context/auth/authContext', () => ({
+  useAuth: vi.fn()
+}));
+
+vi.mock('@/services/api/assessment', () => ({
+  useQuestionnaire: vi.fn()
+}));
+
+vi.mock('@/hooks/useTodaySessions', () => ({
+  useTodaySessions: vi.fn()
+}));
+
+vi.mock('next/navigation', () => ({
+  useSearchParams: vi.fn(() => new URLSearchParams('id=phq-9'))
+}));
+
+vi.mock('@/components/page-header', () => ({
+  __esModule: true,
+  default: ({ pageIndicator }: { pageIndicator?: string }) => (
+    <div data-testid='page-header'>{pageIndicator}</div>
+  )
+}));
+
+vi.mock('@/components/general/fhir-forms-renderer', () => ({
+  __esModule: true,
+  default: () => <div data-testid='fhir-forms-renderer'>Form</div>
+}));
+
+import { useAuth } from '@/context/auth/authContext';
+import { useTodaySessions } from '@/hooks/useTodaySessions';
+import { useQuestionnaire } from '@/services/api/assessment';
+import AssessmentsDetail, {
+  resolveDetailPageTitle
+} from '../assessments-detail';
+
+const QUESTIONNAIRE_RESOURCE = {
+  resourceType: 'Questionnaire',
+  id: 'phq-9',
+  title: 'PHQ-9',
+  status: 'active'
+} as const;
 
 describe('resolveDetailPageTitle', () => {
   it('returns the questionnaire title verbatim when present', () => {
@@ -11,5 +57,52 @@ describe('resolveDetailPageTitle', () => {
   it('falls back to the all-caps questionnaire id when the title is missing', () => {
     expect(resolveDetailPageTitle([{ resource: {} }], 'gad-7')).toBe('GAD 7');
     expect(resolveDetailPageTitle(null, 'ocean')).toBe('OCEAN');
+  });
+});
+
+describe('AssessmentsDetail layout', () => {
+  beforeEach(() => {
+    vi.mocked(useAuth).mockReturnValue({
+      isLoading: false,
+      state: {
+        isAuthenticated: false,
+        userInfo: {
+          role_name: 'Guest',
+          fhirId: 'guest-1',
+          fullname: 'Guest',
+          email: 'guest@example.com'
+        }
+      },
+      dispatch: vi.fn()
+    } as unknown as ReturnType<typeof useAuth>);
+    vi.mocked(useQuestionnaire).mockReturnValue({
+      data: [{ resource: QUESTIONNAIRE_RESOURCE }],
+      isLoading: false
+    } as unknown as ReturnType<typeof useQuestionnaire>);
+    vi.mocked(useTodaySessions).mockReturnValue({
+      data: [],
+      isLoading: false
+    });
+  });
+
+  it('renders inside the wide layout with the form column and the about panel beside it', async () => {
+    const { container } = render(<AssessmentsDetail />);
+
+    const panel = await screen.findByTestId('assessment-about-panel');
+    const layout = container.querySelector('[data-layout="wide"]');
+    const formColumn = screen.getByTestId('assessment-form-column');
+
+    expect(layout).toContainElement(formColumn);
+    expect(formColumn).toHaveClass('lg:col-span-2');
+    expect(formColumn).not.toContainElement(panel);
+    expect(panel.parentElement).toHaveClass('lg:grid-cols-3');
+  });
+
+  it('shows the form once the questionnaire is loaded', async () => {
+    render(<AssessmentsDetail />);
+
+    await waitFor(() =>
+      expect(screen.getByTestId('fhir-forms-renderer')).toBeInTheDocument()
+    );
   });
 });
