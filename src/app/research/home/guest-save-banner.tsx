@@ -2,11 +2,9 @@
 
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/i18n';
-import { isAfter, subHours } from 'date-fns';
+import { readAnonymousSessionExpiry } from '@/services/anonymous-session';
+import { guestClaimDeadline } from '@/utils/guest-claim-deadline';
 import Link from 'next/link';
-
-/** Hours the backend keeps a guest id, so the response can still be claimed. */
-const GUEST_ID_WINDOW_HOURS = 24;
 
 /** Props of the guest save banner on the participant home. */
 export interface GuestSaveBannerProps {
@@ -18,19 +16,6 @@ export interface GuestSaveBannerProps {
   isPatient?: boolean;
   /** Overrides the current time, for deterministic rendering. */
   now?: Date;
-}
-
-/**
- * Tells whether an authored timestamp falls inside the guest id window.
- *
- * @param authored - ISO timestamp of the response.
- * @param now - Current time.
- * @returns True when the response is less than 24 hours old.
- */
-function isWithinWindow(authored: string, now: Date): boolean {
-  const date = new Date(authored);
-  if (Number.isNaN(date.getTime())) return false;
-  return isAfter(date, subHours(now, GUEST_ID_WINDOW_HOURS));
 }
 
 /**
@@ -48,8 +33,14 @@ export default function GuestSaveBanner({
 }: Readonly<GuestSaveBannerProps>) {
   const t = useTranslations('research');
 
-  if (isPatient || !authored || !studyId) return null;
-  if (!isWithinWindow(authored, now)) return null;
+  if (isPatient || !studyId) return null;
+
+  const deadline = guestClaimDeadline({
+    expiresAt: readAnonymousSessionExpiry(),
+    authored: authored ? [authored] : []
+  });
+
+  if (deadline === null || now.getTime() >= deadline) return null;
 
   return (
     <aside
