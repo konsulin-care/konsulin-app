@@ -4,6 +4,7 @@ import { FhirSystems } from '../extensions';
 import {
   BATCH_COMPLETE_CODE,
   buildResearchTags,
+  STUDY_JOINED_CODE,
   withResearchTags
 } from '../research-tags';
 
@@ -44,6 +45,62 @@ describe('buildResearchTags', () => {
       code: BATCH_COMPLETE_CODE
     });
     expect(BATCH_COMPLETE_CODE).toBe('batch-complete');
+  });
+
+  it('adds the study-joined milestone only when joinsStudy is true', () => {
+    const withoutJoin = buildResearchTags({
+      studyId,
+      batchId,
+      completesBatch: true,
+      joinsStudy: false
+    });
+    const absentJoin = buildResearchTags({
+      studyId,
+      batchId,
+      completesBatch: true
+    });
+    const withJoin = buildResearchTags({
+      studyId,
+      batchId,
+      completesBatch: true,
+      joinsStudy: true
+    });
+
+    expect(
+      withoutJoin.some(
+        tag =>
+          tag.system === FhirSystems.researchMilestone &&
+          tag.code === STUDY_JOINED_CODE
+      )
+    ).toBe(false);
+    expect(
+      absentJoin.some(
+        tag =>
+          tag.system === FhirSystems.researchMilestone &&
+          tag.code === STUDY_JOINED_CODE
+      )
+    ).toBe(false);
+    expect(withJoin).toContainEqual({
+      system: FhirSystems.researchMilestone,
+      code: STUDY_JOINED_CODE
+    });
+    expect(STUDY_JOINED_CODE).toBe('study-joined');
+  });
+
+  it('carries both milestone codings for a first batch completion', () => {
+    const tags = buildResearchTags({
+      studyId,
+      batchId,
+      completesBatch: true,
+      joinsStudy: true
+    });
+
+    expect(tags).toEqual([
+      { system: FhirSystems.researchStudy, code: studyId },
+      { system: FhirSystems.researchBatch, code: batchId },
+      { system: FhirSystems.researchMilestone, code: BATCH_COMPLETE_CODE },
+      { system: FhirSystems.researchMilestone, code: STUDY_JOINED_CODE }
+    ]);
   });
 });
 

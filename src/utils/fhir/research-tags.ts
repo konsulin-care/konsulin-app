@@ -4,12 +4,17 @@ import { FhirSystems } from './extensions';
 /** Milestone code marking the response that completed a participant's batch. */
 export const BATCH_COMPLETE_CODE = 'batch-complete';
 
+/** Milestone code marking the response that completed a participant's first batch. */
+export const STUDY_JOINED_CODE = 'study-joined';
+
 /** Input for buildResearchTags. */
 export interface ResearchTagInput {
   studyId: string;
   batchId: string;
   /** Whether this response first completes the participant's batch. */
   completesBatch: boolean;
+  /** True when this response completes the participant's first batch in the study. */
+  joinsStudy?: boolean;
 }
 
 /** Research code systems whose codings withResearchTags replaces. */
@@ -23,15 +28,17 @@ const RESEARCH_SYSTEMS: ReadonlySet<string> = new Set([
  * Builds the meta.tag codings for a research QuestionnaireResponse.
  *
  * Always returns the study and batch codings; the batch-complete milestone
- * coding is added only when the response completes the participant's batch.
+ * coding is added only when the response completes the participant's batch,
+ * and the study-joined milestone coding only when it completes the first one.
  *
- * @param input - Study id, batch id and whether this response completes it.
+ * @param input - Study id, batch id, batch completion and first-batch flags.
  * @returns The research codings to attach to the response's meta.tag.
  */
 export function buildResearchTags({
   studyId,
   batchId,
-  completesBatch
+  completesBatch,
+  joinsStudy = false
 }: ResearchTagInput): Coding[] {
   const tags: Coding[] = [
     { system: FhirSystems.researchStudy, code: studyId },
@@ -41,6 +48,12 @@ export function buildResearchTags({
     tags.push({
       system: FhirSystems.researchMilestone,
       code: BATCH_COMPLETE_CODE
+    });
+  }
+  if (joinsStudy) {
+    tags.push({
+      system: FhirSystems.researchMilestone,
+      code: STUDY_JOINED_CODE
     });
   }
   return tags;
