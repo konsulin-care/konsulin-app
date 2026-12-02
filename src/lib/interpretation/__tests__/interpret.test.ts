@@ -127,6 +127,23 @@ describe('interpret', () => {
     });
   });
 
+  it('exposes bands in ascending order with an upper bound', () => {
+    const result = interpret(response([['focus', 7]]), CODING, registry);
+    expect(result?.scales[0].bands).toEqual([
+      { id: 'low', min: 0, max: 4, shortKey: 'demo.focus.low.short' },
+      { id: 'mid', min: 4, max: 8, shortKey: 'demo.focus.mid.short' },
+      { id: 'high', min: 8, max: 12, shortKey: 'demo.focus.high.short' }
+    ]);
+  });
+
+  it('carries no short key for non-reading scales', () => {
+    const result = interpret(response([['hidden', 7]]), CODING, registry);
+    expect(result?.scales[0].bands).toEqual([
+      { id: 'low', min: 0, max: 6, shortKey: null },
+      { id: 'high', min: 6, max: 12, shortKey: null }
+    ]);
+  });
+
   it('drops the band and copy keys outside the scale range', () => {
     const result = interpret(response([['focus', 20]]), CODING, registry);
     expect(result?.scales[0]).toMatchObject({
@@ -185,6 +202,9 @@ describe('keysFor', () => {
         'demo.focus.label',
         'demo.focus.high.title',
         'demo.focus.high.body',
+        'demo.focus.low.short',
+        'demo.focus.mid.short',
+        'demo.focus.high.short',
         'demo.energy.low.title',
         'demo.energy.low.body',
         'demo.combined.drained.title',
@@ -197,6 +217,7 @@ describe('keysFor', () => {
     );
     expect(keys).toContain('demo.hidden.label');
     expect(keys).not.toContain('demo.hidden.low.title');
+    expect(keys).not.toContain('demo.hidden.low.short');
     expect(new Set(keys).size).toBe(keys.length);
   });
 });

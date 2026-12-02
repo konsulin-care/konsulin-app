@@ -4,22 +4,27 @@
       "label": "Total score",
       "minimal": {
         "title": "Minimal symptoms",
+        "short": "Minimal",
         "body": "It's good to see you've had few or no signs of low mood in the past two weeks. Keep doing the things that help you feel well, such as rest, movement and time with people you care about. Checking in with yourself regularly helps you stay on track."
       },
       "mild": {
         "title": "Mild symptoms",
+        "short": "Mild",
         "body": "You're managing, and some days of low mood or tiredness are something many people experience. Your symptoms are currently below the level that typically requires treatment. Keep taking care of yourself, and consider checking in again in a few weeks to see how you're feeling. Small steps toward well-being matter."
       },
       "moderate": {
         "title": "Moderate symptoms",
+        "short": "Moderate",
         "body": "You've been carrying more than usual lately, and it deserves attention. Your answers are at a level where depression is possible. This is not a diagnosis, and things can get better with the right support. Talking with a health professional is a good next step, and you don't need to have everything figured out before you do."
       },
       "moderately-severe": {
         "title": "Moderately severe symptoms",
+        "short": "Moderately severe",
         "body": "Things seem to have been hard for you, and you deserve support. Your answers are at a level where depression is likely. Many people in this situation feel better with professional care. We recommend making an appointment with a health professional soon. Reaching out is a sign of strength."
       },
       "severe": {
         "title": "Severe symptoms",
+        "short": "Severe",
         "body": "You've been going through a lot, and you don't have to handle it alone. Your answers show many symptoms on most days. Please contact a health professional as soon as you can. Depression is treatable, and the right support can make a real difference. If you ever feel unsafe, call 119 extension 8 right away."
       }
     },
@@ -35,18 +40,22 @@
       "label": "Total score",
       "minimal": {
         "title": "Minimal symptoms",
+        "short": "Minimal",
         "body": "You've had little or no worry or tension in the past two weeks. Whatever helps you stay calm, keep it up. Checking in with yourself from time to time helps you notice changes early."
       },
       "mild": {
         "title": "Mild symptoms",
+        "short": "Mild",
         "body": "You're doing okay, and a little worry or tension is something many people experience. Your symptoms are currently below the level that typically requires treatment. Keep taking care of yourself, and consider checking in again in a few weeks to see how you're feeling. Small steps toward well-being matter."
       },
       "moderate": {
         "title": "Moderate symptoms",
+        "short": "Moderate",
         "body": "Worry seems to be taking up a lot of space for you lately, and that can be tiring. Your answers are at a level where an anxiety disorder is possible. This is not a diagnosis, and anxiety responds well to support. Talking with a health professional is a helpful step toward feeling more at ease."
       },
       "severe": {
         "title": "Severe symptoms",
+        "short": "Severe",
         "body": "Living with worry that is hard to control on most days is exhausting, and you deserve relief. Anxiety is treatable, and many people feel much better with professional support. We recommend seeing a health professional soon. Taking that step is a strong way to care for yourself."
       }
     },
@@ -88,14 +97,17 @@
       "label": "Total score",
       "low": {
         "title": "Lower than most",
+        "short": "Lower",
         "body": "You rate your ability to bounce back from setbacks lower than most people in the comparison group. Resilience is not fixed. It grows with support, rest and small wins. Leaning on people you trust is a good place to start."
       },
       "average": {
         "title": "Similar to most",
+        "short": "Similar",
         "body": "You rate your ability to bounce back from setbacks similarly to most people in the comparison group. You have a steady base to build on, and every challenge you get through adds to it."
       },
       "high": {
         "title": "Higher than most",
+        "short": "Higher",
         "body": "You rate your ability to bounce back from setbacks higher than most people in the comparison group. That confidence is a real resource. Keep nurturing it, and remember it's still okay to ask for help when you need it."
       }
     },
@@ -103,14 +115,17 @@
       "label": "Self-confidence",
       "low": {
         "title": "Lower than most",
+        "short": "Lower",
         "body": "You rate your confidence in yourself lower than most people in the comparison group. Being kind to yourself and noticing what you do well, however small, can help it grow."
       },
       "average": {
         "title": "Similar to most",
+        "short": "Similar",
         "body": "You rate your confidence in yourself similarly to most people in the comparison group. Recognising your own strengths helps keep that confidence steady."
       },
       "high": {
         "title": "Higher than most",
+        "short": "Higher",
         "body": "You rate your confidence in yourself higher than most people in the comparison group. That belief in yourself can carry you through hard times."
       }
     },
@@ -123,18 +138,22 @@
       "label": "Total score",
       "none": {
         "title": "No difficulty",
+        "short": "None",
         "body": "You've managed your daily activities without difficulty in the past 30 days. Keep up the routines that support your health."
       },
       "mild": {
         "title": "Mild difficulty",
+        "short": "Mild",
         "body": "You've had a little difficulty with daily activities, which is common. Noticing what makes things harder, such as sleep, pain or stress, can help you stay on top of it."
       },
       "moderate": {
         "title": "Moderate difficulty",
+        "short": "Moderate",
         "body": "Daily activities have been harder for you than for most people. You don't have to push through on your own. Talking with a health professional can help find what's behind it and what might make things easier."
       },
       "substantial": {
         "title": "Substantial difficulty",
+        "short": "Substantial",
         "body": "Daily activities have been harder for you than for nine in ten people. That's a lot to manage, and support can help. A health check is a good next step to find the cause and the help that fits you."
       }
     }

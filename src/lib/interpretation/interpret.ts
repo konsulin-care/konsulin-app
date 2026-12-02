@@ -4,6 +4,7 @@ import type {
   InstrumentDefinition,
   InstrumentRegistry,
   Interpretation,
+  ReadingBand,
   ScaleDefinition,
   ScaleReading
 } from './types';
@@ -113,12 +114,25 @@ function readScale(
 
   const band = bandFor(scale, value);
   const copyable = scale.reading !== false && band !== null;
+  const bands: ReadingBand[] = scale.bands.map((bandDef, index) => {
+    const next = scale.bands[index + 1];
+    return {
+      id: bandDef.id,
+      min: bandDef.min,
+      max: next ? next.min : scale.max,
+      shortKey:
+        scale.reading === false
+          ? null
+          : `${def.code}.${scale.linkId}.${bandDef.id}.short`
+    };
+  });
   return {
     linkId: scale.linkId,
     value,
     min: scale.min,
     max: scale.max,
     band,
+    bands,
     labelKey: `${def.code}.${scale.linkId}.label`,
     titleKey: copyable ? `${def.code}.${scale.linkId}.${band}.title` : null,
     bodyKey: copyable ? `${def.code}.${scale.linkId}.${band}.body` : null
@@ -229,7 +243,8 @@ export function keysFor(def: InstrumentDefinition): string[] {
     for (const band of scale.bands) {
       keys.push(
         `${def.code}.${scale.linkId}.${band.id}.title`,
-        `${def.code}.${scale.linkId}.${band.id}.body`
+        `${def.code}.${scale.linkId}.${band.id}.body`,
+        `${def.code}.${scale.linkId}.${band.id}.short`
       );
     }
   }

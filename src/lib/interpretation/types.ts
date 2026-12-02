@@ -60,6 +60,14 @@ export interface InstrumentDefinition {
   notes?: readonly NoteDefinition[];
 }
 
+/** One resolved band of a scale reading, with an exclusive upper bound. */
+export interface ReadingBand {
+  id: string;
+  min: number;
+  max: number;
+  shortKey: string | null;
+}
+
 /** Resolved reading for one scale of a response. */
 export interface ScaleReading {
   linkId: string;
@@ -67,6 +75,7 @@ export interface ScaleReading {
   min: number;
   max: number;
   band: string | null;
+  bands: ReadingBand[];
   labelKey: string;
   titleKey: string | null;
   bodyKey: string | null;
