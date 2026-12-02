@@ -6,10 +6,16 @@ import type { Annotation } from 'fhir/r4';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ManageStudyView from '../manage-study-view';
 
-const { mockDispatch, mockPush, mockUseBatchCounts } = vi.hoisted(() => ({
+const {
+  mockDispatch,
+  mockPush,
+  mockUseBatchCounts,
+  mockUseStudyParticipantCount
+} = vi.hoisted(() => ({
   mockDispatch: vi.fn(),
   mockPush: vi.fn(),
-  mockUseBatchCounts: vi.fn()
+  mockUseBatchCounts: vi.fn(),
+  mockUseStudyParticipantCount: vi.fn()
 }));
 
 vi.mock('@/i18n', async () => {
@@ -44,7 +50,9 @@ vi.mock('@/context/fabContext', () => ({
 }));
 
 vi.mock('@/services/api/research-counts', () => ({
-  useBatchCounts: (batchId?: string) => mockUseBatchCounts(batchId)
+  useBatchCounts: (batchId?: string) => mockUseBatchCounts(batchId),
+  useStudyParticipantCount: (studyId?: string) =>
+    mockUseStudyParticipantCount(studyId)
 }));
 
 vi.mock('@/services/api/research-findings', () => {
@@ -100,6 +108,7 @@ describe('ManageStudyView', () => {
     mockDispatch.mockClear();
     mockPush.mockClear();
     mockUseBatchCounts.mockReturnValue({ data: 7, isLoading: false });
+    mockUseStudyParticipantCount.mockReturnValue({ data: 12 });
   });
 
   it('dispatches the update primary with an export secondary', () => {

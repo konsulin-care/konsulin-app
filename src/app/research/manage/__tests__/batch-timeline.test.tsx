@@ -8,8 +8,9 @@ import type { Annotation, Extension } from 'fhir/r4';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import BatchTimeline from '../batch-timeline';
 
-const { mockUseBatchCounts } = vi.hoisted(() => ({
-  mockUseBatchCounts: vi.fn()
+const { mockUseBatchCounts, mockUseStudyParticipantCount } = vi.hoisted(() => ({
+  mockUseBatchCounts: vi.fn(),
+  mockUseStudyParticipantCount: vi.fn()
 }));
 
 vi.mock('@/i18n', async () => {
@@ -21,7 +22,9 @@ vi.mock('@/i18n', async () => {
 vi.mock('@/lib/locale', () => ({ useLocale: () => 'en' }));
 
 vi.mock('@/services/api/research-counts', () => ({
-  useBatchCounts: (batchId?: string) => mockUseBatchCounts(batchId)
+  useBatchCounts: (batchId?: string) => mockUseBatchCounts(batchId),
+  useStudyParticipantCount: (studyId?: string) =>
+    mockUseStudyParticipantCount(studyId)
 }));
 
 vi.mock('react-toastify', () => ({
@@ -118,6 +121,7 @@ describe('BatchTimeline', () => {
       const counts = batchId ? COUNTS[batchId] : undefined;
       return counts ?? { responses: 0, completions: 0 };
     });
+    mockUseStudyParticipantCount.mockReturnValue({ data: 42 });
   });
 
   it('renders one row per batch with its number, range, state and responses', () => {
@@ -149,18 +153,18 @@ describe('BatchTimeline', () => {
     expect(within(rows[2]).queryByTestId('timeline-responses')).toBeNull();
   });
 
-  it('renders the summary strip with focus batch completions, batch count and findings', () => {
+  it('renders the summary strip with study-wide participants, batch count and findings', () => {
     render(<BatchTimeline study={makeStudy()} today={TODAY} />);
 
-    expect(mockUseBatchCounts).toHaveBeenCalledWith('batch-2');
+    expect(mockUseStudyParticipantCount).toHaveBeenCalledWith('study-1');
     const summary = screen.getByTestId('timeline-summary');
-    expect(summary).toHaveTextContent('2 of 100 participants');
+    expect(summary).toHaveTextContent('42 of 100 participants');
     expect(summary).toHaveTextContent('3 batches');
     expect(summary).toHaveTextContent('Findings 1 of 3');
     expect(screen.getByText('Batches')).toBeInTheDocument();
   });
 
-  it('uses the latest started batch completions when no batch is open', () => {
+  it('keeps the study-wide count when no batch is open', () => {
     const study = makeStudy();
     render(
       <BatchTimeline
@@ -169,9 +173,19 @@ describe('BatchTimeline', () => {
       />
     );
 
-    expect(mockUseBatchCounts).toHaveBeenCalledWith('batch-2');
+    expect(mockUseStudyParticipantCount).toHaveBeenCalledWith('study-1');
     expect(screen.getByTestId('timeline-summary')).toHaveTextContent(
-      '2 of 100 participants'
+      '42 of 100 participants'
+    );
+  });
+
+  it('renders zero participants when the study-wide count is unavailable', () => {
+    mockUseStudyParticipantCount.mockReturnValue({ data: undefined });
+
+    render(<BatchTimeline study={makeStudy()} today={TODAY} />);
+
+    expect(screen.getByTestId('timeline-summary')).toHaveTextContent(
+      '0 of 100 participants'
     );
   });
 
