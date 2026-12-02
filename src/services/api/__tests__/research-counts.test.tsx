@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as researchCounts from '../research-counts';
 import {
   COMPLETION_COUNT_FLOOR,
+  studyJoinedCountPath,
   useBatchCompletions,
   useBatchCounts,
   usePerQuestionnaireCounts,
@@ -174,7 +175,7 @@ describe('useStudyParticipantCount', () => {
     });
 
     expect(mockAxios.get).toHaveBeenCalledWith(
-      '/fhir/ResearchSubject?study=ResearchStudy/study-1&_summary=count'
+      '/fhir/QuestionnaireResponse?_tag=http%3A%2F%2Fkonsulin.care%2Ffhir%2FCodeSystem%2Fresearch-study%7Cstudy-1&_tag=http%3A%2F%2Fkonsulin.care%2Ffhir%2FCodeSystem%2Fresearch-milestone%7Cstudy-joined&status=completed&_summary=count'
     );
   });
 
@@ -223,6 +224,17 @@ const MILESTONE_SYSTEM =
 const batchTag = (id: string) => encodeURIComponent(`${BATCH_SYSTEM}|${id}`);
 const studyTag = (id: string) => encodeURIComponent(`${STUDY_SYSTEM}|${id}`);
 const milestoneTag = encodeURIComponent(`${MILESTONE_SYSTEM}|batch-complete`);
+
+describe('studyJoinedCountPath', () => {
+  it('joins several study tag tokens with commas into one _tag parameter', () => {
+    const joined = encodeURIComponent(`${MILESTONE_SYSTEM}|study-joined`);
+    const tags = [studyTag('study-1'), studyTag('study-2')].join(',');
+
+    expect(studyJoinedCountPath(['study-1', 'study-2'])).toBe(
+      `/fhir/QuestionnaireResponse?_tag=${tags}&_tag=${joined}&status=completed&_summary=count`
+    );
+  });
+});
 
 describe('useBatchCounts', () => {
   beforeEach(() => {

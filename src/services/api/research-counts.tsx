@@ -1,6 +1,9 @@
 import { FhirSystems } from '@/utils/fhir/extensions';
 import { toCanonicalQuestionnaireUrl } from '@/utils/fhir/questionnaire-url';
-import { BATCH_COMPLETE_CODE } from '@/utils/fhir/research-tags';
+import {
+  BATCH_COMPLETE_CODE,
+  STUDY_JOINED_CODE
+} from '@/utils/fhir/research-tags';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import type { Bundle } from 'fhir/r4';
 import { useMemo } from 'react';
@@ -191,7 +194,26 @@ export function withKAnonymityFloor(
 }
 
 /**
+ * Builds the count path for participants who completed at least one batch.
+ *
+ * Joins the study tag tokens into one `_tag` OR list and requires the
+ * study-joined milestone, completed status and a summary count.
+ *
+ * @param studyIds - Research study ids to include.
+ * @returns The QuestionnaireResponse `_summary=count` request path.
+ */
+export function studyJoinedCountPath(studyIds: readonly string[]): string {
+  const studyTags = studyIds
+    .map(id => tagToken(FhirSystems.researchStudy, id))
+    .join(',');
+  const joinedTag = tagToken(FhirSystems.researchMilestone, STUDY_JOINED_CODE);
+  return `/fhir/QuestionnaireResponse?_tag=${studyTags}&_tag=${joinedTag}&status=completed&_summary=count`;
+}
+
+/**
  * Fetches the participant count for a single study.
+ *
+ * Counts people who completed at least one batch, readable by guests.
  *
  * @param studyId - ResearchStudy id, or undefined to skip the query.
  * @param options - Optional query flags; `enabled: false` suppresses the request.
@@ -206,10 +228,9 @@ export function useStudyParticipantCount(
     enabled: Boolean(studyId) && (options?.enabled ?? true),
     staleTime: COUNT_STALE_TIME,
     queryFn: async (): Promise<number> => {
+      if (!studyId) return 0;
       const API = await getAPI();
-      const { data } = await API.get<Bundle>(
-        `/fhir/ResearchSubject?study=ResearchStudy/${studyId}&_summary=count`
-      );
+      const { data } = await API.get<Bundle>(studyJoinedCountPath([studyId]));
       return data.total ?? 0;
     }
   });
