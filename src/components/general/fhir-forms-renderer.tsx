@@ -170,7 +170,10 @@ function FhirFormsRenderer(props: FhirFormsRendererProps) {
    * Research meta.tag codings for the submitted response. Null for
    * non-research flows and when the continuation batch cannot be resolved.
    * The batch-complete milestone is only added when the server-known
-   * completions did not already cover every questionnaire in the batch.
+   * completions did not already cover every questionnaire in the batch. The
+   * study-joined milestone is added when this response completes the
+   * participant's first batch, i.e. history shows no other batch they
+   * participated in.
    */
   const researchTags = useMemo(() => {
     const batch = continuationStudy?.currentBatch;
@@ -182,10 +185,16 @@ function FhirFormsRenderer(props: FhirFormsRendererProps) {
     const completesBatch =
       isBatchComplete &&
       batch.questionnaireIds.some(id => !serverCompleted.has(id));
+    const joinsStudy =
+      completesBatch &&
+      !(continuationStudy?.history ?? []).some(
+        entry => entry.participated && entry.batchId !== batch.id
+      );
     return buildResearchTags({
       studyId: resolvedStudyId,
       batchId: batch.id,
-      completesBatch
+      completesBatch,
+      joinsStudy
     });
   }, [
     isResearchFlow,

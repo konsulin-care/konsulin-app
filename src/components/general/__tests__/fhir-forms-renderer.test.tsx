@@ -284,7 +284,16 @@ describe('FhirFormsRenderer - research response tags', () => {
   };
 
   /** Builds one-study progress where the current batch is `batch`. */
-  const progressWith = (completed: string[], questionnaireIds: string[]) => ({
+  const progressWith = (
+    completed: string[],
+    questionnaireIds: string[],
+    history: {
+      batchId: string;
+      start: string;
+      end: string;
+      participated: boolean;
+    }[] = []
+  ) => ({
     studies: [
       {
         study: {
@@ -301,8 +310,8 @@ describe('FhirFormsRenderer - research response tags', () => {
         firstUncompletedQuestionnaireId:
           questionnaireIds.find(id => !completed.includes(id)) ?? null,
         completedQuestionnaireIds: completed,
-        history: [],
-        consecutiveBatches: 0
+        history,
+        consecutiveBatches: history.filter(entry => entry.participated).length
       }
     ],
     cumulativeResponses: 0,
@@ -422,6 +431,73 @@ describe('FhirFormsRenderer - research response tags', () => {
     expect(tags.some(tag => tag.system === FhirSystems.researchMilestone)).toBe(
       false
     );
+  });
+
+  it('tags a first-batch completion with the study-joined milestone', async () => {
+    vi.mocked(useSearchParams).mockReturnValue(
+      new URLSearchParams('study=study-a') as ReadonlyURLSearchParams
+    );
+    renderAndOpenDrawer(
+      progressWith(
+        [],
+        ['q-123'],
+        [
+          {
+            batchId: 'batch-0',
+            start: '2026-06-01',
+            end: '2026-06-30',
+            participated: false
+          }
+        ]
+      )
+    );
+    clickCta('See Results');
+
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalled());
+    const tags = sentTags();
+    expect(tags).toContainEqual({
+      system: FhirSystems.researchMilestone,
+      code: 'batch-complete'
+    });
+    expect(tags).toContainEqual({
+      system: FhirSystems.researchMilestone,
+      code: 'study-joined'
+    });
+  });
+
+  it('omits study-joined when history shows another participated batch', async () => {
+    vi.mocked(useSearchParams).mockReturnValue(
+      new URLSearchParams('study=study-a') as ReadonlyURLSearchParams
+    );
+    renderAndOpenDrawer(
+      progressWith(
+        [],
+        ['q-123'],
+        [
+          {
+            batchId: 'batch-0',
+            start: '2026-06-01',
+            end: '2026-06-30',
+            participated: true
+          }
+        ]
+      )
+    );
+    clickCta('See Results');
+
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalled());
+    const tags = sentTags();
+    expect(tags).toContainEqual({
+      system: FhirSystems.researchMilestone,
+      code: 'batch-complete'
+    });
+    expect(
+      tags.some(
+        tag =>
+          tag.system === FhirSystems.researchMilestone &&
+          tag.code === 'study-joined'
+      )
+    ).toBe(false);
   });
 
   it('leaves a non-research submission without research codings', async () => {
