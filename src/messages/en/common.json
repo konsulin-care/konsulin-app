@@ -302,6 +302,7 @@
     "save_headline_next": "Save your report to compare it in the next batch.",
     "save_headline_last": "Save your report to keep this record and receive the study's findings.",
     "save_free": "Taking part in the survey and saving your report are free of charge. This is our part in supporting your contribution.",
+    "jump_label": "Jump to a questionnaire",
     "save_window": "Guest reports can be saved within 24 hours. After that, your answers still count toward the study but can no longer be linked to you."
   },
   "schedule": {
