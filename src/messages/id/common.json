@@ -277,6 +277,8 @@
     "baseline_note_other": "Skor baseline terekam untuk {count} asesmen sebagai pembanding ke depan",
     "completed": "Selesai {date}",
     "score_history": "Riwayat skor",
+    "history_show": "Tampilkan riwayat",
+    "history_hide": "Sembunyikan riwayat",
     "trend_up": "Skor naik",
     "trend_down": "Skor turun",
     "trend_same": "Skor tidak berubah",

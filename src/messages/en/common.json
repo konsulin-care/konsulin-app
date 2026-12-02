@@ -277,6 +277,8 @@
     "baseline_note_other": "Baseline scores recorded for {count} assessments for future comparison",
     "completed": "Completed {date}",
     "score_history": "Score history",
+    "history_show": "Show history",
+    "history_hide": "Hide history",
     "trend_up": "Score up",
     "trend_down": "Score down",
     "trend_same": "Score unchanged",

@@ -28,6 +28,8 @@ vi.mock('@/i18n', async () => {
 });
 
 import { INSTRUMENT_SYSTEM } from '@/lib/interpretation';
+import type { TrendRow } from '@/utils/fhir/report';
+import type { ScoreDimension } from '@/utils/fhir/scores';
 
 import { ResultCard, type ResultCardProps } from '../result-card';
 
@@ -71,6 +73,73 @@ function makeResponse(
   };
 }
 
+/** Builds a two-dimension response used by the compact row tests. */
+function makeMultiResponse(): QuestionnaireResponse {
+  return {
+    resourceType: 'QuestionnaireResponse',
+    status: 'completed',
+    item: [
+      {
+        linkId: 'interpretation',
+        item: [
+          {
+            linkId: 'score-dimension',
+            item: [
+              { linkId: 'reference', answer: [{ valueInteger: 27 }] },
+              {
+                linkId: 'anxiety',
+                text: 'Anxiety',
+                answer: [{ valueInteger: 5 }]
+              },
+              {
+                linkId: 'depression',
+                text: 'Depression',
+                answer: [{ valueInteger: 8 }]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  };
+}
+
+/** Builds a dimension fixture for a trend row. */
+function trendDimension(
+  linkId: string,
+  name: string,
+  raw: number
+): ScoreDimension {
+  return {
+    linkId,
+    name,
+    score: raw / 27,
+    percentage: Math.round((raw / 27) * 100),
+    raw,
+    reference: 27
+  };
+}
+
+/** Two chronological trend rows for the same two dimensions. */
+const TREND_ROWS: TrendRow[] = [
+  {
+    batchId: 'b1',
+    label: 'Batch 1 (Aug)',
+    dimensions: [
+      trendDimension('anxiety', 'Anxiety', 4),
+      trendDimension('depression', 'Depression', 6)
+    ]
+  },
+  {
+    batchId: 'b2',
+    label: 'Batch 2 (Sep)',
+    dimensions: [
+      trendDimension('anxiety', 'Anxiety', 5),
+      trendDimension('depression', 'Depression', 8)
+    ]
+  }
+];
+
 /** Builds result-card props with a known PHQ-9 instrument. */
 function makeProps(overrides: Partial<ResultCardProps> = {}): ResultCardProps {
   return {
@@ -109,6 +178,91 @@ describe('ResultCard', () => {
     expect(
       screen.getByText(/some days of low mood or tiredness/)
     ).toBeInTheDocument();
+  });
+
+  it('renders one compact row per dimension with raw/reference', () => {
+    render(<ResultCard {...makeProps({ response: makeMultiResponse() })} />);
+
+    const rows = screen.getAllByTestId('report-dimension-row');
+    expect(rows).toHaveLength(2);
+
+    const first = rows[0] as HTMLElement;
+    expect(within(first).getByText('Anxiety')).toHaveClass('text-xs');
+    expect(
+      within(first).getByTestId('report-dimension-value')
+    ).toHaveTextContent('5/27');
+    expect(within(first).getByTestId('score-gauge')).toBeInTheDocument();
+
+    const second = rows[1] as HTMLElement;
+    expect(within(second).getByText('Depression')).toHaveClass('text-xs');
+    expect(
+      within(second).getByTestId('report-dimension-value')
+    ).toHaveTextContent('8/27');
+  });
+
+  it('shows the history toggle only for a trend and reveals the table', () => {
+    const { rerender } = render(<ResultCard {...makeProps()} />);
+    expect(screen.queryByTestId('report-history-toggle')).toBeNull();
+
+    rerender(
+      <ResultCard
+        {...makeProps({
+          response: makeMultiResponse(),
+          trend: { kind: 'trend', rows: TREND_ROWS }
+        })}
+      />
+    );
+
+    const toggle = screen.getByTestId('report-history-toggle');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveTextContent('Show history');
+    expect(screen.queryByTestId('dimension-history')).toBeNull();
+
+    fireEvent.click(toggle);
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle).toHaveTextContent('Hide history');
+    expect(screen.getByTestId('dimension-history')).toBeInTheDocument();
+  });
+
+  it('shows a neutral delta against the previous trend row', () => {
+    render(
+      <ResultCard
+        {...makeProps({
+          response: makeMultiResponse(),
+          trend: { kind: 'trend', rows: TREND_ROWS }
+        })}
+      />
+    );
+
+    const anxiety = screen
+      .getAllByTestId('report-dimension-row')
+      .find(row => row.dataset.linkId === 'anxiety');
+    if (!anxiety) throw new Error('Anxiety row missing');
+    const delta = within(anxiety).getByTestId('report-dimension-delta');
+    expect(delta).toHaveAttribute('data-direction', 'up');
+    expect(delta).toHaveAttribute('role', 'img');
+  });
+
+  it('shows the baseline chip with and without a comparison batch', () => {
+    const { rerender } = render(
+      <ResultCard
+        {...makeProps({
+          trend: { kind: 'baseline' },
+          baselineCompareLabel: 'Batch 2 (Sep)'
+        })}
+      />
+    );
+
+    expect(screen.getByTestId('report-baseline-chip')).toHaveTextContent(
+      'Baseline · compared in Batch 2 (Sep)'
+    );
+
+    rerender(<ResultCard {...makeProps({ trend: { kind: 'baseline' } })} />);
+
+    expect(screen.getByTestId('report-baseline-chip')).toHaveTextContent(
+      'Baseline'
+    );
   });
 
   it('renders interpretation flags as an alert before the score', () => {
