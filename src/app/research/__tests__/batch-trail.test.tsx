@@ -106,28 +106,56 @@ describe('BatchTrail', () => {
     const syncing = screen.getByTestId('batch-chip-batch-3');
     expect(syncing).toHaveAttribute('data-status', 'syncing');
     expect(syncing.className).toContain('border-dashed');
-    expect(syncing.parentElement).toHaveTextContent('Waiting to sync');
+    expect(syncing.parentElement).toHaveTextContent('B3');
   });
 
-  it('shows a visible status label per node and one aria-label summary', () => {
+  it('renders one segment per batch with a B-index label', () => {
     renderTrail();
 
+    expect(screen.getAllByTestId(/^batch-chip-/)).toHaveLength(4);
     expect(
       screen.getByTestId('batch-chip-batch-1').parentElement
-    ).toHaveTextContent('Done');
+    ).toHaveTextContent('B1');
     expect(
       screen.getByTestId('batch-chip-batch-2').parentElement
-    ).toHaveTextContent('Not joined');
+    ).toHaveTextContent('B2');
     expect(
       screen.getByTestId('batch-chip-batch-3').parentElement
-    ).toHaveTextContent('Current');
+    ).toHaveTextContent('B3');
     expect(
       screen.getByTestId('batch-chip-batch-4').parentElement
-    ).toHaveTextContent('Upcoming');
+    ).toHaveTextContent('B4');
+  });
+
+  it('shows no visible status text while the aria-label lists every status', () => {
+    renderTrail();
+
+    expect(screen.queryByText('Done')).not.toBeInTheDocument();
+    expect(screen.queryByText('Not joined')).not.toBeInTheDocument();
+    expect(screen.queryByText('Current')).not.toBeInTheDocument();
+    expect(screen.queryByText('Upcoming')).not.toBeInTheDocument();
 
     expect(screen.getByRole('list')).toHaveAttribute(
       'aria-label',
       'Batch trail: Batch 1: Done, Batch 2: Not joined, Batch 3: Current, Batch 4: Upcoming'
     );
+  });
+
+  it('uses neutral bg-muted styling for before-join distinct from missed', () => {
+    renderTrail({
+      history: HISTORY.map(entry => ({ ...entry, participated: false }))
+    });
+
+    const beforeJoin = screen.getByTestId('batch-chip-batch-1');
+    expect(beforeJoin).toHaveAttribute('data-status', 'before-join');
+    expect(beforeJoin.className).toContain('bg-muted');
+    expect(beforeJoin.className).not.toContain('border-dashed');
+    expect(beforeJoin.className).not.toContain('bg-charcoal-400/40');
+
+    renderTrail();
+    const missed = screen.getAllByTestId('batch-chip-batch-2').at(-1);
+    expect(missed).toHaveAttribute('data-status', 'missed');
+    expect(missed?.className).toContain('bg-charcoal-400/40');
+    expect(missed?.className).not.toContain('bg-muted');
   });
 });

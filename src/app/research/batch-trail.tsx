@@ -49,47 +49,48 @@ function resolveNodes(
 }
 
 /**
- * Maps a trail status to the node surface styles.
+ * Maps a trail status to the segment surface styles.
  *
  * @param status - Status of the node.
- * @returns The class names for the round node.
+ * @returns The class names for the segment bar.
  */
-function nodeClassName(status: TrailStatus): string {
+function segmentClassName(status: TrailStatus): string {
   switch (status) {
     case 'done': {
-      return 'bg-accent ring-2 ring-turquoise-deep';
+      return 'bg-turquoise-deep';
     }
     case 'current': {
       return 'bg-card ring-2 ring-foreground';
     }
     case 'syncing': {
-      return 'border-2 border-dashed border-turquoise-deep';
+      return 'border border-dashed border-turquoise-deep';
+    }
+    case 'missed': {
+      return 'bg-charcoal-400/40';
+    }
+    case 'before-join': {
+      return 'bg-muted';
     }
     default: {
-      return 'border-2 border-dashed border-charcoal-400';
+      return 'border border-border bg-card';
     }
   }
 }
 
-/** One batch node with its round marker and visible status label. */
+/** One batch segment with its bar and B-index label. */
 function TrailNodeItem({ node }: Readonly<{ node: TrailNode }>) {
-  const t = useTranslations('research');
-
   return (
-    <li className='flex flex-col items-center gap-1'>
+    <li className='flex flex-1 flex-col items-center gap-1'>
       <div
         data-testid={`batch-chip-${node.batchId}`}
         data-status={node.status}
-        className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold ${nodeClassName(node.status)}`}
-      >
+        className={`h-2 w-full rounded-full ${segmentClassName(node.status)}`}
+      />
+      <span className='text-muted-foreground flex items-center gap-0.5 text-xs'>
         {node.status === 'done' ? (
-          <Check className='text-charcoal-700 h-4 w-4' aria-hidden='true' />
-        ) : (
-          <span>B{node.index}</span>
-        )}
-      </div>
-      <span className='text-muted-foreground text-xs'>
-        {t(`trail.status.${node.status}`)}
+          <Check className='h-3 w-3' aria-hidden='true' />
+        ) : null}
+        B{node.index}
       </span>
     </li>
   );
@@ -125,7 +126,7 @@ export default function BatchTrail({
   return (
     <ol
       aria-label={t('trail.aria', { summary })}
-      className='flex items-start gap-2'
+      className='flex w-full items-start gap-1'
     >
       {nodes.map(node => (
         <TrailNodeItem key={node.batchId} node={node} />
