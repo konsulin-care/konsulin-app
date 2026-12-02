@@ -3,6 +3,7 @@
 import ContentWraper from '@/components/general/content-wraper';
 import EmptyState from '@/components/general/empty-state';
 import PageHeader from '@/components/page-header';
+import PageLayout from '@/components/page-layout';
 import { InputWithIcon } from '@/components/ui/input-with-icon';
 import { useAuth } from '@/context/auth/authContext';
 import { useTranslations } from '@/i18n';
@@ -94,7 +95,7 @@ function InstrumentsGrid({
   }
 
   return (
-    <div className='grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-3'>
+    <div className='grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4'>
       {instruments.map(q => (
         <AssessmentCard
           key={q.id}
@@ -200,7 +201,7 @@ export default function AssessmentsList() {
   const isLoading = curatedLoading || featuredLoading;
 
   return (
-    <>
+    <PageLayout variant='wide'>
       <PageHeader />
 
       <ContentWraper className='pt-4'>
@@ -304,6 +305,6 @@ export default function AssessmentsList() {
         startTransition={startTransition}
         router={router}
       />
-    </>
+    </PageLayout>
   );
 }

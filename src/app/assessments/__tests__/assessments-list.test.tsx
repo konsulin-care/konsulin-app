@@ -142,6 +142,36 @@ describe('AssessmentsList', () => {
     return render(<AssessmentsList />, { wrapper });
   }
 
+  it('renders inside a wide page layout', () => {
+    mockUseCuratedAssessments.mockReturnValue({
+      data: MOCK_CURATED,
+      isLoading: false
+    });
+    mockUseFeaturedAssessments.mockReturnValue({
+      data: MOCK_FEATURED,
+      isLoading: false
+    });
+    const { container } = renderPage();
+    expect(container.querySelector('[data-layout="wide"]')).toBeInTheDocument();
+  });
+
+  it('uses a responsive instruments grid with a 2xl fourth column', () => {
+    mockUseCuratedAssessments.mockReturnValue({
+      data: MOCK_CURATED,
+      isLoading: false
+    });
+    mockUseFeaturedAssessments.mockReturnValue({
+      data: MOCK_FEATURED,
+      isLoading: false
+    });
+    renderPage();
+    const grid = screen.getByText('PHQ-9').closest('.grid');
+    expect(grid).not.toBeNull();
+    expect(grid?.className).toContain('md:grid-cols-2');
+    expect(grid?.className).toContain('lg:grid-cols-3');
+    expect(grid?.className).toContain('2xl:grid-cols-4');
+  });
+
   it('renders the all instruments count', () => {
     mockUseCuratedAssessments.mockReturnValue({
       data: MOCK_CURATED,
