@@ -77,7 +77,7 @@ const MAIN_CLASSNAME =
   'relative left-[calc(50vw_-_50%)] mx-auto flex min-h-full w-full max-w-screen-sm grow flex-col sm:shadow-2xl';
 
 const MAIN_SHELL_CLASSNAME =
-  'md:left-0 md:shadow-none md:border-x md:border-border lg:has-[[data-layout=wide]]:max-w-[1040px] xl:has-[[data-layout=split]]:max-w-[1040px]';
+  'md:left-0 md:shadow-none md:border-x md:border-border lg:has-[[data-layout=wide]]:max-w-none lg:has-[[data-layout=wide]]:border-x-0 2xl:has-[[data-layout=wide]]:max-w-[1440px] xl:has-[[data-layout=split]]:max-w-[1040px]';
 
 /** Main page layout wrapper. */
 function PageContent({

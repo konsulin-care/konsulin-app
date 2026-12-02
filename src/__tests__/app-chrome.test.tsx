@@ -196,6 +196,32 @@ describe('AppChrome', () => {
     expect(main).toHaveClass('md:border-border');
   });
 
+  it('lets the wide layout fill its column from lg and cap at 1440px from 2xl', () => {
+    renderWithProviders(
+      <AppChrome>
+        <span>test</span>
+      </AppChrome>
+    );
+
+    const main = screen.getByRole('main');
+    expect(main).toHaveClass('lg:has-[[data-layout=wide]]:max-w-none');
+    expect(main).toHaveClass('2xl:has-[[data-layout=wide]]:max-w-[1440px]');
+    expect(main).not.toHaveClass('lg:has-[[data-layout=wide]]:max-w-[1040px]');
+  });
+
+  it('drops the main side borders on the wide layout while keeping them narrow', () => {
+    renderWithProviders(
+      <AppChrome>
+        <span>test</span>
+      </AppChrome>
+    );
+
+    const main = screen.getByRole('main');
+    expect(main).toHaveClass('lg:has-[[data-layout=wide]]:border-x-0');
+    expect(main).toHaveClass('md:border-x');
+    expect(main).toHaveClass('max-w-screen-sm');
+  });
+
   it('renders no navigation and no shell attribute on bare routes', () => {
     vi.mocked(usePathname).mockReturnValue('/auth');
 
