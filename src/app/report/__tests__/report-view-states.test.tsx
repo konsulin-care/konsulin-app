@@ -145,8 +145,9 @@ describe('ReportView loading and empty states', () => {
       isLoading: true
     });
 
-    render(<ReportView />);
+    const { container } = render(<ReportView />);
 
+    expect(container.querySelector('[data-layout="wide"]')).not.toBeNull();
     expect(screen.getByTestId('page-header')).toBeInTheDocument();
     expect(screen.getByTestId('report-skeleton')).toBeInTheDocument();
     expect(
@@ -174,8 +175,9 @@ describe('ReportView loading and empty states', () => {
       isLoading: false
     });
 
-    render(<ReportView />);
+    const { container } = render(<ReportView />);
 
+    expect(container.querySelector('[data-layout="wide"]')).not.toBeNull();
     expect(screen.getByTestId('report-empty-not-found')).toBeInTheDocument();
     expect(screen.getByText('Report not found')).toBeInTheDocument();
     expect(screen.queryByTestId('report-skeleton')).not.toBeInTheDocument();

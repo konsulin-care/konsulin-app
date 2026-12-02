@@ -1,31 +1,184 @@
 'use client';
 
 import { CollectiveGoal } from '@/app/research/collective-goal';
+import ContentWraper from '@/components/general/content-wraper';
 import PageHeader from '@/components/page-header';
+import PageLayout from '@/components/page-layout';
 import { useAuth } from '@/context/auth/authContext';
 import { useTranslations } from '@/i18n';
+import { readAnonymousSessionExpiry } from '@/services/anonymous-session';
 import { useResearchProgress } from '@/services/api/research';
-import { latestResponsesByQuestionnaire } from '@/utils/fhir/report';
-import { getNextBatch } from '@/utils/fhir/research-schedule';
+import {
+  batchLabel,
+  latestResponsesByQuestionnaire,
+  trendForQuestionnaire
+} from '@/utils/fhir/report';
+import {
+  getNextBatch,
+  nextBatchWithQuestionnaire
+} from '@/utils/fhir/research-schedule';
+import { guestClaimDeadline } from '@/utils/guest-claim-deadline';
 import { ClipboardList, FileQuestion } from 'lucide-react';
+import { useMemo, type ReactNode } from 'react';
 
 import { ReportFab } from './report-fab';
 import { ReportHero } from './report-hero';
-import { ReportResult, type ReportResultItem } from './report-result';
+import { ReportJumpChips } from './report-jump-chips';
 import { ReportSaveCard } from './report-save-card';
-import { BatchSection } from './report-sections';
 import { ReportSkeleton } from './report-skeleton';
 import { ReportTrail } from './report-trail';
-import { useReportData } from './use-report-data';
+import { ResultCard } from './result-card';
+import { useReportData, type ReportData } from './use-report-data';
+
+/** Centered empty-state block shared by the report's missing-data branches. */
+function ReportEmptyState({
+  testId,
+  icon,
+  message
+}: Readonly<{ testId: string; icon: ReactNode; message: string }>) {
+  return (
+    <div
+      data-testid={testId}
+      className='flex min-h-[300px] flex-col items-center justify-center text-center'
+    >
+      {icon}
+      <p className='text-muted-foreground text-sm'>{message}</p>
+    </div>
+  );
+}
+
+/** Props for the report's two-column content grid. */
+interface ReportGridProps {
+  data: ReportData;
+  isGuest: boolean;
+  isConsented: boolean;
+  deadline: number | null;
+}
+
+/**
+ * Report content grid: the main questionnaire column and the side column.
+ *
+ * Kept as its own component so the JSX depth of the page shell stays within
+ * the project's `react/jsx-max-depth` limit.
+ *
+ * @param props - Report data, guest flag, consent flag and claim deadline.
+ * @returns The report's two-column content grid.
+ */
+function ReportGrid({
+  data,
+  isGuest,
+  isConsented,
+  deadline
+}: Readonly<ReportGridProps>) {
+  const t = useTranslations('common');
+  const {
+    studyId,
+    study,
+    completedVisit,
+    titleMap,
+    responses,
+    today,
+    buckets,
+    stats,
+    latestBatchByQuestionnaire,
+    sortedBatches
+  } = data;
+
+  if (!studyId || !study || !responses) return null;
+
+  const prefix = (index: number) => t('report.batch_prefix', { index });
+  const latest = [...latestResponsesByQuestionnaire(responses)];
+  const jumpItems = latest.map(([questionnaireId]) => ({
+    questionnaireId,
+    title: titleMap.get(questionnaireId)?.title ?? questionnaireId.toUpperCase()
+  }));
+  const nextBatch = getNextBatch(sortedBatches, today);
+
+  return (
+    <div
+      data-testid='report-content'
+      className='grid gap-6 lg:grid-cols-3 2xl:grid-cols-[minmax(0,1fr)_400px]'
+    >
+      <div className='flex flex-col gap-4 lg:col-span-2 2xl:col-span-1'>
+        <ReportHero
+          studyId={studyId}
+          studyTitle={study.study.title}
+          completed={completedVisit}
+          today={today}
+          batches={study.batches}
+          buckets={buckets}
+        />
+
+        <ReportJumpChips items={jumpItems} />
+
+        {latest.map(([questionnaireId, response]) => {
+          const info = titleMap.get(questionnaireId);
+          const trend = trendForQuestionnaire(
+            questionnaireId,
+            buckets,
+            sortedBatches,
+            prefix
+          );
+          const latestBatchId = latestBatchByQuestionnaire.get(questionnaireId);
+          const latestBatch = latestBatchId
+            ? sortedBatches.find(batch => batch.id === latestBatchId)
+            : undefined;
+          const compareBatch = latestBatch
+            ? nextBatchWithQuestionnaire(
+                sortedBatches,
+                questionnaireId,
+                latestBatch.start
+              )
+            : null;
+          return (
+            <ResultCard
+              key={questionnaireId}
+              questionnaireId={questionnaireId}
+              title={info?.title ?? questionnaireId.toUpperCase()}
+              response={response}
+              instrument={info?.instrument ?? null}
+              trend={trend}
+              baselineCompareLabel={
+                compareBatch
+                  ? batchLabel(compareBatch, sortedBatches, prefix)
+                  : null
+              }
+            />
+          );
+        })}
+
+        <p
+          data-testid='report-disclaimer'
+          className='text-muted-foreground text-xs leading-relaxed'
+        >
+          {t('report.disclaimer')}
+        </p>
+      </div>
+
+      <aside className='flex flex-col gap-4'>
+        <ReportTrail study={study} stats={stats} today={today} />
+
+        {isGuest && (
+          <ReportSaveCard
+            studyId={studyId}
+            nextBatch={nextBatch}
+            deadline={deadline}
+          />
+        )}
+
+        <CollectiveGoal study={study.study} isConsented={isConsented} />
+      </aside>
+    </div>
+  );
+}
 
 /**
  * Research participation report for one study.
  *
- * Renders the completion headline (hero), the latest result per
- * questionnaire, the disclaimer, the guest save card, the collective goal
- * line, the batch trail with a one-line stats caption, and the
- * reverse-chronological batch history. The contextual Report FAB owns the
- * guest claim passthrough and the patient action priority.
+ * Renders a wide shell with the completion hero, jump chips, one result card
+ * per questionnaire, the disclaimer footnote and a passive FAB pass-through.
+ * The side column carries the batch trail, the guest save card with its
+ * countdown, and the collective goal line.
  *
  * All data loading and aggregation lives in useReportData.
  */
@@ -34,175 +187,109 @@ export default function ReportView() {
   const { state: authState } = useAuth();
   const isGuest = !authState.isAuthenticated;
   const { data: progress } = useResearchProgress();
-  const {
-    studyId,
-    study,
-    completedVisit,
-    titleMap,
-    responses,
-    durationMap,
-    isPatient,
-    today,
-    buckets,
-    stats,
-    latestBatchByQuestionnaire,
-    sortedBatches,
-    loading
-  } = useReportData();
+  const data = useReportData();
+  const { studyId, study, responses, today, loading } = data;
+
+  const backRoute = studyId ? `/study?id=${studyId}` : '/studies';
+
+  // The guest claim window ends when the anonymous session token expires,
+  // falling back to the earliest guest response plus 24 hours.
+  const deadline = useMemo(
+    () =>
+      isGuest
+        ? guestClaimDeadline({
+            expiresAt: readAnonymousSessionExpiry(),
+            authored: (responses ?? []).map(response => response.authored)
+          })
+        : null,
+    [isGuest, responses]
+  );
 
   if (loading) {
     return (
-      <>
-        <PageHeader
-          pageIndicator={t('report.title')}
-          backRoute={studyId ? `/research?id=${studyId}` : '/research'}
-        />
-        <ReportSkeleton />
-      </>
+      <PageLayout variant='wide'>
+        <PageHeader pageIndicator={t('report.title')} backRoute={backRoute} />
+        <ContentWraper className='pt-4'>
+          <div className='px-4 pb-28 md:pb-8'>
+            <ReportSkeleton />
+          </div>
+        </ContentWraper>
+      </PageLayout>
     );
   }
 
   if (!studyId || !study) {
     return (
-      <>
-        <PageHeader pageIndicator={t('report.title')} backRoute='/research' />
-        <div className='bg-card mt-[-24px] flex grow flex-col rounded-t-[16px] p-4'>
-          <div
-            data-testid='report-empty-not-found'
-            className='flex min-h-[300px] flex-col items-center justify-center text-center'
-          >
-            <FileQuestion
-              aria-hidden='true'
-              className='text-muted-foreground mb-2 h-8 w-8'
+      <PageLayout variant='wide'>
+        <PageHeader pageIndicator={t('report.title')} backRoute={backRoute} />
+        <ContentWraper className='pt-4'>
+          <div className='px-4 pb-28 md:pb-8'>
+            <ReportEmptyState
+              testId='report-empty-not-found'
+              icon={
+                <FileQuestion
+                  aria-hidden='true'
+                  className='text-muted-foreground mb-2 h-8 w-8'
+                />
+              }
+              message={t('report.not_found')}
             />
-            <p className='text-muted-foreground text-sm'>
-              {t('report.not_found')}
-            </p>
           </div>
-        </div>
-      </>
+        </ContentWraper>
+      </PageLayout>
     );
   }
 
   if (!responses || responses.length === 0) {
     return (
-      <>
-        <PageHeader
-          pageIndicator={t('report.title')}
-          backRoute={`/research?id=${studyId}`}
-        />
-        <div className='bg-card mt-[-24px] flex grow flex-col rounded-t-[16px] p-4'>
-          <div
-            data-testid='report-empty-no-assessments'
-            className='flex min-h-[300px] flex-col items-center justify-center text-center'
-          >
-            <ClipboardList
-              aria-hidden='true'
-              className='text-muted-foreground mb-2 h-8 w-8'
+      <PageLayout variant='wide'>
+        <PageHeader pageIndicator={t('report.title')} backRoute={backRoute} />
+        <ContentWraper className='pt-4'>
+          <div className='px-4 pb-28 md:pb-8'>
+            <ReportEmptyState
+              testId='report-empty-no-assessments'
+              icon={
+                <ClipboardList
+                  aria-hidden='true'
+                  className='text-muted-foreground mb-2 h-8 w-8'
+                />
+              }
+              message={t('report.no_assessments')}
             />
-            <p className='text-muted-foreground text-sm'>
-              {t('report.no_assessments')}
-            </p>
           </div>
-        </div>
-      </>
+        </ContentWraper>
+      </PageLayout>
     );
   }
 
-  const hasCompletedBatches = [...buckets.values()].some(
-    batchResponses => batchResponses.length > 0
-  );
-  const nextBatch = getNextBatch(sortedBatches, today);
-  const resultItems: ReportResultItem[] = [
-    ...latestResponsesByQuestionnaire(responses)
-  ].map(([questionnaireId, response]) => {
-    const info = titleMap.get(questionnaireId);
-    return {
-      questionnaireId,
-      title: info?.title ?? questionnaireId,
-      response,
-      instrument: info?.instrument ?? null
-    };
-  });
-  const isConsented = (progress?.consentedStudyIds ?? []).includes(studyId);
+  const isConsented = studyId
+    ? (progress?.consentedStudyIds ?? []).includes(studyId)
+    : false;
 
   return (
-    <>
-      <PageHeader
-        pageIndicator={t('report.title')}
-        backRoute={`/research?id=${studyId}`}
-      />
-      <div
-        data-testid='report-content'
-        className='bg-card mt-[-24px] flex grow flex-col rounded-t-[16px] p-4 pb-28'
-      >
-        <ReportHero
-          studyTitle={study.study.title}
-          completed={completedVisit}
-          today={today}
-          batches={study.batches}
-          buckets={buckets}
-          durationByQuestionnaire={durationMap}
-          isPatient={isPatient}
-          latestBatchByQuestionnaire={latestBatchByQuestionnaire}
-        />
-
-        {isGuest && (
-          <div className='mt-4'>
-            <ReportSaveCard studyId={studyId} nextBatch={nextBatch} />
-          </div>
-        )}
-
-        <ReportResult items={resultItems} />
-
-        <footer
-          data-testid='report-disclaimer'
-          className='bg-muted text-muted-foreground mt-4 rounded-xl p-4 text-xs leading-relaxed'
-        >
-          {t('report.disclaimer')}
-        </footer>
-
-        <section data-testid='report-collective' className='mt-4'>
-          <p className='text-foreground mb-2 text-sm font-semibold'>
-            {t('report.thanks')}
-          </p>
-          <CollectiveGoal
-            study={study.study}
+    <PageLayout variant='wide'>
+      <PageHeader pageIndicator={t('report.title')} backRoute={backRoute} />
+      <ContentWraper className='pt-4'>
+        <div className='px-4 pb-28 md:pb-8'>
+          <ReportGrid
+            data={data}
             isGuest={isGuest}
             isConsented={isConsented}
+            deadline={deadline}
           />
-        </section>
-
-        <div className='mt-4'>
-          <ReportTrail study={study} stats={stats} today={today} />
         </div>
+      </ContentWraper>
 
-        {hasCompletedBatches &&
-          [...sortedBatches].toReversed().map(batch => {
-            const batchResponses = buckets.get(batch.id) ?? [];
-            if (batchResponses.length === 0) return null;
-            return (
-              <BatchSection
-                key={batch.id}
-                batch={batch}
-                sortedBatches={sortedBatches}
-                responses={batchResponses}
-                titleMap={titleMap}
-                buckets={buckets}
-                latestBatchByQuestionnaire={latestBatchByQuestionnaire}
-              />
-            );
-          })}
-      </div>
       <ReportFab
         study={study}
         studyId={studyId}
         today={today}
         isGuest={isGuest}
         hasResponses={responses.length > 0}
-        isPatient={isPatient}
+        isPatient={Boolean(authState.userInfo?.fhirId)}
         fhirId={authState.userInfo?.fhirId}
+        claimDeadline={deadline}
       />
-    </>
+    </PageLayout>
   );
 }
