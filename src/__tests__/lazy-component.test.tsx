@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock next/dynamic to verify options passed
 vi.mock('next/dynamic', () => {
@@ -87,6 +87,14 @@ describe('lazyComponent', () => {
 });
 
 describe('withChunkRetry', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('retries on ChunkLoadError and succeeds', async () => {
     const loader = vi
       .fn()
@@ -96,10 +104,11 @@ describe('withChunkRetry', () => {
       });
 
     const retryLoader = withChunkRetry(loader);
-    const result = await retryLoader();
+    const assertion = expect(retryLoader()).resolves.toHaveProperty('default');
+    await vi.advanceTimersByTimeAsync(10_000);
+    await assertion;
 
     expect(loader).toHaveBeenCalledTimes(2);
-    expect(result).toHaveProperty('default');
   });
 
   it('throws immediately for non-chunk errors', async () => {
@@ -115,10 +124,12 @@ describe('withChunkRetry', () => {
     const loader = vi.fn().mockRejectedValue(createChunkError());
 
     const retryLoader = withChunkRetry(loader);
-
-    await expect(retryLoader()).rejects.toMatchObject({
+    const assertion = expect(retryLoader()).rejects.toMatchObject({
       name: 'ChunkLoadError'
     });
+    await vi.advanceTimersByTimeAsync(10_000);
+    await assertion;
+
     expect(loader).toHaveBeenCalledTimes(3);
   });
 
