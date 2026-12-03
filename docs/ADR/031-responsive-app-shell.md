@@ -10,21 +10,18 @@ date: 2026-07-20
 The app is a static Next.js export whose only navigation and primary action is
 the floating action button (FAB) speed-dial. That works on phones, but on
 tablets and desktops the FAB wastes horizontal space and hides the role
-destinations behind a toggle.
-
-We need a persistent navigation shell for wider viewports without changing the
-phone experience, without a load flash (the export is static), and without
-duplicating the FAB's nav and action logic.
+destinations behind a toggle. We need a persistent shell for wider viewports
+without changing phones, without a load flash (the export is static), and
+without duplicating the FAB's nav and action logic.
 
 # Decision
 
 Three width tiers, using Tailwind's default breakpoints:
 
-- **phone** (`< 768px`): nothing changes. The FAB remains the navigation and
-  the primary action.
+- **phone** (`< 768px`): nothing changes. The FAB stays the navigation and the
+  primary action.
 - **md** (`768px`): a 96px rail — icon plus a two-line short label
-  (`line-clamp-2`). The primary action becomes a rail tile (icon + two-line
-  label).
+  (`line-clamp-2`). The primary action becomes a rail tile.
 - **lg** (`1024px` and up): a 240px sidebar — icon and label side by side. The
   primary action becomes a labelled button.
 
@@ -56,8 +53,7 @@ and re-centres fixed overlays on the content area. Nav uses `z-30`, below
 drawers and overlays.
 
 **Bare routes** (`/auth`, `/logout`, `/remove-account`, `/unauthorized`,
-`/~offline` and their subpaths) render no nav. `/admin` keeps `AdminShell`
-untouched.
+`/~offline` and their subpaths) render no nav. `/admin` keeps `AdminShell`.
 
 **Overlay exception.** Scoped to overlays, which only open after a user action,
 so a media query at render time causes no flash. From `768px` `AppDrawer`
@@ -83,3 +79,10 @@ All new layout classes are `md:`/`lg:`/`xl:`-prefixed so phones are unchanged.
   exception scoped to user-initiated overlays.
 - `PageLayout` ships unused until plan 038 adopts it per page.
 - The nav must stay below drawers (`z-30`) so overlays keep their stacking.
+
+# Amendment (2026-07-21)
+
+The `wide` variant is now fluid instead of a fixed 1040px column: it fills the
+content area from `lg` and caps at 1440px from `2xl` (no 1920 cap). It also
+drops the main side borders. `/assessments`, `/assessments?id=` and `/report`
+adopt `wide`.

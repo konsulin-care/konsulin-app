@@ -39,7 +39,7 @@ Browser: supertokens-auth-react → manages session → sets cookies
 | `sAccessToken`    | true     | Lax      | config | -1\*    | SuperTokens SDK          |
 | `sRefreshToken`   | true     | Lax      | config | -1\*    | SuperTokens SDK          |
 | `sIdRefreshToken` | true     | Lax      | config | -1\*    | SuperTokens SDK          |
-| `anon_session`    | true     | Lax      | config | 24h     | Backend API via proxy    |
+| `anon_session`    | true     | Lax      | config | session | Backend API via proxy    |
 | `redirect_intent` | false    | Lax      | config | 300s    | JS document.cookie       |
 | `_gorilla_csrf`   | true     | Lax      | config | session | CSRF middleware          |
 
@@ -50,7 +50,7 @@ Browser: supertokens-auth-react → manages session → sets cookies
 1. User visits app for the first time — no cookies exist.
 2. Go BFF `OptionalAuth` middleware: no auth cookie, no `anon_session` cookie → injects `{Role: "Guest"}` with empty GuestID. Request proceeds to Next.js.
 3. React hydrates, calls `ensureAnonymousSession()` → `POST /api/v1/auth/anonymous-session` (proxied to backend).
-4. Backend creates anonymous session, returns `{ guest_id, token }` in body and sets `Set-Cookie: anon_session=<JWT>` (HttpOnly, 24h).
+4. Backend creates anonymous session, returns `{ guest_id, token }` in body and sets `Set-Cookie: anon_session=<JWT>` (HttpOnly, browser-session cookie: no Expires/Max-Age). The JWT `exp` is fixed at creation + 24h; reuse returns the same token and never extends it.
 5. Browser stores `anon_session` cookie. Client uses `guest_id` from response body for FHIR Identifiers.
 6. Next page navigation: Go BFF middleware reads `anon_session` cookie, decodes JWT payload → injects `{GuestID, Role: "Guest", Token}` into request context.
 
