@@ -28,11 +28,55 @@ const SOURCE_SELECTORS = [];
 
 /**
  * Raw colour and off-scale utility guards.
- * Filled in by T12.
+ *
+ * Mirrors `RAW_COLOR_PATTERNS` in
+ * `src/styles/__tests__/raw-color-scan.ts` so the lint rules and the
+ * stylesheet scan agree on the guarded forms.
  *
  * @type {Array<{ selector: string, message: string }>}
  */
-const RAW_COLOR_SELECTORS = [];
+const RAW_COLOR_SELECTORS = [
+  ...classGuard(
+    String.raw`/#[0-9a-fA-F]{6}\b/`,
+    'raw six-digit hex colour; use a design token'
+  ),
+  ...classGuard(
+    String.raw`/text-\[1[01]px\]/`,
+    'raw 10px/11px text size; use a token text utility'
+  ),
+  ...classGuard(
+    String.raw`/var\(--(secondary|soft-gray|muted|primary|border)\)/`,
+    'legacy CSS variable; use a design token'
+  ),
+  ...classGuard(
+    String.raw`/\b(text|bg|border)-(gray|slate)-\d{2,3}\b/`,
+    'neutral gray/slate utility; use a design token'
+  ),
+  ...classGuard(
+    String.raw`/\bbg-white\b/`,
+    'bg-white is not a token; use bg-surface or bg-background'
+  ),
+  ...classGuard(
+    String.raw`/\btext-black\b/`,
+    'text-black is not a token; use text-foreground'
+  ),
+  ...classGuard(
+    String.raw`/\btext-teal-\d{2,3}\b/`,
+    'raw teal utility; use the turquoise tokens'
+  ),
+  ...classGuard(
+    String.raw`/\btext-secondary(?![\w-])/`,
+    'text-secondary is not a token; use text-secondary-foreground'
+  ),
+  ...classGuard(
+    String.raw`/\b(text|bg|border)-(red|amber|green|blue)-\d{2,3}\b/`,
+    'raw status colour utility; use the status tokens'
+  ),
+  ...classGuard(
+    String.raw`/\b(?:text|bg|border|ring|from|to|via|fill|stroke|outline|divide|placeholder)-(?:primary|secondary|accent|card|popover|muted|border|input|foreground|background|danger|warning|success|destructive|turquoise)-(?:50|100|200|300|400|500|600|700|800|900|950)\b/`,
+    'numbered utility on a token family with no numeric scale'
+  )
+];
 
 /**
  * Guard that keeps displayed strings in translation calls instead of raw JSX

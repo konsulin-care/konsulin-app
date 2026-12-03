@@ -94,3 +94,48 @@ describe('legacy class guards', () => {
     expect(guardMessages(messages)).toEqual([]);
   });
 });
+
+describe('raw colour guards', () => {
+  it('flags six-digit hex, bg-white and neutral gray class strings', () => {
+    const messages = guardMessages(
+      lint(
+        'export const Sample = () => <div className="bg-[#13c2c2] bg-white text-gray-500" />;'
+      )
+    );
+    const text = messages.map(message => message.message).join('\n');
+
+    expect(messages).toHaveLength(3);
+    expect(text).toContain('raw six-digit hex');
+    expect(text).toContain('bg-white');
+    expect(text).toContain('neutral gray/slate');
+  });
+
+  it('flags raw colours inside template literals', () => {
+    const messages = guardMessages(
+      lint(
+        'export const Sample = () => <div className={`bg-[#13c2c2] text-[10px]`} />;'
+      )
+    );
+
+    expect(messages).toHaveLength(2);
+  });
+
+  it('reports nothing for a six-digit hex literal in src/styles/tokens.ts', () => {
+    const messages = guardMessages(
+      lint(
+        "export const TOKENS = { paper: '#FAFAF8' } as const;",
+        'src/styles/tokens.ts'
+      )
+    );
+
+    expect(messages).toEqual([]);
+  });
+
+  it('still flags raw colours outside the allowlist', () => {
+    const messages = guardMessages(
+      lint("export const Sample = { tone: '#13c2c2' };", 'src/utils/sample.ts')
+    );
+
+    expect(messages).toHaveLength(1);
+  });
+});
