@@ -1,5 +1,6 @@
 import { format, parseISO } from 'date-fns';
-import { enUS, id } from 'date-fns/locale';
+import { enUS } from 'date-fns/locale/en-US';
+import { id } from 'date-fns/locale/id';
 
 import type { Locale } from '@/lib/locale';
 
