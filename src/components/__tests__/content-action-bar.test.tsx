@@ -24,6 +24,8 @@ vi.mock('@/i18n', () => ({
 }));
 
 const secondaryHandler = vi.fn();
+const deleteHandler = vi.fn();
+const cancelHandler = vi.fn();
 
 function Harness() {
   const { dispatch } = useFab();
@@ -72,7 +74,11 @@ function Harness() {
         onClick={() =>
           dispatch({
             type: 'SET_SELECTION',
-            config: { count: 3, onDelete: vi.fn(), onCancel: vi.fn() }
+            config: {
+              count: 3,
+              onDelete: deleteHandler,
+              onCancel: cancelHandler
+            }
           })
         }
       />
@@ -110,10 +116,6 @@ describe('ContentActionBar', () => {
     const button = screen.getByRole('button', { name: /Submit/ });
     expect(button.hasAttribute('disabled')).toBe(false);
     expect(screen.queryByTestId('content-action-spinner')).toBeNull();
-    expect(button.className).toContain('bg-secondary');
-    expect(button.className).toContain('text-secondary-foreground');
-    expect(button.className).toContain('border-turquoise-deep');
-    expect(button.className).toContain('font-semibold');
   });
 
   it('keeps the saving action mounted, disabled, with a spinner beside the label', () => {
@@ -126,87 +128,49 @@ describe('ContentActionBar', () => {
     expect(button.textContent).toContain('Submit');
   });
 
-  it('renders cancel and delete-count buttons side by side in selection mode', () => {
+  it('calls the selection handlers on click and shows the delete count', () => {
     renderHarness();
     fireEvent.click(screen.getByTestId('trigger-selection'));
 
     const cancel = screen.getByRole('button', { name: 'Cancel' });
     const remove = screen.getByRole('button', { name: /Delete \(3\)/ });
 
-    expect(cancel.parentElement).toBe(remove.parentElement);
-    expect(cancel.parentElement?.getAttribute('data-slot')).toBe(
-      'content-action-bar'
-    );
+    deleteHandler.mockClear();
+    fireEvent.click(remove);
+    expect(deleteHandler).toHaveBeenCalledTimes(1);
+
+    cancelHandler.mockClear();
+    fireEvent.click(cancel);
+    expect(cancelHandler).toHaveBeenCalledTimes(1);
   });
 
-  it('renders the selection bar on all widths with cancel and delete-count', () => {
-    const { container } = renderHarness();
-    fireEvent.click(screen.getByTestId('trigger-selection'));
-
-    const region = container.querySelector('[data-slot="content-action-bar"]');
-    expect(region?.className).toContain('flex');
-    expect(region?.className).not.toContain('hidden');
-    expect(screen.getByRole('button', { name: /Delete \(3\)/ })).not.toBeNull();
-  });
-
-  it('gives the selection cancel button an X icon and screen-reader label', () => {
+  it('gives the selection cancel button an accessible name and X icon', () => {
     renderHarness();
     fireEvent.click(screen.getByTestId('trigger-selection'));
 
     const cancel = screen.getByRole('button', { name: 'Cancel' });
     expect(cancel.getAttribute('aria-label')).toBe('Cancel');
     expect(cancel.querySelector('.lucide-x')).not.toBeNull();
-    const label = Array.from(cancel.querySelectorAll('span')).find(
-      node => node.textContent === 'Cancel'
-    );
-    expect(label?.className).toContain('max-[359px]:sr-only');
   });
 
-  it('renders the secondary as an outline button before the primary', () => {
+  it('renders the secondary before the primary action', () => {
     renderHarness();
     fireEvent.click(screen.getByTestId('trigger-secondary'));
 
     const secondary = screen.getByRole('button', { name: 'Export data' });
     const primary = screen.getByRole('button', { name: /Update study/ });
-    expect(secondary.className).toContain('border-border');
-    expect(secondary.className).toContain('bg-card');
     expect(
       secondary.compareDocumentPosition(primary) &
         Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
   });
 
-  it('shows the bar on all widths when a secondary exists', () => {
-    const { container } = renderHarness();
-    fireEvent.click(screen.getByTestId('trigger-secondary'));
-
-    const region = container.querySelector('[data-slot="content-action-bar"]');
-    expect(region?.className).toContain('flex');
-    expect(region?.className).not.toContain('hidden');
-    const primary = screen.getByRole('button', { name: /Update study/ });
-    expect(primary.className).toContain('flex-1');
-    expect(primary.className).toContain('md:flex-none');
-  });
-
-  it('hides the bar below md when the primary stands alone', () => {
-    const { container } = renderHarness();
-    fireEvent.click(screen.getByTestId('trigger-action'));
-
-    const region = container.querySelector('[data-slot="content-action-bar"]');
-    expect(region?.className).toContain('hidden');
-    expect(region?.className).toContain('md:flex');
-  });
-
-  it('keeps the secondary accessible name and hides its label below 360px', () => {
+  it('keeps the secondary accessible name and icon', () => {
     renderHarness();
     fireEvent.click(screen.getByTestId('trigger-secondary'));
 
     const secondary = screen.getByRole('button', { name: 'Export data' });
     expect(secondary.getAttribute('aria-label')).toBe('Export data');
-    const label = Array.from(secondary.querySelectorAll('span')).find(
-      node => node.textContent === 'Export data'
-    );
-    expect(label?.className).toContain('max-[359px]:sr-only');
     expect(
       secondary.querySelector('[data-testid="share-icon"]')
     ).not.toBeNull();

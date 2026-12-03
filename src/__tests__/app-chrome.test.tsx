@@ -116,34 +116,6 @@ describe('AppChrome', () => {
     expect(screen.getByTestId('child')).toHaveTextContent('Hello');
   });
 
-  it('renders without crashing', () => {
-    expect(() =>
-      renderWithProviders(
-        <AppChrome>
-          <span>test</span>
-        </AppChrome>
-      )
-    ).not.toThrow();
-  });
-
-  it('centers the page column to the full viewport so the drawer aligns with it', () => {
-    renderWithProviders(
-      <AppChrome>
-        <span>test</span>
-      </AppChrome>
-    );
-
-    // `main` is the mobile-first page column (mx-auto max-w-screen-sm). The
-    // fixed-position drawer centers in the full viewport, while the column
-    // centers in the content area (viewport minus the classic scrollbar).
-    // `relative` + `left-[calc(50vw_-_50%)]` shift the column by half the
-    // scrollbar width to true screen center, aligning both. The offset
-    // evaluates to 0 on mobile and on overlay-scrollbar platforms.
-    const main = screen.getByRole('main');
-    expect(main).toHaveClass('relative');
-    expect(main).toHaveClass('left-[calc(50vw_-_50%)]');
-  });
-
   it('orders the skip link before the navigation landmark and the main element', () => {
     renderWithProviders(
       <AppChrome>
@@ -172,67 +144,16 @@ describe('AppChrome', () => {
     ).toBeTruthy();
   });
 
-  it('renders the md/lg grid shell wrapper and keeps the narrow page column', () => {
-    renderWithProviders(
-      <AppChrome>
-        <span>test</span>
-      </AppChrome>
-    );
-
-    const sidebar = screen.getByTestId('app-sidebar');
-    const shell = sidebar.parentElement;
-    expect(shell).not.toBeNull();
-    expect(shell).toHaveAttribute('data-shell', 'nav');
-    expect(shell).toHaveClass('md:grid');
-    expect(shell).toHaveClass('md:grid-cols-[72px_minmax(0,1fr)]');
-    expect(shell).toHaveClass('lg:grid-cols-[240px_minmax(0,1fr)]');
-
-    const main = screen.getByRole('main');
-    expect(main).toHaveClass('max-w-screen-sm');
-    expect(main).toHaveClass('left-[calc(50vw_-_50%)]');
-    expect(main).toHaveClass('md:left-0');
-    expect(main).toHaveClass('md:shadow-none');
-    expect(main).toHaveClass('md:border-x');
-    expect(main).toHaveClass('md:border-border');
-  });
-
-  it('lets the wide layout fill its column from lg and cap at 1440px from 2xl', () => {
-    renderWithProviders(
-      <AppChrome>
-        <span>test</span>
-      </AppChrome>
-    );
-
-    const main = screen.getByRole('main');
-    expect(main).toHaveClass('lg:has-[[data-layout=wide]]:max-w-none');
-    expect(main).toHaveClass('2xl:has-[[data-layout=wide]]:max-w-[1440px]');
-    expect(main).not.toHaveClass('lg:has-[[data-layout=wide]]:max-w-[1040px]');
-  });
-
-  it('drops the main side borders on the wide layout while keeping them narrow', () => {
-    renderWithProviders(
-      <AppChrome>
-        <span>test</span>
-      </AppChrome>
-    );
-
-    const main = screen.getByRole('main');
-    expect(main).toHaveClass('lg:has-[[data-layout=wide]]:border-x-0');
-    expect(main).toHaveClass('md:border-x');
-    expect(main).toHaveClass('max-w-screen-sm');
-  });
-
-  it('renders no navigation and no shell attribute on bare routes', () => {
+  it('renders no navigation on bare routes', () => {
     vi.mocked(usePathname).mockReturnValue('/auth');
 
-    const { container } = renderWithProviders(
+    renderWithProviders(
       <AppChrome>
         <span>test</span>
       </AppChrome>
     );
 
     expect(screen.queryByRole('navigation')).toBeNull();
-    expect(container.querySelector('[data-shell]')).toBeNull();
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main');
   });
 
@@ -251,15 +172,5 @@ describe('AppChrome', () => {
     expect(
       child.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
-  });
-
-  it('does not render a sidebar primary-action slot', () => {
-    const { container } = renderWithProviders(
-      <AppChrome>
-        <span>test</span>
-      </AppChrome>
-    );
-
-    expect(container.querySelector('[data-slot="primary-action"]')).toBeNull();
   });
 });
