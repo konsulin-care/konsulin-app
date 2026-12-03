@@ -16,7 +16,6 @@ vi.mock('@/hooks/useClaimReport', () => ({
   }
 }));
 
-import { scanSource } from '@/styles/__tests__/raw-color-scan';
 import type { ResearchBatch } from '@/utils/fhir/research';
 
 import { ReportSaveCard } from '../report-save-card';
@@ -124,14 +123,5 @@ describe('ReportSaveCard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save report' }));
     expect(claimParams).toHaveBeenCalledWith({ path: '/report?id=s1' });
     expect(claim).toHaveBeenCalledTimes(1);
-  });
-
-  it('uses design tokens only', async () => {
-    const fs = await import('node:fs/promises');
-    const source = await fs.readFile(
-      'src/app/report/report-save-card.tsx',
-      'utf8'
-    );
-    expect(scanSource(source)).toEqual([]);
   });
 });

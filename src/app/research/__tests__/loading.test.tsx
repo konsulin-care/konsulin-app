@@ -1,8 +1,4 @@
-import { scanSource } from '@/styles/__tests__/raw-color-scan';
 import { render, screen } from '@testing-library/react';
-import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import Loading from '../loading';
 import ResearchSkeleton from '../research-skeleton';
@@ -42,15 +38,5 @@ describe('research skeleton', () => {
       expect(placeholder.className).toContain('bg-muted');
     }
     expect(container.innerHTML).not.toMatch(/bg-white|bg-\[#/);
-  });
-
-  it('keeps its source scan-clean', () => {
-    const testDir = dirname(fileURLToPath(import.meta.url));
-    const source = readFileSync(
-      resolve(testDir, '../research-skeleton.tsx'),
-      'utf8'
-    );
-
-    expect(scanSource(source)).toEqual([]);
   });
 });

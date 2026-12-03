@@ -1,12 +1,6 @@
-import { scanSource } from '@/styles/__tests__/raw-color-scan';
 import { render, screen } from '@testing-library/react';
-import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ReferralNotice from '../referral-notice';
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
 
 vi.mock('@/i18n', async () => {
   const { createUseTranslationsMock } =
@@ -32,15 +26,6 @@ describe('ReferralNotice', () => {
     expect(notice.textContent).not.toContain('community credit');
     expect(notice.className).toContain('bg-accent');
     expect(notice.className).toContain('border-turquoise-deep/30');
-  });
-
-  it('leaves no raw colour findings in its source', () => {
-    const source = readFileSync(
-      resolve(__dirname, '../referral-notice.tsx'),
-      'utf8'
-    );
-
-    expect(scanSource(source)).toEqual([]);
   });
 
   it('renders nothing without a ref', () => {

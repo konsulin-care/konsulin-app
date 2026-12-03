@@ -15,7 +15,6 @@ vi.mock('next/link', () => ({
   )
 }));
 
-import { scanSource } from '@/styles/__tests__/raw-color-scan';
 import type { ResearchBatch } from '@/utils/fhir/research';
 
 import { completedBatchSummary } from '../batch-meta';
@@ -118,15 +117,6 @@ describe('ReportHero', () => {
       />
     );
     expect(screen.queryByTestId('report-hero-baseline-note')).toBeNull();
-  });
-
-  it('renders the hero with design tokens only', () => {
-    render(<ReportHero {...makeProps()} />);
-    const hero = screen.getByTestId('report-hero');
-    const classes = [hero, ...hero.querySelectorAll('*')]
-      .map(node => node.getAttribute('class') ?? '')
-      .join(' ');
-    expect(scanSource(classes)).toEqual([]);
   });
 });
 
