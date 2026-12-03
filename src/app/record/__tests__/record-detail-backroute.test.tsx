@@ -20,6 +20,9 @@ vi.mock('@/context/auth/authContext', () => ({
 vi.mock('@/app/not-found', () => ({
   default: () => <div data-testid='mock-notfound'>Not Found</div>
 }));
+vi.mock('@/app/record/record-soap', () => ({
+  default: () => <div data-testid='mock-record-soap' />
+}));
 vi.mock('@/app/record/record-journal', () => ({
   default: () => <div data-testid='mock-record-journal'>Journal</div>
 }));
