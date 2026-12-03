@@ -95,6 +95,60 @@ describe('legacy class guards', () => {
   });
 });
 
+describe('translation literal guards', () => {
+  it('flags literal display attributes but not translation calls', () => {
+    const flagged = guardMessages(
+      lint(
+        "export const Sample = () => <input placeholder='Search' aria-label='Close' />;"
+      )
+    );
+
+    expect(flagged).toHaveLength(2);
+    expect(flagged.map(message => message.message)).toEqual([
+      'Translate this attribute with t()',
+      'Translate this attribute with t()'
+    ]);
+
+    const allowed = guardMessages(
+      lint(
+        "export const Sample = () => <input placeholder={t('search')} aria-label={t('close')} />;"
+      )
+    );
+
+    expect(allowed).toEqual([]);
+  });
+
+  it('flags literal toast arguments but not translated or interpolated text', () => {
+    const flagged = guardMessages(
+      lint(
+        "export const run = () => { toast('Saved'); toast.success('Saved'); };"
+      )
+    );
+
+    expect(flagged).toHaveLength(2);
+    expect(flagged[0].message).toContain('Translate toast text with t()');
+
+    const allowed = guardMessages(
+      lint(
+        "export const run = (name: string) => { toast(t('saved')); toast.success(t('saved')); toast(`Hello ${name}`); toast.success(`Hello ${name}`); };"
+      )
+    );
+
+    expect(allowed).toEqual([]);
+  });
+
+  it('reports nothing for literal display attributes under admin surfaces', () => {
+    const messages = guardMessages(
+      lint(
+        "export const Sample = () => <input placeholder='Search' />;",
+        'src/components/admin/sample.tsx'
+      )
+    );
+
+    expect(messages).toEqual([]);
+  });
+});
+
 describe('raw colour guards', () => {
   it('flags six-digit hex, bg-white and neutral gray class strings', () => {
     const messages = guardMessages(

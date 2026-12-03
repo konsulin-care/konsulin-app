@@ -3,6 +3,10 @@
  *
  * The selector groups are kept in one module so tests can run them through the
  * ESLint `Linter` API without loading the full project config.
+ *
+ * Existing violations are ratcheted through `eslint-suppressions.json`. When a
+ * suppressed violation is fixed, run `npx eslint src --prune-suppressions` to
+ * drop the stale entry.
  */
 
 /**
@@ -79,12 +83,48 @@ const RAW_COLOR_SELECTORS = [
 ];
 
 /**
+ * Attributes whose literal values are displayed to the user and must go
+ * through a translation call.
+ *
+ * @type {string}
+ */
+const ATTRS = 'placeholder|title|aria-label|alt|label|ctaLabel|subtitle|description';
+
+/**
  * Guard that keeps displayed strings in translation calls instead of raw JSX
- * text. The literal detector itself is filled in by T18.
+ * attribute values or toast arguments. JSX text children are added by T18.
+ *
+ * When a suppressed violation is fixed locally, run
+ * `npx eslint src --prune-suppressions` to drop the stale entry from
+ * `eslint-suppressions.json`.
  *
  * @type {Array<{ selector: string, message: string }>}
  */
-const LITERAL_SELECTORS = [];
+const LITERAL_SELECTORS = [
+  {
+    selector: `JSXAttribute[name.name=/^(${ATTRS})$/] > Literal`,
+    message: 'Translate this attribute with t()'
+  },
+  {
+    selector: "CallExpression[callee.name='toast'][arguments.0.type='Literal']",
+    message: 'Translate toast text with t()'
+  },
+  {
+    selector:
+      "CallExpression[callee.object.name='toast'][arguments.0.type='Literal']",
+    message: 'Translate toast text with t()'
+  },
+  {
+    selector:
+      "CallExpression[callee.name='toast'][arguments.0.type='TemplateLiteral'][arguments.0.expressions.length=0]",
+    message: 'Translate toast text with t()'
+  },
+  {
+    selector:
+      "CallExpression[callee.object.name='toast'][arguments.0.type='TemplateLiteral'][arguments.0.expressions.length=0]",
+    message: 'Translate toast text with t()'
+  }
+];
 
 /**
  * Legacy Tailwind class names that no longer map to a design token.
