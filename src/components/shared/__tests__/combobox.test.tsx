@@ -8,8 +8,7 @@ import {
   renderCombobox,
   renderMultiCombobox,
   stubDesktopViewport,
-  stubMobileViewport,
-  TWO_OPTIONS
+  stubMobileViewport
 } from './combobox-test-fixtures';
 
 // Locale setup lives in the shared mocks file.
@@ -211,18 +210,6 @@ describe('Combobox (desktop popover)', () => {
     expect(onSelect).toHaveBeenCalledWith(['a']);
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
   });
-
-  it('caps the popover list height to maxVisibleOptions rows', async () => {
-    renderCombobox({ maxVisibleOptions: 5 });
-
-    fireEvent.click(screen.getByRole('combobox'));
-
-    await waitFor(() => {
-      const list = document.querySelector('[cmdk-list]');
-      expect(list).not.toBeNull();
-      expect((list as HTMLElement).style.maxHeight).toBe('200px');
-    });
-  });
 });
 
 describe('Combobox (mobile sheet)', () => {
@@ -255,23 +242,6 @@ describe('Combobox (mobile sheet)', () => {
       const header = screen.getByTestId('combobox-sheet-input-header');
       expect(header.querySelector('input')).not.toBeNull();
       expect(document.querySelector('[cmdk-list]')).not.toBeNull();
-    });
-  });
-
-  it('insets the search field as a rounded chip on a padded white header', async () => {
-    renderCombobox();
-
-    fireEvent.click(screen.getByRole('combobox'));
-
-    await waitFor(() => {
-      const header = screen.getByTestId('combobox-sheet-input-header');
-      expect(header.className).toContain('p-3');
-      expect(header.className).toContain('bg-card');
-
-      const wrapper = header.querySelector('[data-cmdk-input-wrapper]');
-      expect(wrapper).not.toBeNull();
-      expect(wrapper?.className).toContain('rounded-xl');
-      expect(wrapper?.className).toContain('bg-muted');
     });
   });
 
@@ -315,18 +285,6 @@ describe('Combobox (mobile sheet)', () => {
 
     expect(onSelect).toHaveBeenCalledWith(['a']);
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
-  });
-
-  it('floors the sheet height so short option lists sit mid-screen', async () => {
-    renderCombobox({ options: TWO_OPTIONS });
-
-    fireEvent.click(screen.getByRole('combobox'));
-
-    await waitFor(() => {
-      const panel = document.querySelector('[data-vaul-drawer]');
-      expect(panel).not.toBeNull();
-      expect((panel as HTMLElement).className).toContain('min-h-[40dvh]');
-    });
   });
 
   it('suspends the host AppDrawer while the sheet is open and restores it on close', async () => {

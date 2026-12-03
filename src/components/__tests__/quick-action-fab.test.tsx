@@ -206,12 +206,12 @@ const MENU_ITEMS =
   /Self Checkup|Write Journal|View Schedule|Get Recommendation/;
 
 describe('QuickActionFab', () => {
-  it('renders as a circle with plus icon by default', () => {
+  it('exposes a labelled toggle that starts collapsed', () => {
     const { container } = renderFab();
     const fabButton = getFabButton(container);
-    expect(fabButton.className).toMatch(/h-14.*w-14/);
     expect(fabButton).toHaveAttribute('type', 'button');
-    expect(container.querySelector('.lucide-plus')).toBeTruthy();
+    expect(fabButton).toHaveAccessibleName('Open menu');
+    expect(fabButton).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('has accessible label on collapsed button', () => {

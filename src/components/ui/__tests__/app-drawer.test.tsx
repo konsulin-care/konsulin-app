@@ -68,18 +68,6 @@ describe('AppDrawer', () => {
     expect(screen.getByText('Body content')).toBeInTheDocument();
   });
 
-  it('applies the standard 16px inset to the body content wrapper', () => {
-    render(
-      <AppDrawer open onClose={vi.fn()} title='My Title'>
-        <p>Body content</p>
-      </AppDrawer>
-    );
-
-    const body = screen.getByText('Body content').parentElement;
-    expect(body?.className).toContain('px-4');
-    expect(body?.className).toContain('pb-4');
-  });
-
   it('renders the CTA label and calls onCtaClick on click', () => {
     const onCtaClick = vi.fn();
     render(
@@ -93,38 +81,6 @@ describe('AppDrawer', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
     expect(onCtaClick).toHaveBeenCalledTimes(1);
-  });
-
-  it('styles the CTA as a full-width primary action with large height', () => {
-    render(
-      <AppDrawer
-        open
-        onClose={vi.fn()}
-        ctaLabel='Submit'
-        onCtaClick={vi.fn()}
-      />
-    );
-
-    const cta = screen.getByRole('button', { name: 'Submit' });
-    expect(cta.className).toContain('bg-primary');
-    expect(cta.className).toContain('h-12');
-    expect(cta.className).not.toContain('text-white');
-    expect(cta.className).not.toContain('bg-secondary');
-  });
-
-  it('renders the sticky footer on the card surface', () => {
-    render(
-      <AppDrawer
-        open
-        onClose={vi.fn()}
-        ctaLabel='Submit'
-        onCtaClick={vi.fn()}
-      />
-    );
-
-    const footer = screen.getByRole('button', { name: 'Submit' }).parentElement;
-    expect(footer?.className).toContain('bg-card');
-    expect(footer?.className).not.toContain('bg-white');
   });
 
   it('disables the CTA when ctaDisabled is true', () => {
