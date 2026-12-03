@@ -1,12 +1,89 @@
 {
+  "src/app/assessments/assessment-card.tsx": {
+    "react/jsx-no-literals": {
+      "count": 2
+    }
+  },
+  "src/app/assessments/assessment-drawer.tsx": {
+    "react/jsx-no-literals": {
+      "count": 2
+    }
+  },
   "src/app/assessments/assessments-detail.tsx": {
     "no-restricted-syntax": {
       "count": 1
     }
   },
+  "src/app/assessments/assessments-list.tsx": {
+    "react/jsx-no-literals": {
+      "count": 1
+    }
+  },
+  "src/app/assessments/browse-instruments-section.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "react/jsx-no-literals": {
+      "count": 1
+    }
+  },
+  "src/app/assessments/popular-assessments-section.tsx": {
+    "react/jsx-no-literals": {
+      "count": 2
+    }
+  },
+  "src/app/assessments/soap/objective-finding-modal.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "react/jsx-no-literals": {
+      "count": 3
+    }
+  },
+  "src/app/assessments/soap/participant.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "react/jsx-no-literals": {
+      "count": 2
+    }
+  },
   "src/app/auth/page.tsx": {
     "no-restricted-syntax": {
       "count": 1
+    },
+    "react/jsx-no-literals": {
+      "count": 2
+    }
+  },
+  "src/app/not-found.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/app/practitioner-dashboard.tsx": {
+    "react/jsx-no-literals": {
+      "count": 1
+    }
+  },
+  "src/app/practitioner/appointment-summary.tsx": {
+    "react/jsx-no-literals": {
+      "count": 1
+    }
+  },
+  "src/app/practitioner/booking-form-section.tsx": {
+    "react/jsx-no-literals": {
+      "count": 2
+    }
+  },
+  "src/app/practitioner/patient-detail.tsx": {
+    "react/jsx-no-literals": {
+      "count": 3
+    }
+  },
+  "src/app/practitioner/practitioner-availability-editor.tsx": {
+    "react/jsx-no-literals": {
+      "count": 2
     }
   },
   "src/app/practitioner/service-form-drawer.tsx": {
@@ -14,9 +91,80 @@
       "count": 2
     }
   },
+  "src/app/practitioner/services-tab.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "react/jsx-no-literals": {
+      "count": 3
+    }
+  },
+  "src/app/recommendation/page.tsx": {
+    "react/jsx-no-literals": {
+      "count": 3
+    }
+  },
+  "src/app/recommendation/recommendation-card.tsx": {
+    "react/jsx-no-literals": {
+      "count": 2
+    }
+  },
+  "src/app/record/patient-record-soap.tsx": {
+    "react/jsx-no-literals": {
+      "count": 1
+    }
+  },
+  "src/app/record/record-journal.tsx": {
+    "react/jsx-no-literals": {
+      "count": 2
+    }
+  },
   "src/app/record/report-payment-drawer.tsx": {
     "no-restricted-syntax": {
       "count": 1
+    },
+    "react/jsx-no-literals": {
+      "count": 1
+    }
+  },
+  "src/app/report/report-save-card.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/app/research/batch-trail.tsx": {
+    "react/jsx-no-literals": {
+      "count": 1
+    }
+  },
+  "src/app/research/edit/page.tsx": {
+    "react/jsx-no-literals": {
+      "count": 2
+    }
+  },
+  "src/app/research/manage/batch-timeline.tsx": {
+    "react/jsx-no-literals": {
+      "count": 1
+    }
+  },
+  "src/app/research/research-content.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/app/research/study-form-preview.tsx": {
+    "react/jsx-no-literals": {
+      "count": 2
+    }
+  },
+  "src/app/result/result-view.tsx": {
+    "react/jsx-no-literals": {
+      "count": 1
+    }
+  },
+  "src/app/schedule/session-filter.tsx": {
+    "react/jsx-no-literals": {
+      "count": 2
     }
   },
   "src/app/study/study-not-found.tsx": {
@@ -24,8 +172,46 @@
       "count": 1
     }
   },
+  "src/app/study/study-overview.tsx": {
+    "react/jsx-no-literals": {
+      "count": 1
+    }
+  },
+  "src/app/unauthorized/page.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/app/~offline/page.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
   "src/components/app-sidebar.tsx": {
     "no-restricted-syntax": {
+      "count": 1
+    },
+    "react/jsx-no-literals": {
+      "count": 1
+    }
+  },
+  "src/components/assessment/score-display.tsx": {
+    "react/jsx-no-literals": {
+      "count": 2
+    }
+  },
+  "src/components/availability/floating-save-button.tsx": {
+    "react/jsx-no-literals": {
+      "count": 1
+    }
+  },
+  "src/components/clinic/clinic-hero.tsx": {
+    "react/jsx-no-literals": {
+      "count": 1
+    }
+  },
+  "src/components/clinic/edit-location-drawer.tsx": {
+    "react/jsx-no-literals": {
       "count": 1
     }
   },
@@ -41,6 +227,26 @@
   },
   "src/components/general/empty-state.tsx": {
     "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "src/components/general/fhir-forms-renderer.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/components/general/home/interview/emergency-banner.tsx": {
+    "react/jsx-no-literals": {
+      "count": 1
+    }
+  },
+  "src/components/general/home/interview/interview-accordion.tsx": {
+    "react/jsx-no-literals": {
+      "count": 2
+    }
+  },
+  "src/components/general/home/interview/interview-flow.tsx": {
+    "react/jsx-no-literals": {
       "count": 1
     }
   },
@@ -54,19 +260,62 @@
       "count": 2
     }
   },
+  "src/components/page-header-sections.tsx": {
+    "react/jsx-no-literals": {
+      "count": 2
+    }
+  },
+  "src/components/page-header.tsx": {
+    "react/jsx-no-literals": {
+      "count": 1
+    }
+  },
+  "src/components/practitioner/practitioner-card.tsx": {
+    "react/jsx-no-literals": {
+      "count": 1
+    }
+  },
+  "src/components/practitioner/service-card.tsx": {
+    "react/jsx-no-literals": {
+      "count": 1
+    }
+  },
   "src/components/profile/medal-collection.tsx": {
     "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "src/components/schedule/upcoming-session.tsx": {
+    "react/jsx-no-literals": {
       "count": 1
+    }
+  },
+  "src/components/shared/filter-custom-time-inputs.tsx": {
+    "react/jsx-no-literals": {
+      "count": 2
     }
   },
   "src/components/shared/journal-succes-drawer.tsx": {
     "no-restricted-syntax": {
-      "count": 1
+      "count": 2
     }
   },
   "src/components/shared/location-form-fields.tsx": {
     "no-restricted-syntax": {
       "count": 2
+    },
+    "react/jsx-no-literals": {
+      "count": 1
+    }
+  },
+  "src/components/shared/location-hours-editor.tsx": {
+    "react/jsx-no-literals": {
+      "count": 1
+    }
+  },
+  "src/components/shared/location-image-uploader.tsx": {
+    "react/jsx-no-literals": {
+      "count": 1
     }
   },
   "src/components/shared/questionnaire-upload-drawer.tsx": {
@@ -77,9 +326,40 @@
   "src/components/shared/questionnaire-uploader.tsx": {
     "no-restricted-syntax": {
       "count": 1
+    },
+    "react/jsx-no-literals": {
+      "count": 1
+    }
+  },
+  "src/components/shared/schedule-page-shell.tsx": {
+    "react/jsx-no-literals": {
+      "count": 2
+    }
+  },
+  "src/components/site-footer.tsx": {
+    "react/jsx-no-literals": {
+      "count": 1
+    }
+  },
+  "src/components/soap-report/soap-form.tsx": {
+    "react/jsx-no-literals": {
+      "count": 1
     }
   },
   "src/components/ui/breadcrumb.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "react/jsx-no-literals": {
+      "count": 1
+    }
+  },
+  "src/components/ui/dialog.tsx": {
+    "react/jsx-no-literals": {
+      "count": 1
+    }
+  },
+  "src/components/ui/navigation-menu.tsx": {
     "no-restricted-syntax": {
       "count": 1
     }

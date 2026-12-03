@@ -1,3 +1,4 @@
+import type { ESLint } from 'eslint';
 import { Linter } from 'eslint';
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
@@ -7,6 +8,7 @@ const guards: {
   guardConfigs: Linter.Config[];
 } = require('../../eslint-guards.cjs');
 const parser: Linter.Parser = require('@typescript-eslint/parser');
+const reactPlugin: ESLint.Plugin = require('eslint-plugin-react');
 const linter = new Linter({ configType: 'flat' });
 
 /**
@@ -29,7 +31,8 @@ function lint(
         languageOptions: {
           parser,
           parserOptions: { ecmaFeatures: { jsx: true } }
-        }
+        },
+        plugins: { react: reactPlugin }
       },
       ...guards.guardConfigs
     ],
@@ -143,6 +146,50 @@ describe('translation literal guards', () => {
         "export const Sample = () => <input placeholder='Search' />;",
         'src/components/admin/sample.tsx'
       )
+    );
+
+    expect(messages).toEqual([]);
+  });
+});
+
+describe('jsx text literal guards', () => {
+  it('flags raw text children but not translated or expression children', () => {
+    const flagged = lint(
+      'export const Sample = () => <div>Browse Instruments</div>;'
+    );
+    const ruleIds = flagged.map(message => message.ruleId);
+
+    expect(ruleIds).toContain('react/jsx-no-literals');
+    expect(
+      flagged.find(message => message.ruleId === 'react/jsx-no-literals')
+        ?.message
+    ).toContain('Browse Instruments');
+
+    const allowed = lint(
+      "export const Sample = () => <div>{t('key')}{messages.title}</div>;"
+    );
+
+    expect(allowed).toEqual([]);
+  });
+
+  it('flags a quoted child literal but allows punctuation text', () => {
+    const flagged = guardMessages(
+      lint("export const Sample = () => <span>{'Saved'}</span>;")
+    );
+
+    expect(flagged).toHaveLength(1);
+    expect(flagged[0].message).toBe('Translate this child with t()');
+
+    const allowed = lint(
+      'export const Sample = () => (<div><span>\u2022</span><span>-</span><span>\u2192</span><span>/</span></div>);'
+    );
+
+    expect(allowed).toEqual([]);
+  });
+
+  it('reports nothing for a bare className attribute', () => {
+    const messages = lint(
+      "export const Sample = () => <div className='flex' />;"
     );
 
     expect(messages).toEqual([]);

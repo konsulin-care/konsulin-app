@@ -4,9 +4,10 @@
  * The selector groups are kept in one module so tests can run them through the
  * ESLint `Linter` API without loading the full project config.
  *
- * Existing violations are ratcheted through `eslint-suppressions.json`. When a
- * suppressed violation is fixed, run `npx eslint src --prune-suppressions` to
- * drop the stale entry.
+ * Existing violations are ratcheted through `eslint-suppressions.json`. That
+ * file is the untranslated-copy ledger: it may only shrink. Once a displayed
+ * string is translated, run `npx eslint src --prune-suppressions` to remove
+ * its stale entry.
  */
 
 /**
@@ -83,6 +84,61 @@ const RAW_COLOR_SELECTORS = [
 ];
 
 /**
+ * Raw JSX text children and child string literals that are displayed copy and
+ * must be translated. `ignoreProps` is on because eslint-plugin-react 7.37.5
+ * has no per-attribute switch and would otherwise flag every literal
+ * attribute; displayed attributes stay guarded by LITERAL_SELECTORS instead.
+ *
+ * @type {Array<[string, unknown[]]>}
+ */
+const JSX_TEXT = [
+  [
+    'react/jsx-no-literals',
+    [
+      'error',
+      {
+        noStrings: true,
+        ignoreProps: true,
+        noAttributeStrings: false,
+        allowedStrings: [
+          ':', '-', '(', ')', '/', '%',
+          '\u2022', '\u00b7', '\u00d7', '*', '+', '\u2192'
+        ]
+      }
+    ]
+  ],
+  [
+    'no-restricted-syntax',
+    [
+      'error',
+      {
+        selector: 'JSXExpressionContainer > Literal[raw=/^[\'\"]/]',
+        message: 'Translate this child with t()'
+      }
+    ]
+  ]
+];
+
+/**
+ * Rule entries from the JSX_TEXT group, except the restricted-syntax rule
+ * whose selectors are merged with the other groups.
+ *
+ * @type {Record<string, unknown[]>}
+ */
+const JSX_TEXT_RULES = Object.fromEntries(
+  JSX_TEXT.filter(([ruleName]) => ruleName !== 'no-restricted-syntax')
+);
+
+/**
+ * Restricted-syntax selectors declared by the JSX_TEXT group.
+ *
+ * @type {Array<{ selector: string, message: string }>}
+ */
+const JSX_TEXT_SELECTORS = JSX_TEXT.filter(
+  ([ruleName]) => ruleName === 'no-restricted-syntax'
+).flatMap(([, config]) => config.slice(1));
+
+/**
  * Attributes whose literal values are displayed to the user and must go
  * through a translation call.
  *
@@ -92,11 +148,13 @@ const ATTRS = 'placeholder|title|aria-label|alt|label|ctaLabel|subtitle|descript
 
 /**
  * Guard that keeps displayed strings in translation calls instead of raw JSX
- * attribute values or toast arguments. JSX text children are added by T18.
+ * attribute values or toast arguments. JSX text children are guarded by the
+ * JSX_TEXT group below.
  *
  * When a suppressed violation is fixed locally, run
  * `npx eslint src --prune-suppressions` to drop the stale entry from
- * `eslint-suppressions.json`.
+ * `eslint-suppressions.json` (the untranslated-copy ledger, which may only
+ * shrink).
  *
  * @type {Array<{ selector: string, message: string }>}
  */
@@ -202,13 +260,19 @@ const guardConfigs = [
   {
     files: ['src/**/*.{ts,tsx}'],
     rules: {
-      'no-restricted-syntax': ['error', ...ALL_SELECTORS]
+      'no-restricted-syntax': [
+        'error',
+        ...ALL_SELECTORS,
+        ...JSX_TEXT_SELECTORS
+      ],
+      ...JSX_TEXT_RULES
     }
   },
   {
     files: ['src/app/admin/**/*.{ts,tsx}', 'src/components/admin/**/*.{ts,tsx}'],
     rules: {
-      'no-restricted-syntax': ['error', ...SELECTORS_WITHOUT_LITERALS]
+      'no-restricted-syntax': ['error', ...SELECTORS_WITHOUT_LITERALS],
+      'react/jsx-no-literals': 'off'
     }
   },
   {
@@ -224,5 +288,7 @@ module.exports = {
   SOURCE_SELECTORS,
   RAW_COLOR_SELECTORS,
   LITERAL_SELECTORS,
-  LEGACY_CLASS_SELECTORS
+  LEGACY_CLASS_SELECTORS,
+  JSX_TEXT,
+  JSX_TEXT_SELECTORS
 };
