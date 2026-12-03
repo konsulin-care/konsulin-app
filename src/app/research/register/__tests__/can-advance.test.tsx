@@ -1,7 +1,7 @@
+import { setupUser } from '@/__tests__/user-event';
 import { FabProvider, useFab } from '@/context/fabContext';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import RegisterPage from '../page';
 
@@ -81,7 +81,7 @@ function renderWithFab(ui: React.ReactElement) {
 }
 
 /** Fill title, description and target participants. */
-async function fillStudyBasics(user: ReturnType<typeof userEvent.setup>) {
+async function fillStudyBasics(user: ReturnType<typeof setupUser>) {
   await user.type(screen.getByLabelText(/title/i), 'My Study');
   await user.type(screen.getByLabelText(/description/i), 'A description');
   await user.type(screen.getByLabelText(/target participants/i), '10');
@@ -99,7 +99,7 @@ describe('Register page FAB canAdvance', () => {
   });
 
   it('remains disabled when only title is filled', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderWithFab(<RegisterPage />);
 
     await waitFor(() => {
@@ -112,7 +112,7 @@ describe('Register page FAB canAdvance', () => {
   });
 
   it('remains disabled when title and description are filled without a target', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderWithFab(<RegisterPage />);
 
     await waitFor(() => {
@@ -126,7 +126,7 @@ describe('Register page FAB canAdvance', () => {
   });
 
   it('remains disabled without a research question', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderWithFab(<RegisterPage />);
 
     await waitFor(() => {
@@ -139,7 +139,7 @@ describe('Register page FAB canAdvance', () => {
   });
 
   it('becomes enabled when title, description, target, question and ethics are filled', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderWithFab(<RegisterPage />);
 
     await waitFor(() => {

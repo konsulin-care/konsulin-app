@@ -1,7 +1,7 @@
+import { setupUser } from '@/__tests__/user-event';
 import { AdminRequestBuilder } from '@/components/admin/admin-request-builder';
 import { adminRequest } from '@/services/admin-api';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Polyfill pointer capture methods for Radix UI in jsdom
@@ -44,7 +44,7 @@ describe('AdminRequestBuilder', () => {
     });
 
     it('renders all four method options when opened', async () => {
-      const user = userEvent.setup();
+      const user = setupUser();
       render(<AdminRequestBuilder />);
 
       const methodTrigger = screen.getAllByRole('combobox')[0];
@@ -58,7 +58,7 @@ describe('AdminRequestBuilder', () => {
     });
 
     it('renders colored badges for each method', async () => {
-      const user = userEvent.setup();
+      const user = setupUser();
       render(<AdminRequestBuilder />);
 
       const methodTrigger = screen.getAllByRole('combobox')[0];
@@ -104,7 +104,7 @@ describe('AdminRequestBuilder', () => {
     });
 
     it('shows suggestion list on focus', async () => {
-      const user = userEvent.setup();
+      const user = setupUser();
       render(<AdminRequestBuilder />);
 
       const input = screen.getByRole('textbox', { name: /endpoint/i });
@@ -115,7 +115,7 @@ describe('AdminRequestBuilder', () => {
     });
 
     it('filters suggestions when typing', async () => {
-      const user = userEvent.setup();
+      const user = setupUser();
       render(<AdminRequestBuilder />);
 
       const input = screen.getByRole('textbox', { name: /endpoint/i });
@@ -133,7 +133,7 @@ describe('AdminRequestBuilder', () => {
     });
 
     it('selects an endpoint when clicking a suggestion', async () => {
-      const user = userEvent.setup();
+      const user = setupUser();
       render(<AdminRequestBuilder />);
 
       const input = screen.getByRole('textbox', {
@@ -158,7 +158,7 @@ describe('AdminRequestBuilder', () => {
     });
 
     it('allows typing custom endpoints', async () => {
-      const user = userEvent.setup();
+      const user = setupUser();
       render(<AdminRequestBuilder />);
 
       const input = screen.getByRole('textbox', {
@@ -172,7 +172,7 @@ describe('AdminRequestBuilder', () => {
     });
 
     it('closes suggestion list on Escape', async () => {
-      const user = userEvent.setup();
+      const user = setupUser();
       render(<AdminRequestBuilder />);
 
       const input = screen.getByRole('textbox', { name: /endpoint/i });
@@ -188,7 +188,7 @@ describe('AdminRequestBuilder', () => {
     });
 
     it('filters endpoints when method changes to DELETE', async () => {
-      const user = userEvent.setup();
+      const user = setupUser();
       render(<AdminRequestBuilder />);
 
       // Open method dropdown and select DELETE
@@ -284,7 +284,7 @@ describe('AdminRequestBuilder', () => {
 
   describe('Endpoint reselect form preservation', () => {
     it('keeps the filled form when the current endpoint is re-selected', async () => {
-      const user = userEvent.setup();
+      const user = setupUser();
       render(<AdminRequestBuilder />);
 
       // Switch to POST so the Organization payload fields appear.
@@ -327,7 +327,7 @@ describe('AdminRequestBuilder', () => {
     });
 
     it('resets the form when a different endpoint is selected', async () => {
-      const user = userEvent.setup();
+      const user = setupUser();
       render(<AdminRequestBuilder />);
 
       await user.click(screen.getByRole('combobox', { name: /method/i }));
