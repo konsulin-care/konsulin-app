@@ -24,8 +24,7 @@ keeps participant-facing counts unchanged.
 # Decision
 
 **Fix the case.** All researcher queries use the R4 code
-`principalinvestigator`. This narrows studies and subjects to the logged-in
-researcher.
+`principalinvestigator`.
 
 **Tag at submit.** Each completed research `QuestionnaireResponse` carries
 `meta.tag` codings, written on submit:
@@ -52,26 +51,44 @@ Tag tokens are `system|code`, URI-encoded. Verified against localhost Blaze
 and the BFF.
 
 **Definitions.** "Responses" counts completed batch responses. "People"
-counts participants whose batch is complete — the milestone responses.
+counts participants whose batch is complete, the milestone responses.
 Counts below the k-anonymity floor stay masked.
 
 **Drop true retention.** True retention is removed; the metric had no
 reliable count path under the count-only rule.
 
-**CollectiveGoal keeps ResearchSubject.** The participant-facing "joined"
-goal still uses `useStudyParticipantCount` over `ResearchSubject`.
-`useBatchParticipantCount` is removed.
-
 **Follow-up.** Unattributed share links on participant cards are deferred.
 Card-level attribution needs a separate contract.
+
+# Amendment (2026-12-11)
+
+**Joined means one batch.** A new milestone `study-joined` (system
+`FhirSystems.researchMilestone`) goes on the response that completes a
+participant's first batch in the study. "Joined" now means "completed at
+least one batch". This replaces the earlier "CollectiveGoal keeps
+ResearchSubject" rule; that paragraph is dropped.
+
+**One count path for everyone.** `useStudyParticipantCount` keeps its name
+but counts `study-joined` responses through `studyJoinedCountPath`. The
+researcher study card, the manage timeline and the dashboard total use the
+same count, so guests, patients and researchers read one number.
+
+**Guests see the goal everywhere.** Guests cannot read `ResearchSubject`,
+but `QuestionnaireResponse` `_summary=count` is public. CollectiveGoal
+therefore renders for guests on the report, the home given panel and the
+study side facts.
+
+**Caveats.** There is no backfill: responses written before the milestone
+existed are not counted. A guest who later registers may be counted twice,
+because the claim creates a new participant while the guest response keeps
+its milestone.
 
 # Impact
 
 - Researcher numbers match what the BFF permits and are consistent across
   home, cards and the manage page.
-- New writes carry the tags; older responses without tags are not counted
-  by the researcher views. Historical backfill is out of scope.
-- Participant-facing counts are unchanged, so CollectiveGoal and study
-  cards keep working.
+- New writes carry the tags; older responses without tags are not counted.
+  Historical backfill is out of scope.
+- Guests, patients and researchers all read the same joined count.
 - True retention disappears from the researcher surfaces.
 - Unattributed share links remain a known gap until the follow-up lands.
