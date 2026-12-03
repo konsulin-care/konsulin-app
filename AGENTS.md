@@ -81,6 +81,7 @@ Agentic contributions MUST NOT introduce:
 - Full directory map: READ `@docs/agents/PROJECT_STRUCTURE.md`
 - System design and decisions: READ `@docs/agents/ARCHITECTURE.md`
 - Document templates: READ `@docs/templates/`
+- Testing guide: READ `@docs/agents/testing.md`
 - FAB transformation patterns: READ `@docs/agents/fab-patterns.md`
 - Page action bar patterns: READ `@docs/agents/action-bar-patterns.md`
 - Design tokens: READ `@docs/agents/design-tokens.md`
