@@ -1,0 +1,96 @@
+import { Linter } from 'eslint';
+import { createRequire } from 'node:module';
+import { describe, expect, it } from 'vitest';
+
+const require = createRequire(import.meta.url);
+const guards: {
+  guardConfigs: Linter.Config[];
+} = require('../../eslint-guards.cjs');
+const parser: Linter.Parser = require('@typescript-eslint/parser');
+const linter = new Linter({ configType: 'flat' });
+
+/**
+ * Lints a source snippet with the guard configs applied on top of a bare
+ * TypeScript + JSX parser config.
+ *
+ * @param code - Source text to lint.
+ * @param filename - Virtual filename used to resolve `files` patterns.
+ * @returns The lint messages reported for the snippet.
+ */
+function lint(
+  code: string,
+  filename = 'src/components/sample.tsx'
+): Linter.LintMessage[] {
+  return linter.verify(
+    code,
+    [
+      {
+        files: ['**/*.{ts,tsx}'],
+        languageOptions: {
+          parser,
+          parserOptions: { ecmaFeatures: { jsx: true } }
+        }
+      },
+      ...guards.guardConfigs
+    ],
+    filename
+  );
+}
+
+/**
+ * Narrows messages to the custom guard rule.
+ *
+ * @param messages - Messages returned by the linter.
+ * @returns Only the `no-restricted-syntax` findings.
+ */
+function guardMessages(messages: Linter.LintMessage[]): Linter.LintMessage[] {
+  return messages.filter(message => message.ruleId === 'no-restricted-syntax');
+}
+
+describe('legacy class guards', () => {
+  it('flags text-muted class strings', () => {
+    const messages = guardMessages(
+      lint('export const Sample = () => <p className="text-muted" />;')
+    );
+
+    expect(messages).toHaveLength(1);
+    expect(messages[0].message).toContain('text-muted-foreground');
+  });
+
+  it('flags bg-softGray class strings', () => {
+    const messages = guardMessages(
+      lint('export const Sample = () => <div className="bg-softGray" />;')
+    );
+
+    expect(messages).toHaveLength(1);
+    expect(messages[0].message).toContain('muted tokens');
+  });
+
+  it('flags dark: variant class strings', () => {
+    const messages = guardMessages(
+      lint(
+        'export const Sample = () => <div className="dark:bg-charcoal-900" />;'
+      )
+    );
+
+    expect(messages).toHaveLength(1);
+    expect(messages[0].message).toContain('drop dark: variants');
+  });
+
+  it('flags legacy classes inside template literals', () => {
+    const messages = guardMessages(
+      lint('export const Sample = () => <div className={`p-2 text-muted`} />;')
+    );
+
+    expect(messages).toHaveLength(1);
+    expect(messages[0].message).toContain('text-muted-foreground');
+  });
+
+  it('allows the replacement tokens', () => {
+    const messages = lint(
+      'export const Sample = () => <div className="text-muted-foreground bg-muted" />;'
+    );
+
+    expect(guardMessages(messages)).toEqual([]);
+  });
+});

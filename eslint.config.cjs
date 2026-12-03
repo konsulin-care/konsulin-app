@@ -292,5 +292,8 @@ module.exports = [
     rules: {
       'jsdoc/require-jsdoc': 'off'
     }
-  }
+  },
+
+  // --- Shared syntax guards (must stay last: flat config replaces rule options) ---
+  ...require('./eslint-guards.cjs').guardConfigs
 ]
