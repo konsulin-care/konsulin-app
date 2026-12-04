@@ -89,7 +89,11 @@ export default function AssessmentsDetail() {
     }
     if (!questionnaire || questionnaire.length === 0) {
       return (
-        <EmptyState className='py-16' title={t('not_found')} subtitle='' />
+        <EmptyState
+          className='py-16'
+          title={t('not_found')}
+          subtitle={t('empty_subtitle')}
+        />
       );
     }
     return (

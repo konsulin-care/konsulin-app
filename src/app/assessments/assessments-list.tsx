@@ -28,6 +28,34 @@ const AssessmentDrawerContent = lazyComponent(
   { ssr: false }
 );
 
+/**
+ * Resolve a `{n}` count template from the catalog. Next-intl interpolates it
+ * in production; the fallback keeps an unresolved template readable.
+ *
+ * @param template - Message text that may contain a `{n}` placeholder.
+ * @param count - Count to render inside the parentheses.
+ * @returns The message with the count applied.
+ */
+function withCount(template: string, count: number): string {
+  return template.replace('{n}', String(count));
+}
+
+/**
+ * Label for the active-search badge.
+ *
+ * Next-intl interpolates the `{term}` placeholder; when a translator returns
+ * the key itself or leaves the placeholder unresolved, fall back to the plain
+ * label so the badge always shows the active term.
+ *
+ * @param label - Message resolved for the `search_badge` key.
+ * @param term - Active search term.
+ * @returns The badge label with the search term applied.
+ */
+function resolveSearchBadge(label: string, term: string): string {
+  const unresolved = label === 'search_badge' || label.includes('{term}');
+  return unresolved ? `Search: ${term}` : label;
+}
+
 /** Filter the curated list by search term and selected categories. */
 function filterAssessments(
   assessments: Questionnaire[],
@@ -198,6 +226,12 @@ export default function AssessmentsList() {
   const hasActiveFilters =
     filters.categories.length > 0 || searchTerm.length > 0;
 
+  /** Badge label for the active search term. */
+  const searchBadge = resolveSearchBadge(
+    t('search_badge', { term: searchTerm }),
+    searchTerm
+  );
+
   const isLoading = curatedLoading || featuredLoading;
 
   return (
@@ -232,7 +266,7 @@ export default function AssessmentsList() {
                   type='button'
                   onClick={() => handleRemoveCategory(cat)}
                   className='ml-1 cursor-pointer'
-                  aria-label={`Remove ${cat} filter`}
+                  aria-label={t('remove_filter', { category: cat })}
                 >
                   <X size={12} />
                 </button>
@@ -241,7 +275,7 @@ export default function AssessmentsList() {
 
             {searchTerm && (
               <span className='bg-accent text-accent-foreground ring-turquoise-deep flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium ring-1'>
-                Search: {searchTerm}
+                {searchBadge}
                 <button
                   type='button'
                   onClick={() => setSearchTerm('')}
@@ -278,8 +312,14 @@ export default function AssessmentsList() {
         <div className='px-4 pt-4'>
           <h2 className='text-charcoal-700 mb-2 text-sm font-bold'>
             {searchTerm || filters.categories.length > 0
-              ? `Results (${filtered.length})`
-              : `All Instruments (${curated.length})`}
+              ? withCount(
+                  t('results_n', { n: filtered.length }),
+                  filtered.length
+                )
+              : withCount(
+                  t('all_instruments_n', { n: curated.length }),
+                  curated.length
+                )}
           </h2>
 
           <InstrumentsGrid

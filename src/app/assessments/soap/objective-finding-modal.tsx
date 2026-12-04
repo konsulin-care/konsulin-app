@@ -44,7 +44,7 @@ export default function ObjectiveFindingModal({
     <Drawer>
       <DrawerTrigger className='flex' asChild>
         <Button className='bg-primary text-primary-foreground rounded-xl text-[14px]'>
-          Add Test
+          {t('add_test')}
         </Button>
       </DrawerTrigger>
       <DrawerContent className='mx-auto max-w-screen-sm p-4'>
@@ -56,7 +56,7 @@ export default function ObjectiveFindingModal({
             <div className='bg-muted mr-2 h-[40px] w-[40px] rounded-full p-2'>
               <Image
                 className='h-[24px] w-[24px] object-cover'
-                src={'/images/note.svg'}
+                src='/images/note.svg'
                 width={24}
                 height={24}
                 alt={t('image_note_alt')}
@@ -81,10 +81,10 @@ export default function ObjectiveFindingModal({
         ))}
         <DrawerClose>
           <Button className='bg-primary text-primary-foreground w-full rounded-xl p-4 text-[14px]'>
-            Save Test
+            {t('save_test')}
           </Button>
           <Button className='text-turquoise-deep bg-card w-full rounded-xl p-4 text-[14px]'>
-            Close
+            {t('close')}
           </Button>
         </DrawerClose>
       </DrawerContent>
