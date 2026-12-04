@@ -48,7 +48,6 @@ export default defineConfig({
         test: {
           name: 'unit',
           environment: 'node',
-          isolate: false,
           include: ['src/**/*.test.ts', 'public/**/*.test.ts'],
           exclude: [...EXCLUDE, ...DOM_TS_TESTS]
         }

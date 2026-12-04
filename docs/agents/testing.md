@@ -8,7 +8,8 @@ date: 2026-06-11
 
 Vitest runs two projects, configured in `@vitest.config.ts`:
 
-- `unit`: Node environment, `isolate: false`, no setup file. Covers `*.test.ts`.
+- `unit`: Node environment with per-file isolation, no setup file. Covers
+  `*.test.ts`.
 - `dom`: jsdom with `@src/__tests__/setup.ts`. Covers `*.test.tsx` and the
   explicit `DOM_TS_TESTS` list.
 
