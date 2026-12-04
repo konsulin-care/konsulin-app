@@ -4,6 +4,7 @@
   "loading": "Memuat...",
   "no_results": "Tidak ada hasil",
   "no_results_found": "Tidak ada hasil.",
+  "result_not_found": "Hasil tidak ditemukan",
   "question_navigation": "Navigasi pertanyaan",
   "question_progress": "Pertanyaan {current} dari {total}",
   "today": "Hari Ini",
@@ -350,6 +351,9 @@
     "load_failed": "Gagal memuat rekomendasi. Silakan coba lagi.",
     "retry": "Coba Lagi",
     "no_recommendation": "Belum ada rekomendasi untuk spesialisasi ini.",
+    "book": "Pesan",
+    "next_slot": "Slot berikutnya: {time}",
+    "no_slot": "Slot belum tersedia",
     "picker_title": "Pilih Spesialisasi",
     "picker_description": "Lihat rekomendasi layanan kesehatan sesuai kebutuhan Anda."
   },

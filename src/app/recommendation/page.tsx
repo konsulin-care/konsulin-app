@@ -61,6 +61,7 @@ const ALLOWED_ROLES = new Set([Roles.Guest, Roles.Patient]);
  * Only accessible by guest and patient roles.
  */
 export default function RecommendationPage() {
+  const t = useTranslations('common');
   const router = useRouter();
   const { state } = useAuth();
   const { result: savedResult, setResult } = useRecommendationResult();
@@ -181,7 +182,7 @@ export default function RecommendationPage() {
       return (
         <div className='flex min-h-[300px] flex-col items-center justify-center gap-3 text-center'>
           <p className='text-danger text-sm'>
-            Gagal memuat rekomendasi. Silakan coba lagi.
+            {t('recommendation.load_failed')}
           </p>
           <Button
             variant='outline'
@@ -189,7 +190,7 @@ export default function RecommendationPage() {
               void refetch(); // skipcq: JS-0098 — fire-and-forget refetch
             }}
           >
-            Coba Lagi
+            {t('recommendation.retry')}
           </Button>
         </div>
       );
@@ -198,7 +199,7 @@ export default function RecommendationPage() {
       return (
         <div className='flex min-h-[300px] items-center justify-center'>
           <p className='text-muted-foreground text-sm'>
-            Belum ada rekomendasi untuk spesialisasi ini.
+            {t('recommendation.no_recommendation')}
           </p>
         </div>
       );

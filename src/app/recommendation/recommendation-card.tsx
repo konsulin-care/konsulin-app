@@ -2,6 +2,7 @@
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { useTranslations } from '@/i18n';
 import type { Recommendation } from '@/types/recommendation';
 import { formatCurrencyValue } from '@/utils/fhir/fee';
 import { generateAvatarSvgDataUrl } from '@/utils/gradientAvatar';
@@ -40,6 +41,7 @@ export default function RecommendationCard({
 }: Readonly<{
   recommendation: Recommendation;
 }>) {
+  const t = useTranslations('common');
   const { fee, currency, distanceKm, practitionerName } = recommendation;
   const avatar = useMemo(
     () =>
@@ -85,12 +87,14 @@ export default function RecommendationCard({
           {formatCurrencyValue(fee, currency)}
         </span>
         <span className='text-muted-foreground text-xs'>
-          {nextSlot ? `Slot berikutnya: ${nextSlot}` : 'Slot belum tersedia'}
+          {nextSlot
+            ? t('recommendation.next_slot', { time: nextSlot })
+            : t('recommendation.no_slot')}
         </span>
       </div>
 
       <RecommendationBooking recommendation={recommendation}>
-        <Button className='w-full'>Book</Button>
+        <Button className='w-full'>{t('recommendation.book')}</Button>
       </RecommendationBooking>
     </div>
   );

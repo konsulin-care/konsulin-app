@@ -4,6 +4,7 @@ import ClaimReportFab from '@/components/assessment/claim-report-fab';
 import ScoreDisplay from '@/components/assessment/score-display';
 import PageHeader from '@/components/page-header';
 import { useAuth } from '@/context/auth/authContext';
+import { useTranslations } from '@/i18n';
 import { STORES, dbGetAll } from '@/lib/indexeddb';
 import { useQuestionnaireTitle } from '@/services/api/questionnaire-info';
 import { questionnaireIdOf } from '@/utils/fhir/questionnaire-url';
@@ -34,6 +35,7 @@ async function loadDraftByQrId(
  * the score display with a shared "Claim Report" CTA for unauthenticated users.
  */
 export default function ResultView() {
+  const t = useTranslations('common');
   const searchParams = useSearchParams();
   const { state: authState, isLoading: authLoading } = useAuth();
   const qrId = searchParams.get('id');
@@ -86,7 +88,9 @@ export default function ResultView() {
         />
         <div className='bg-card mt-[-24px] flex grow flex-col rounded-t-[16px] p-4'>
           <div className='flex min-h-[300px] items-center justify-center'>
-            <p className='text-muted-foreground text-sm'>Result not found</p>
+            <p className='text-muted-foreground text-sm'>
+              {t('result_not_found')}
+            </p>
           </div>
         </div>
       </>
