@@ -201,6 +201,23 @@ describe('jsx text literal guards', () => {
     expect(allowed).toEqual([]);
   });
 
+  it('allows the min and km unit abbreviations but still flags lowercase words', () => {
+    const allowed = lint(
+      'export const Sample = () => (<div><span>min</span><span>km</span></div>);'
+    );
+
+    expect(allowed).toEqual([]);
+
+    const flagged = lint(
+      'export const Sample = () => <div>minutes away</div>;'
+    );
+    const literal = flagged.find(
+      message => message.ruleId === 'react/jsx-no-literals'
+    );
+
+    expect(literal?.message).toContain('minutes away');
+  });
+
   it('reports nothing for a bare className attribute', () => {
     const messages = lint(
       "export const Sample = () => <div className='flex' />;"

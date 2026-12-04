@@ -101,7 +101,7 @@ const JSX_TEXT = [
         ignoreProps: true,
         noAttributeStrings: false,
         allowedStrings: [
-          ':', '-', '(', ')', '/', '%',
+          ':', '-', '(', ')', '/', '%', 'min', 'km',
           '\u2022', '\u00b7', '\u00d7', '*', '+', '\u2192'
         ]
       }
