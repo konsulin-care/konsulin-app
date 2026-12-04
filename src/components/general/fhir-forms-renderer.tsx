@@ -543,7 +543,7 @@ function FhirFormsRenderer(props: FhirFormsRendererProps) {
           <div className='flex flex-col items-center gap-4'>
             <Image
               className='rounded-[8px] object-cover'
-              src={'/images/submit-questionnaire.png'}
+              src='/images/submit-questionnaire.png'
               height={0}
               width={200}
               style={{ width: '200', height: 'auto' }}

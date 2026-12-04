@@ -29,8 +29,8 @@ export default function EmptyState({
       )}
     >
       <Image
-        src={'/images/no-data.svg'}
-        alt='no-data'
+        src='/images/no-data.svg'
+        alt={t('empty_state.image_alt')}
         width={size}
         height={size}
       />

@@ -4,6 +4,9 @@
   "loading": "Loading...",
   "no_results": "No results",
   "no_results_found": "No results found.",
+  "empty_state": {
+    "image_alt": "No data"
+  },
   "result_not_found": "Result not found",
   "question_navigation": "Question navigation",
   "question_progress": "Question {current} of {total}",
@@ -287,7 +290,8 @@
     "select_city": "Select City",
     "organization": "Organization",
     "organization_hint": "Filter by a specific clinic organization.",
-    "select_organization": "Select Organization"
+    "select_organization": "Select Organization",
+    "managed_by": "Managed by {name}"
   },
   "record": {
     "title": "Personal Health Records",

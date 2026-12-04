@@ -1,13 +1,17 @@
 'use client';
 
+import { useTranslations } from '@/i18n';
 import { Building } from 'lucide-react';
 
 /** Org name badge shown in the clinic hero overlay. */
-const OrgLabel = ({ name }: { name: string }) => (
-  <span className='mt-1 inline-flex items-center gap-1 text-xs text-white/60'>
-    <Building size={12} /> Managed by {name}
-  </span>
-);
+const OrgLabel = ({ name }: { name: string }) => {
+  const t = useTranslations('common');
+  return (
+    <span className='mt-1 inline-flex items-center gap-1 text-xs text-white/60'>
+      <Building size={12} /> {t('clinic.managed_by', { name })}
+    </span>
+  );
+};
 
 /** Info column inside the clinic hero overlay (name, address, org label). */
 function HeroInfo({
