@@ -70,6 +70,7 @@
   "end_date_label": "Tanggal Selesai",
   "select_date_placeholder": "Pilih {label}",
   "batch_number": "Batch {index}",
+  "batch_dates": "{batch} · {startLabel}: {start} · {endLabel}: {end}",
   "locked": "(terkunci)",
   "remove": "Hapus",
   "questionnaires_label": "Kuesioner",

@@ -133,13 +133,15 @@ function BatchDates({
     <ul data-testid='preview-batches' className='flex flex-col gap-1 text-sm'>
       {batches.map((batch, index) => (
         <li key={batchKey(batch)} data-testid={`preview-batch-${index}`}>
-          <span className='font-medium'>
-            {t('batch_number', { index: index + 1 })}
-          </span>
-          {` · ${t('start_date_label')}: `}
-          {batch.startDate ? formatBatchDate(batch.startDate, locale) : '—'}
-          {` · ${t('end_date_label')}: `}
-          {batch.endDate ? formatBatchDate(batch.endDate, locale) : '—'}
+          {t('batch_dates', {
+            batch: t('batch_number', { index: index + 1 }),
+            startLabel: t('start_date_label'),
+            start: batch.startDate
+              ? formatBatchDate(batch.startDate, locale)
+              : '—',
+            endLabel: t('end_date_label'),
+            end: batch.endDate ? formatBatchDate(batch.endDate, locale) : '—'
+          })}
         </li>
       ))}
     </ul>

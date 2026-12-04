@@ -70,6 +70,7 @@
   "end_date_label": "End Date",
   "select_date_placeholder": "Select {label}",
   "batch_number": "Batch {index}",
+  "batch_dates": "{batch} · {startLabel}: {start} · {endLabel}: {end}",
   "locked": "(locked)",
   "remove": "Remove",
   "questionnaires_label": "Questionnaires",

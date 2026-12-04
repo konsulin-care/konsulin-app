@@ -101,9 +101,15 @@ describe('StudyFormPreview', () => {
     expect(screen.getByText('Approved by an ethics committee')).toBeTruthy();
 
     const first = screen.getByTestId('preview-batch-0');
+    expect(first).toHaveTextContent(
+      `Batch 1 · Start Date: ${formatBatchDate(BATCH_1.startDate, 'id')} · End Date: ${formatBatchDate(BATCH_1.endDate, 'id')}`
+    );
     expect(first).toHaveTextContent(formatBatchDate(BATCH_1.startDate, 'id'));
     expect(first).toHaveTextContent(formatBatchDate(BATCH_1.endDate, 'id'));
     const second = screen.getByTestId('preview-batch-1');
+    expect(second).toHaveTextContent(
+      `Batch 2 · Start Date: ${formatBatchDate(BATCH_2.startDate, 'id')} · End Date: ${formatBatchDate(BATCH_2.endDate, 'id')}`
+    );
     expect(second).toHaveTextContent(formatBatchDate(BATCH_2.startDate, 'id'));
     expect(second).toHaveTextContent(formatBatchDate(BATCH_2.endDate, 'id'));
   });
