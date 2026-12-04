@@ -230,6 +230,8 @@ export default function QuestionnaireUploadDrawer({
           <Label>{t('questionnaire_upload.upload_label')}</Label>
           <QuestionnaireUploader
             value={form.questionnaire}
+            label={t('questionnaire_upload.uploader_label')}
+            errorMessage={toastT('invalid_questionnaire_file')}
             onChange={q => {
               setForm(prev => ({ ...prev, questionnaire: q }));
             }}
@@ -248,7 +250,7 @@ export default function QuestionnaireUploadDrawer({
               onChange={e => {
                 setForm(prev => ({ ...prev, imageUrl: e.target.value }));
               }}
-              placeholder='https://example.com/image.webp'
+              placeholder={t('questionnaire_upload.image_url_placeholder')}
               className='bg-card'
               aria-label={t('questionnaire_upload.image_url')}
             />
@@ -267,7 +269,7 @@ export default function QuestionnaireUploadDrawer({
             onChange={e => {
               setForm(prev => ({ ...prev, duration: e.target.value }));
             }}
-            placeholder='10'
+            placeholder={t('questionnaire_upload.duration_placeholder')}
             className='bg-card'
             aria-label={t('questionnaire_upload.estimated_duration')}
           />
@@ -282,7 +284,7 @@ export default function QuestionnaireUploadDrawer({
               onChange={fee => {
                 setForm(prev => ({ ...prev, fee }));
               }}
-              placeholder='0'
+              placeholder={t('questionnaire_upload.fee_placeholder')}
               className='bg-card'
               aria-label={t('questionnaire_upload.fee')}
             />

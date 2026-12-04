@@ -1,6 +1,8 @@
 'use client';
 
 import LoadingSpinnerIcon from '@/components/icons/loading-spinner-icon';
+import enCommon from '@/messages/en/common.json';
+import enToast from '@/messages/en/toast.json';
 import type { Questionnaire } from 'fhir/r4';
 import { type ChangeEvent, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
@@ -8,6 +10,10 @@ import { toast } from 'react-toastify';
 type Props = {
   readonly value: Questionnaire | null;
   readonly onChange: (q: Questionnaire | null) => void;
+  /** Localized upload button label. Defaults to the English catalog copy. */
+  readonly label?: string;
+  /** Localized invalid-file toast message. Defaults to the English catalog copy. */
+  readonly errorMessage?: string;
 };
 
 const SNIPPET_LINE_COUNT = 10;
@@ -43,7 +49,12 @@ function parseQuestionnaire(text: string): Questionnaire {
  * Reads the file client-side, validates it parses as a Questionnaire, and
  * shows the first 10 lines as a monospace snippet. No server upload.
  */
-export default function QuestionnaireUploader({ value, onChange }: Props) {
+export default function QuestionnaireUploader({
+  value,
+  onChange,
+  label = enCommon.questionnaire_upload.uploader_label,
+  errorMessage = enToast.invalid_questionnaire_file
+}: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isReading, setIsReading] = useState(false);
   const [snippet, setSnippet] = useState<string | null>(null);
@@ -60,9 +71,7 @@ export default function QuestionnaireUploader({ value, onChange }: Props) {
       setSnippet(firstLines(text, SNIPPET_LINE_COUNT));
       onChange(parsed);
     } catch {
-      toast.error(
-        'Invalid questionnaire file. Upload a valid FHIR R4 Questionnaire JSON.'
-      );
+      toast.error(errorMessage);
     } finally {
       setIsReading(false);
       if (inputRef.current) inputRef.current.value = '';
@@ -107,7 +116,7 @@ export default function QuestionnaireUploader({ value, onChange }: Props) {
         {isReading ? (
           <LoadingSpinnerIcon width={24} height={24} />
         ) : (
-          <span>Upload questionnaire JSON</span>
+          <span>{label}</span>
         )}
       </button>
       <input
