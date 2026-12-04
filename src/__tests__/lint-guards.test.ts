@@ -1,5 +1,6 @@
 import type { ESLint } from 'eslint';
 import { Linter } from 'eslint';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 
@@ -49,6 +50,19 @@ function lint(
 function guardMessages(messages: Linter.LintMessage[]): Linter.LintMessage[] {
   return messages.filter(message => message.ruleId === 'no-restricted-syntax');
 }
+
+describe('eslint suppression ledger', () => {
+  it('parses to an empty object', () => {
+    const ledger: unknown = JSON.parse(
+      readFileSync(
+        new URL('../../eslint-suppressions.json', import.meta.url),
+        'utf8'
+      )
+    );
+
+    expect(ledger).toEqual({});
+  });
+});
 
 describe('legacy class guards', () => {
   it('flags text-muted class strings', () => {
