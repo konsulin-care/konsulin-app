@@ -19,7 +19,7 @@ export default function Unauthorized() {
         width={250}
         height={250}
         alt={t('unauthorized.image_alt')}
-        src={'/images/Fast-Internet.svg'}
+        src='/images/Fast-Internet.svg'
       />
       <h2 className='mt-2 text-center font-mono text-2xl font-semibold'>
         {t('unauthorized.title')}

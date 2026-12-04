@@ -19,7 +19,7 @@ export default function Offline() {
         width={250}
         height={250}
         alt={t('media.offline_alt')}
-        src={'/images/Loading-Time.svg'}
+        src='/images/Loading-Time.svg'
       />
       <h2 className='mt-2 text-center font-mono text-2xl font-semibold'>
         {t('offline.title')}

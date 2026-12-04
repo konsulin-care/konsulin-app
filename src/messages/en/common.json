@@ -418,5 +418,8 @@
   },
   "media": {
     "offline_alt": "offline"
+  },
+  "footer": {
+    "copyright": "© {year} Konsulin"
   }
 }
