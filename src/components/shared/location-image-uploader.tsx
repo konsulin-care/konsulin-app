@@ -119,7 +119,7 @@ function LocationImageToggle({
       {uploading ? (
         <LoadingSpinnerIcon width={24} height={24} />
       ) : (
-        <span>Upload location image</span>
+        <span>{t('location.upload_image')}</span>
       )}
     </button>
   );

@@ -68,7 +68,9 @@ export default function LocationHoursEditor({
                 setSelectedDay(day);
               }}
               className='flex flex-col items-center gap-[2px]'
-              aria-label={`Select ${getDayShortName(day)}`}
+              aria-label={t('location.select_day', {
+                day: getDayShortName(day)
+              })}
               aria-pressed={isSelected}
             >
               <div
@@ -92,7 +94,7 @@ export default function LocationHoursEditor({
       {/* Day header */}
       <div className='flex items-center justify-between'>
         <h3 className='text-foreground text-sm font-semibold'>
-          {getDayName(selectedDay)} Hours
+          {t('location.hours_heading', { day: getDayName(selectedDay) })}
         </h3>
         <Button
           type='button'

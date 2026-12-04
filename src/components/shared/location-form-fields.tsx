@@ -174,7 +174,7 @@ export default function LocationFormFields({
             onChange={e => {
               onLongitudeChange(e.target.value);
             }}
-            placeholder='106.846'
+            placeholder={t('location.longitude_placeholder')}
             className='bg-card'
             aria-label={t('location.longitude')}
             step='any'
@@ -189,7 +189,7 @@ export default function LocationFormFields({
             onChange={e => {
               onLatitudeChange(e.target.value);
             }}
-            placeholder='-6.305'
+            placeholder={t('location.latitude_placeholder')}
             className='bg-card'
             aria-label={t('location.latitude')}
             step='any'
@@ -199,7 +199,7 @@ export default function LocationFormFields({
 
       {/* Hours of operation */}
       <div>
-        <Label>Hours of Operation</Label>
+        <Label>{t('location.hours_of_operation')}</Label>
         <LocationHoursEditor
           hours={hours}
           onAddTimeRange={onAddTimeRange}
