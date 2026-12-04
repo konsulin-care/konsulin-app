@@ -7,11 +7,18 @@ import { Badge } from '@/components/ui/badge';
 import { InputWithIcon } from '@/components/ui/input-with-icon';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useTranslations } from '@/i18n';
+import { useFormatter, useTranslations } from '@/i18n';
 import { IUseClinicParams } from '@/services/clinic';
-import { format } from 'date-fns';
 import { SearchIcon } from 'lucide-react';
 import { Fragment, ReactNode, useEffect, useRef } from 'react';
+import type { DateTimeFormatOptions } from 'use-intl/core';
+
+/** Date options matching the compact day-month-year range label. */
+const DATE_RANGE_FORMAT: DateTimeFormatOptions = {
+  day: '2-digit',
+  month: 'short',
+  year: '2-digit'
+};
 
 type Props<T> = {
   readonly keyword: string;
@@ -99,6 +106,7 @@ export default function SchedulePageShell<T extends { appointmentId: string }>({
   isLoadingMore
 }: Props<T>) {
   const t = useTranslations('common');
+  const format = useFormatter();
   return (
     // skipcq: JS-0415 — nesting inherent to shell layout
     <div className='bg-card mt-[-24px] rounded-[16px] pb-20'>
@@ -125,12 +133,19 @@ export default function SchedulePageShell<T extends { appointmentId: string }>({
         <div className='mb-4 flex gap-4'>
           {sessionsFilter.start_date && sessionsFilter.end_date && (
             <Badge className='bg-accent text-accent-foreground ring-turquoise-deep mt-4 rounded-md px-4 py-[3px] font-normal ring-1'>
-              {`${format(new Date(sessionsFilter.start_date), 'dd MMM yy')} - ${format(new Date(sessionsFilter.end_date), 'dd MMM yy')}`}
+              {format.dateTimeRange(
+                sessionsFilter.start_date,
+                sessionsFilter.end_date,
+                DATE_RANGE_FORMAT
+              )}
             </Badge>
           )}
           {sessionsFilter.start_time && sessionsFilter.end_time && (
             <Badge className='bg-accent text-accent-foreground ring-turquoise-deep mt-4 rounded-md px-4 py-[3px] font-normal ring-1'>
-              {`${sessionsFilter.start_time} - ${sessionsFilter.end_time}`}
+              {t('time_range', {
+                start: sessionsFilter.start_time,
+                end: sessionsFilter.end_time
+              })}
             </Badge>
           )}
         </div>

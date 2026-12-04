@@ -2,7 +2,7 @@
 import SchedulePageShell from '@/components/shared/schedule-page-shell';
 import { IUseClinicParams } from '@/services/clinic';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -40,6 +40,33 @@ class MockIntersectionObserver {
 
 vi.stubGlobal('IntersectionObserver', MockIntersectionObserver);
 
+const { mockLocale } = vi.hoisted(() => ({
+  mockLocale: { current: 'en' as 'en' | 'id' }
+}));
+
+/** Date options used by the schedule range label. */
+const DATE_RANGE_FORMAT: Intl.DateTimeFormatOptions = {
+  day: '2-digit',
+  month: 'short',
+  year: '2-digit'
+};
+
+/**
+ * Builds the expected localized date range label.
+ *
+ * @param locale - Active UI locale.
+ * @param start - Range start date.
+ * @param end - Range end date.
+ * @returns The formatted date range.
+ */
+function expectedDateRange(locale: 'en' | 'id', start: Date, end: Date) {
+  const intlLocale = locale === 'en' ? 'en-GB' : 'id-ID';
+  return new Intl.DateTimeFormat(intlLocale, DATE_RANGE_FORMAT).formatRange(
+    start,
+    end
+  );
+}
+
 interface MockScheduleItem {
   appointmentId: string;
 }
@@ -52,8 +79,33 @@ function makeItems(ids: string[]): MockScheduleItem[] {
 vi.mock('@/i18n', async () => {
   const { createUseTranslationsMock } =
     await import('@/i18n/__tests__/test-messages');
-  return { useTranslations: createUseTranslationsMock() };
+  return {
+    useTranslations: createUseTranslationsMock(),
+    useFormatter: () => ({
+      dateTimeRange: (
+        start: Date,
+        end: Date,
+        options: Intl.DateTimeFormatOptions
+      ) =>
+        new Intl.DateTimeFormat(
+          mockLocale.current === 'en' ? 'en-GB' : 'id-ID',
+          options
+        ).formatRange(start, end)
+    })
+  };
 });
+
+vi.mock('@/components/ui/app-drawer', () => ({
+  default: ({ children }: { children?: ReactNode }) => <div>{children}</div>
+}));
+
+vi.mock('@/components/shared/filter-calendar', () => ({
+  default: () => <div data-testid='mock-filter-calendar' />
+}));
+
+vi.mock('@/components/shared/filter-custom-time-inputs', () => ({
+  default: () => <div data-testid='mock-filter-custom-time' />
+}));
 
 vi.mock('@/components/general/empty-state', () => ({
   default: ({ title, subtitle }: { title?: string; subtitle?: string }) => (
@@ -263,6 +315,55 @@ describe('SchedulePageShell - infinite scroll', () => {
     );
 
     expect(mockIntersectionObserve).not.toHaveBeenCalled();
+  });
+});
+
+describe('SchedulePageShell - range labels', () => {
+  let queryClient: QueryClient;
+
+  beforeEach(() => {
+    mockLocale.current = 'en';
+    queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } }
+    });
+  });
+
+  /** Renders the shell with the given session filter values. */
+  function renderShell(sessionsFilter: IUseClinicParams) {
+    return render(
+      <SchedulePageShell
+        keyword=''
+        onKeywordChange={vi.fn()}
+        sessionsFilter={sessionsFilter}
+        onFilterChange={vi.fn()}
+        selectedTab='upcoming'
+        onTabChange={vi.fn()}
+        isLoading={false}
+        upcoming={[]}
+        past={[]}
+        renderCard={item => <div key={item.appointmentId}>Card</div>}
+      />,
+      { wrapper: createWrapper(queryClient) }
+    );
+  }
+
+  it('renders the selected date range through the intl formatter for the active locale', () => {
+    mockLocale.current = 'id';
+    const start = new Date(2026, 0, 1);
+    const end = new Date(2026, 0, 5);
+
+    renderShell({ start_date: start, end_date: end });
+
+    expect(screen.getByText(expectedDateRange('id', start, end))).toBeDefined();
+  });
+
+  it('renders the custom time range as a single formatted label', () => {
+    renderShell({});
+
+    fireEvent.click(screen.getByText('Custom'));
+    fireEvent.click(screen.getByText('Back'));
+
+    expect(screen.getByText('Custom : 00:00 - 23:59')).toBeDefined();
   });
 });
 

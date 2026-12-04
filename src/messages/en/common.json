@@ -18,6 +18,7 @@
   "session_time": "Session Time",
   "reset_filter": "Reset Filter",
   "custom_range": "Custom : {range}",
+  "time_range": "{start} - {end}",
   "processing": "Processing",
   "session": "Session",
   "session_type": "{type} Session",

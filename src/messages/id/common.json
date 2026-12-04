@@ -18,6 +18,7 @@
   "session_time": "Waktu Sesi",
   "reset_filter": "Atur Ulang Filter",
   "custom_range": "Kustom : {range}",
+  "time_range": "{start} - {end}",
   "processing": "Diproses",
   "session": "Sesi",
   "session_type": "Sesi {type}",

@@ -172,7 +172,12 @@ export default function SessionFilter({ onChange, type, initialFilter }) {
               'bg-accent hover:bg-accent text-accent-foreground ring-turquoise-deep h-[50px] w-min items-center justify-center rounded-lg border-0 p-4 text-[12px] font-bold ring-1'
             )}
           >
-            Custom : {`${filter.start_time} - ${filter.end_time}`}
+            {t('custom_range', {
+              range: t('time_range', {
+                start: filter.start_time,
+                end: filter.end_time
+              })
+            })}
           </Button>
         )}
       </div>
