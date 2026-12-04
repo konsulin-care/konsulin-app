@@ -22,7 +22,7 @@ export default function AvailabilityEditor({
   return (
     <div className='space-y-4'>
       <h2 className='text-foreground text-lg font-semibold'>
-        {t('location.day_availability', { day: getDayName(selectedDay) })}
+        {t('practitioner.day_availability', { day: getDayName(selectedDay) })}
       </h2>
 
       {organizations.length === 0 ? (

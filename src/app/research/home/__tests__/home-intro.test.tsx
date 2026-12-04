@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import type { HomeSectionKind } from '../home-intro';
 import HomeIntro, { HomeSectionHeading } from '../home-intro';
 
 vi.mock('@/i18n', async () => {
@@ -52,5 +53,24 @@ describe('HomeSectionHeading', () => {
 
     expect(screen.getByTestId('section-header-4')).toHaveTextContent('04');
     expect(screen.getByText('What we are learning')).toBeInTheDocument();
+  });
+
+  it('renders the catalog label for every section kind', () => {
+    const expectations: Array<{
+      kind: HomeSectionKind;
+      number: number;
+      label: string;
+    }> = [
+      { kind: 'up-next', number: 1, label: 'Up next' },
+      { kind: 'your-studies', number: 2, label: 'Your studies · 4' },
+      { kind: 'open-to-join', number: 3, label: 'Open to join' },
+      { kind: 'learning', number: 4, label: 'What we are learning' }
+    ];
+
+    expectations.forEach(({ kind, number, label }) => {
+      render(<HomeSectionHeading kind={kind} number={number} count={4} />);
+
+      expect(screen.getByText(label)).toBeInTheDocument();
+    });
   });
 });

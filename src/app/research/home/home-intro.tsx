@@ -2,10 +2,14 @@
 
 import SectionHeader from '@/app/research/section-header';
 import { useTranslations } from '@/i18n';
+import type enResearch from '@/messages/en/research.json';
 
 /** Kinds of section heading rendered by the participant home. */
 export type HomeSectionKind =
   'up-next' | 'your-studies' | 'open-to-join' | 'learning';
+
+/** The home_intro message keys, kept literal so t() can check them. */
+type HomeIntroKey = keyof (typeof enResearch)['home_intro'];
 
 /** Props of a participant home section heading. */
 export interface HomeSectionHeadingProps {
@@ -17,8 +21,15 @@ export interface HomeSectionHeadingProps {
   count?: number;
 }
 
-/** Message key and count flag of every section heading, by kind. */
-const SECTIONS: Record<HomeSectionKind, { key: string; usesCount: boolean }> = {
+/** Message key and count flag of a section heading. */
+type SectionSpec =
+  | { key: 'heading_your_studies'; usesCount: true }
+  | {
+      key: Exclude<HomeIntroKey, 'heading_your_studies'>;
+      usesCount: false;
+    };
+
+const SECTIONS: Record<HomeSectionKind, SectionSpec> = {
   'up-next': { key: 'heading_up_next', usesCount: false },
   'your-studies': { key: 'heading_your_studies', usesCount: true },
   'open-to-join': { key: 'heading_open_to_join', usesCount: false },
