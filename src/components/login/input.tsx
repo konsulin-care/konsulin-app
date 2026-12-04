@@ -14,6 +14,9 @@ type InputProps = {
 /** No-operation function for optional callback defaults. */
 const noop = (): void => undefined;
 
+/** Empty alt marks the icon as decorative so screen readers skip it. */
+const DECORATIVE_ALT = '';
+
 /**
  *
  */
@@ -28,7 +31,13 @@ export default function Input({
   return (
     <div className={className}>
       {prefixIcon && (
-        <Image width={16} height={18} src={prefixIcon} alt='prefix-icon' />
+        <Image
+          width={16}
+          height={18}
+          src={prefixIcon}
+          alt={DECORATIVE_ALT}
+          aria-hidden='true'
+        />
       )}
       <input
         className={
@@ -40,7 +49,13 @@ export default function Input({
       />
       {suffixIcon && (
         <button type='button' className='focus:outline-none' onClick={onShow}>
-          <Image width={19} height={14} src={suffixIcon} alt='suffix-icon' />
+          <Image
+            width={19}
+            height={14}
+            src={suffixIcon}
+            alt={DECORATIVE_ALT}
+            aria-hidden='true'
+          />
         </button>
       )}
     </div>
