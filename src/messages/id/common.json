@@ -27,6 +27,12 @@
   "try_different": "Coba pencarian atau filter berbeda.",
   "see_all": "Lihat Semua",
   "dismiss": "Tutup",
+  "dialog": {
+    "close": "Tutup"
+  },
+  "avatar": {
+    "alt": "praktisi"
+  },
   "selected_count": "{count} dipilih — ",
   "total": "Total",
   "created_label": "Dibuat:",
@@ -160,6 +166,7 @@
     "reset": "Atur Ulang Filter"
   },
   "pagination": {
+    "landmark": "Navigasi halaman",
     "previous": "Sebelumnya",
     "next": "Berikutnya",
     "previous_page": "Ke halaman sebelumnya",

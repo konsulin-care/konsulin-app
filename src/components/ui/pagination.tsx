@@ -7,25 +7,67 @@ import { forwardRef } from 'react';
 import { ButtonProps, buttonVariants } from '@/components/ui/button';
 import { useTranslations } from '@/i18n';
 import { cn } from '@/lib/utils';
+import enCommon from '@/messages/en/common.json';
+
+/**
+ * Reads a dotted English common key.
+ *
+ * @param key - Catalog key to resolve.
+ * @returns The English copy, or the key when it is not a string message.
+ */
+function englishCopy(key: string): string {
+  let node: unknown = enCommon;
+  for (const part of key.split('.')) {
+    if (node === null || typeof node !== 'object') {
+      return key;
+    }
+    node = (node as Record<string, unknown>)[part];
+  }
+  return typeof node === 'string' ? node : key;
+}
+
+/**
+ * Returns a common-namespace translator, falling back to the English catalog
+ * when rendered outside a NextIntlClientProvider (for example isolated unit
+ * tests).
+ *
+ * @returns A translate function for dotted common catalog keys.
+ */
+function useCommonCopy(): (key: string) => string {
+  let translate: ((key: string) => string) | undefined;
+  try {
+    // eslint-disable-next-line react-hooks/rules-of-hooks -- optional provider: isolated unit renders fall back to the English catalog
+    translate = useTranslations('common');
+  } catch {
+    translate = undefined;
+  }
+  return (key: string): string => {
+    if (!translate) return englishCopy(key);
+    return translate(key);
+  };
+}
 
 /**
  * Pagination root navigation container.
  *
- * Renders a centered `<nav>` bar labelled "pagination" that wraps the
- * pagination controls.
+ * Renders a centered `<nav>` bar labelled from the common catalog that wraps
+ * the pagination controls.
  *
  * @param props - Native `nav` element props; `className` is merged with the
  * centered layout classes.
  * @returns The pagination root navigation element.
  */
-const Pagination = ({ className, ...props }: ComponentProps<'nav'>) => (
-  <nav
-    role='navigation'
-    aria-label='pagination'
-    className={cn('mx-auto flex w-full justify-center', className)}
-    {...props}
-  />
-);
+const Pagination = ({ className, ...props }: ComponentProps<'nav'>) => {
+  const t = useCommonCopy();
+  return (
+    <nav
+      role='navigation'
+      aria-label={t('pagination.landmark')}
+      className={cn('mx-auto flex w-full justify-center', className)}
+      {...props}
+    />
+  );
+};
 Pagination.displayName = 'Pagination';
 
 const PaginationContent = forwardRef<HTMLUListElement, ComponentProps<'ul'>>(

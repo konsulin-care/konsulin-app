@@ -27,6 +27,12 @@
   "try_different": "Try a different search or filter.",
   "see_all": "See All",
   "dismiss": "Dismiss",
+  "dialog": {
+    "close": "Close"
+  },
+  "avatar": {
+    "alt": "practitioner"
+  },
   "selected_count": "{count} selected — ",
   "total": "Total",
   "created_label": "Created:",
@@ -160,6 +166,7 @@
     "reset": "Reset Filter"
   },
   "pagination": {
+    "landmark": "Pagination",
     "previous": "Previous",
     "next": "Next",
     "previous_page": "Go to previous page",
