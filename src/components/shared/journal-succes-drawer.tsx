@@ -32,10 +32,10 @@ export default function JournalSuccessDrawer({
           <div className='flex justify-center p-2'>
             <Image
               className='rounded-[8px] object-cover'
-              src={'/images/journal-img.png'}
+              src='/images/journal-img.png'
               height={0}
               width={120}
-              alt='success'
+              alt={t('journal.success_alt')}
             />
           </div>
           <div className='mb-2 text-center text-2xl font-bold'>

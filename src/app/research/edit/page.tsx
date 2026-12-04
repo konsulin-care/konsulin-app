@@ -4,6 +4,8 @@ import ContentWraper from '@/components/general/content-wraper';
 import PageHeader from '@/components/page-header';
 import { Roles } from '@/constants/roles';
 import { useAuth } from '@/context/auth/authContext';
+import { useTranslations } from '@/i18n';
+import enCommon from '@/messages/en/common.json';
 import { getAPI } from '@/services/api';
 import type { PlanDefinition, ResearchStudy } from 'fhir/r4';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -17,8 +19,41 @@ const extractIdFromReference = (ref?: string): string | null => {
   return parts.at(-1) ?? null;
 };
 
+/**
+ * Reads a flat English common key.
+ *
+ * @param key - Catalog key to resolve.
+ * @returns The English copy, or the key when it is not a string message.
+ */
+function englishCopy(key: string): string {
+  const value = (enCommon as Record<string, unknown>)[key];
+  return typeof value === 'string' ? value : key;
+}
+
+/**
+ * Returns a common-namespace translator, falling back to the English catalog
+ * when rendered outside a NextIntlClientProvider (for example isolated unit
+ * tests).
+ *
+ * @returns A translate function for flat common catalog keys.
+ */
+function useCommonCopy(): (key: string) => string {
+  let translate: ((key: string) => string) | undefined;
+  try {
+    // eslint-disable-next-line react-hooks/rules-of-hooks -- optional provider: isolated unit renders fall back to the English catalog
+    translate = useTranslations('common');
+  } catch {
+    translate = undefined;
+  }
+  return (key: string): string => {
+    if (!translate) return englishCopy(key);
+    return translate(key);
+  };
+}
+
 /** Edit page for an existing research study. */
 export default function EditPage() {
+  const t = useCommonCopy();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { state: authState, isLoading } = useAuth();
@@ -93,7 +128,7 @@ export default function EditPage() {
         <PageHeader />
         <ContentWraper className='pt-4'>
           <div className='px-4'>
-            <p className='text-foreground text-sm'>Study not found.</p>
+            <p className='text-foreground text-sm'>{t('result_not_found')}</p>
           </div>
         </ContentWraper>
       </>
@@ -106,7 +141,7 @@ export default function EditPage() {
         <PageHeader />
         <ContentWraper className='pt-4'>
           <div className='px-4'>
-            <p className='text-muted-foreground text-sm'>Loading study...</p>
+            <p className='text-muted-foreground text-sm'>{t('loading')}</p>
           </div>
         </ContentWraper>
       </>
