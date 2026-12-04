@@ -288,18 +288,20 @@ export default function ServicesTab({
       <div className='flex items-center justify-between'>
         {inSelectionMode ? (
           <h3 className='text-sm font-bold'>
-            {selectedIds.size} selected —{' '}
+            {t('selected_count', { count: selectedIds.size })}
             <button
               type='button'
               onClick={handleSelectionCancel}
               className='text-primary underline'
             >
-              Cancel
+              {t('cancel')}
             </button>
           </h3>
         ) : (
           <h3 className='text-sm font-bold'>
-            Healthcare Services ({localServices.length})
+            {t('practitioner.healthcare_services_count', {
+              count: localServices.length
+            })}
           </h3>
         )}
         {!inSelectionMode && (

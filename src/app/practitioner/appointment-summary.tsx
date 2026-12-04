@@ -1,7 +1,41 @@
 import { PractitionerInfo } from '@/components/practitioner/practitioner-info';
+import { useTranslations } from '@/i18n';
+import enCommon from '@/messages/en/common.json';
 import { formatCurrencyValue } from '@/utils/fhir/fee';
 import type { Invoice } from 'fhir/r4';
 import { Calendar, Clock, MapPin } from 'lucide-react';
+
+/**
+ * Reads a flat English common key.
+ *
+ * @param key - Catalog key to resolve.
+ * @returns The English copy, or the key when it is not a string message.
+ */
+function englishCopy(key: string): string {
+  const value = (enCommon as Record<string, unknown>)[key];
+  return typeof value === 'string' ? value : key;
+}
+
+/**
+ * Returns a common-namespace translator, falling back to the English catalog
+ * when rendered outside a NextIntlClientProvider (for example isolated unit
+ * tests).
+ *
+ * @returns A translate function for flat common catalog keys.
+ */
+function useCommonCopy(): (key: string) => string {
+  let translate: ((key: string) => string) | undefined;
+  try {
+    // eslint-disable-next-line react-hooks/rules-of-hooks -- optional provider: isolated unit renders fall back to the English catalog
+    translate = useTranslations('common');
+  } catch {
+    translate = undefined;
+  }
+  return (key: string): string => {
+    if (!translate) return englishCopy(key);
+    return translate(key);
+  };
+}
 
 type AppointmentSummaryProps = {
   practitionerAvatar?: {
@@ -66,7 +100,8 @@ export default function AppointmentSummary({
   timeFormatted,
   invoice
 }: Readonly<AppointmentSummaryProps>) {
-  const serviceNames = healthcareServiceName ?? 'Consultation';
+  const t = useCommonCopy();
+  const serviceNames = healthcareServiceName ?? t('consultation');
   const formattedPrice = invoice?.totalNet
     ? formatCurrencyValue(invoice.totalNet.value, invoice.totalNet.currency)
     : '-';
@@ -91,7 +126,7 @@ export default function AppointmentSummary({
 
       {invoice?.totalNet && (
         <div className='bg-muted mt-2 flex items-center justify-between rounded-[12px] p-3'>
-          <span className='text-charcoal-700 text-[12px]'>Total</span>
+          <span className='text-charcoal-700 text-[12px]'>{t('total')}</span>
           <span className='text-[16px] font-bold'>{formattedPrice}</span>
         </div>
       )}

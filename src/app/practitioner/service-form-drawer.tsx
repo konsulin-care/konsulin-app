@@ -80,7 +80,7 @@ function FormFields({
           id='service-fee'
           value={fee}
           onChange={onFeeChange}
-          placeholder='250,000'
+          placeholder={t('practitioner.service_fee_placeholder')}
           className='bg-card'
         />
       </div>
@@ -93,7 +93,7 @@ function FormFields({
           id='service-duration'
           value={duration}
           onChange={onDurationChange}
-          placeholder='30'
+          placeholder={t('practitioner.service_duration_placeholder')}
           inputMode='numeric'
           className='bg-card'
         />
