@@ -1,5 +1,7 @@
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useTranslations } from '@/i18n';
+import enAssessment from '@/messages/en/assessment.json';
 import {
   questionnaireIdLabel,
   questionnaireIdOf
@@ -11,6 +13,41 @@ import { useMemo } from 'react';
 import ReactMarkdown from 'react-markdown';
 
 const RESULT_BRIEF_CLAIM = 'Claim the results to request analysis.';
+
+/**
+ * Reads a flat English assessment key.
+ *
+ * @param key - Catalog key to resolve.
+ * @returns The English copy, or the key when it is not a string message.
+ */
+function englishCopy(key: string): string {
+  const value = (enAssessment as Record<string, unknown>)[key];
+  return typeof value === 'string' ? value : key;
+}
+
+/**
+ * Returns an assessment translator, falling back to the English catalog when
+ * rendered outside a NextIntlClientProvider (for example isolated unit tests).
+ *
+ * @returns A translate function for flat assessment catalog keys.
+ */
+function useAssessmentCopy(): (key: string) => string {
+  let translate: ((key: string) => string) | undefined;
+  try {
+    // eslint-disable-next-line react-hooks/rules-of-hooks -- optional provider: isolated unit renders fall back to the English catalog
+    translate = useTranslations('assessment');
+  } catch {
+    translate = undefined;
+  }
+  return (key: string): string => {
+    if (!translate) return englishCopy(key);
+    try {
+      return translate(key);
+    } catch {
+      return englishCopy(key);
+    }
+  };
+}
 
 interface ScoreDisplayProps {
   questionnaireResponse: QuestionnaireResponse | null;
@@ -44,11 +81,14 @@ function ResultBriefBlock({
   showLoading: boolean;
   brief: string;
 }>) {
+  const t = useAssessmentCopy();
   if (!showBrief) return null;
 
   return (
     <div className='mb-4'>
-      <div className='text-12 text-muted-foreground mb-2'>Result Brief</div>
+      <div className='text-12 text-muted-foreground mb-2'>
+        {t('result_brief')}
+      </div>
 
       {showLoading ? (
         <Skeleton className='bg-muted h-[80px] w-full rounded-lg' />
@@ -77,6 +117,7 @@ export default function ScoreDisplay({
   questionnaireTitle,
   showBrief = true
 }: Readonly<ScoreDisplayProps>) {
+  const t = useAssessmentCopy();
   const scoreList = useMemo(
     () => parseDimensionScores(questionnaireResponse),
     [questionnaireResponse]
@@ -116,7 +157,9 @@ export default function ScoreDisplay({
       />
 
       <div className='mb-4'>
-        <div className='text-12 text-muted-foreground mb-2'>Result Tables</div>
+        <div className='text-12 text-muted-foreground mb-2'>
+          {t('result_tables')}
+        </div>
 
         {showLoading ? (
           <Skeleton className='bg-muted h-[50px] w-full rounded-lg' />

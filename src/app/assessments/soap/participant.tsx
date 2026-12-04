@@ -52,11 +52,12 @@ function TriggerContent({ label }: { readonly label: React.ReactNode }) {
 
 /** Dropdown item for creating a new patient. */
 function NewPatientItem({ onClick }: { readonly onClick: () => void }) {
+  const t = useTranslations('assessment');
   return (
     <DropdownItem className='w-full cursor-pointer' onSelect={onClick}>
       <div className='flex w-full items-center justify-start p-1'>
         <Plus color='hsla(220,9%,19%,0.4)' className='mr-[10px]' />
-        New Patient
+        {t('new_patient')}
       </div>
     </DropdownItem>
   );
@@ -196,7 +197,6 @@ export default function Participant({
   const dialogContent = (
     <div className='space-y-4'>
       <div className='flex flex-col gap-2'>
-        {' '}
         <Input
           type='email'
           placeholder={t('email_placeholder')}
@@ -221,7 +221,7 @@ export default function Participant({
             className='w-full animate-spin'
           />
         ) : (
-          'Register a Patient'
+          t('register_patient')
         )}
       </Button>
     </div>
@@ -232,7 +232,7 @@ export default function Participant({
       <DialogHeader>
         {/* eslint-disable-next-line react/jsx-max-depth */}
         <DialogTitle className='text-muted-foreground'>
-          Create a Patient Profile
+          {t('create_patient_profile')}
         </DialogTitle>
         {/* eslint-disable-next-line react/jsx-max-depth */}
         <DialogDescription />

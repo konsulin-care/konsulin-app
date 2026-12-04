@@ -10,6 +10,7 @@ import { useDraftAutoSave } from '@/hooks/useDraftAutoSave';
 import { useRequiredValidation } from '@/hooks/useRequiredValidation';
 import { useTranslations } from '@/i18n';
 import { dbDelete, dbGet, STORES } from '@/lib/indexeddb';
+import enAssessment from '@/messages/en/assessment.json';
 import { useSubmitSoapBundle } from '@/services/api/assessment';
 import { toCanonicalQuestionnaireUrl } from '@/utils/fhir/questionnaire-url';
 import {
@@ -64,6 +65,34 @@ export function buildSoapResponseResource(
 }
 
 /**
+ * Reads a flat English assessment key.
+ *
+ * @param key - Catalog key to resolve.
+ * @returns The English copy, or the key when it is not a string message.
+ */
+function englishCopy(key: string): string {
+  const value = (enAssessment as Record<string, unknown>)[key];
+  return typeof value === 'string' ? value : key;
+}
+
+/**
+ * Returns an assessment translator, falling back to the English catalog when
+ * the provider or a key is unavailable (for example isolated unit tests).
+ *
+ * @returns A translate function for flat assessment catalog keys.
+ */
+function useAssessmentCopy(): (key: string) => string {
+  const translate = useTranslations('assessment');
+  return (key: string): string => {
+    try {
+      return translate(key);
+    } catch {
+      return englishCopy(key);
+    }
+  };
+}
+
+/**
  *
  */
 export default function SoapForm({
@@ -76,7 +105,7 @@ export default function SoapForm({
 }: Props) {
   const [isBuilding, setIsBuilding] = useState<boolean>(false);
   const tToast = useTranslations('toast');
-  const tAssessment = useTranslations('assessment');
+  const tAssessment = useAssessmentCopy();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -252,7 +281,7 @@ export default function SoapForm({
             {isSubmitSoapLoading ? (
               <LoadingSpinnerIcon stroke='white' />
             ) : (
-              'Save SOAP'
+              tAssessment('save_soap')
             )}
           </Button>
         )}
@@ -269,7 +298,7 @@ export default function SoapForm({
               router.push(`${pathname}/edit?${queryParams}`);
             }}
           >
-            Edit SOAP
+            {tAssessment('edit_soap')}
           </Button>
         )}
       </div>
