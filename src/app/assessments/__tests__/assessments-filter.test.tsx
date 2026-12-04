@@ -1,27 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/i18n', () => ({
-  useTranslations: vi.fn(() => (key: string) => {
-    const translations: Record<string, string> = {
-      filter: 'Filter',
-      apply: 'Apply',
-      category: 'Category',
-      sort: 'Sort',
-      sort_az: 'A-Z',
-      sort_popular: 'Most Popular',
-      sort_newest: 'Newest',
-      'category.physical-health': 'Physical Health',
-      'category.mental-emotional-health': 'Mental & Emotional Health',
-      'category.social-health-relationships': 'Social Health & Relationships',
-      'category.functional-capacity': 'Functional Capacity',
-      'category.meaning-purpose-fulfilment': 'Meaning, Purpose & Fulfilment',
-      'category.health-behaviours-lifestyle': 'Health Behaviours & Lifestyle',
-      'category.environmental-contextual': 'Environmental & Contextual'
-    };
-    return translations[key] ?? key;
-  })
-}));
+vi.mock('@/i18n', async () => {
+  const { createUseTranslationsMock } =
+    await import('@/i18n/__tests__/test-messages');
+  return { useTranslations: createUseTranslationsMock() };
+});
 
 import AssessmentsFilter from '../assessments-filter';
 
@@ -35,6 +19,20 @@ describe('AssessmentsFilter', () => {
     render(<AssessmentsFilter onChange={vi.fn()} />);
     fireEvent.click(screen.getByRole('button'));
     expect(screen.getByText('Filter')).toBeInTheDocument();
+  });
+
+  it('renders the translated category heading from the catalog', () => {
+    render(<AssessmentsFilter onChange={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button'));
+    expect(
+      screen.getByRole('heading', { name: 'Category' })
+    ).toBeInTheDocument();
+  });
+
+  it('renders the catalog label for a category row', () => {
+    render(<AssessmentsFilter onChange={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button'));
+    expect(screen.getByText('Mental & Emotional Health')).toBeInTheDocument();
   });
 
   it('shows all 7 category options in the drawer', () => {

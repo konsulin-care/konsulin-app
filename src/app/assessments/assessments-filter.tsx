@@ -62,7 +62,7 @@ export default function AssessmentsFilter({
     >
       <div className='mt-4'>
         <h3 className='text-charcoal-700 mb-2 text-sm font-semibold'>
-          {t('category')}
+          {t('category_heading')}
         </h3>
         <div className='flex flex-col gap-2'>
           {ASSESSMENT_CATEGORIES.map(cat => (
