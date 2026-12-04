@@ -2,6 +2,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('@/i18n', async () => {
+  const { createUseTranslationsMock } =
+    await import('@/i18n/__tests__/test-messages');
+  return { useTranslations: createUseTranslationsMock() };
+});
+
 vi.mock('next/navigation', () => ({
   useRouter: vi.fn().mockReturnValue({ push: vi.fn(), replace: vi.fn() })
 }));
@@ -54,6 +60,7 @@ import {
   hasRecentGuestSubmission
 } from '@/utils/redirect-intent';
 import type { AxiosInstance } from 'axios';
+import { toast } from 'react-toastify';
 import { useRedirectIntent } from '../useRedirectIntent';
 
 const queryClient = new QueryClient({
@@ -176,6 +183,9 @@ describe('useRedirectIntent reload anonymous session', () => {
       '/api/v1/auth/anonymous/claim',
       null,
       expect.objectContaining({ signal: expect.any(AbortSignal) })
+    );
+    expect(toast.success).toHaveBeenCalledWith(
+      'Your assessment result is now linked to your account.'
     );
   });
 });

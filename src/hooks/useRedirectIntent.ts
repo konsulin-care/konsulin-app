@@ -2,6 +2,7 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return */
 
 import { Roles } from '@/constants/roles';
+import { useTranslations } from '@/i18n';
 import { STORES, dbDelete, dbGetAll } from '@/lib/indexeddb';
 import { ensureAnonymousSession } from '@/services/anonymous-session';
 import { getAPI } from '@/services/api';
@@ -19,7 +20,7 @@ import {
 import type { QueryClient } from '@tanstack/react-query';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 
 import { IStateAuth } from '@/context/auth/authTypes';
@@ -28,6 +29,9 @@ interface UseRedirectIntentOptions {
   isLoading: boolean;
   authState: IStateAuth;
 }
+
+/** Result of an assessment-claim flow that the hook turns into a toast. */
+type ClaimOutcome = 'success' | 'role_switch_failed' | 'failure';
 
 /** Refresh anonymous session on homepage reload if no authenticated session. */
 function useReloadAnonymousSession(
@@ -43,14 +47,10 @@ function useReloadAnonymousSession(
       return;
     try {
       if (sessionStorage.getItem('konsulin_initial_pathname') !== '/') return;
-    } catch {
-      return;
-    }
-    try {
       if (sessionStorage.getItem('konsulin_reload_anonymous_done') === '1')
         return;
     } catch {
-      /* ignore */
+      return;
     }
     if (hasRunRef.current || isLoading || isAuthenticated) return;
     // A pending claim or a recent guest submission means rotating the
@@ -117,7 +117,8 @@ class RoleSwitchError extends Error {}
 
 /**
  * Ensure the active role is Patient before claiming an assessment result.
- * Returns true when a role switch + reload was triggered, false otherwise.
+ *
+ * @returns True when a role switch + reload was triggered, false otherwise.
  */
 async function ensurePatientRoleForClaim(): Promise<boolean> {
   const cookieSession = await getAuthCookieSession();
@@ -155,7 +156,6 @@ async function claimAssessmentResult(
   await api.patch('/api/v1/auth/anonymous/claim', null, { signal });
   // The claim succeeded, so anonymous session rotation can resume.
   clearGuestSubmission();
-  toast.success('Your assessment result is now linked to your account.');
 
   // Previously-anonymous responses now count toward research progress.
   await queryClient.invalidateQueries({ queryKey: ['research'] });
@@ -181,7 +181,8 @@ function handleIntent(
   setIsRedirecting: (v: boolean) => void,
   isHandlingRef: { current: boolean },
   router: ReturnType<typeof useRouter>,
-  queryClient: QueryClient
+  queryClient: QueryClient,
+  onClaimOutcome: (outcome: ClaimOutcome) => void
 ): (() => void) | undefined {
   const intent = getIntent();
   if (!intent || isHandlingRef.current) return undefined;
@@ -209,6 +210,7 @@ function handleIntent(
           abortController.signal,
           queryClient
         );
+        onClaimOutcome('success');
 
         router.push(intent.payload.path);
         clearIntent();
@@ -227,13 +229,9 @@ function handleIntent(
         console.error('Failed to restore intent:', error);
         if (error instanceof RoleSwitchError) {
           // Keep the intent so the claim can be retried after the role issue.
-          toast.error(
-            'Unable to switch to your patient account. Please try again.'
-          );
+          onClaimOutcome('role_switch_failed');
         } else {
-          toast.error(
-            'Failed to link your assessment result. Please try again.'
-          );
+          onClaimOutcome('failure');
           clearIntent();
         }
       }
@@ -256,7 +254,11 @@ function handleIntent(
 }
 
 /**
+ * Restores a pending redirect intent once auth is ready, including anonymous
+ * assessment claims, and reports claim outcomes as translated toasts.
  *
+ * @param options - Loading flag and current auth state.
+ * @returns Whether the hook is still resolving a redirect.
  */
 export function useRedirectIntent({
   isLoading,
@@ -264,8 +266,22 @@ export function useRedirectIntent({
 }: UseRedirectIntentOptions) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const tToast = useTranslations('toast');
   const [isRedirecting, setIsRedirecting] = useState(true);
   const isHandlingIntentRef = useRef(false);
+
+  const notifyClaimOutcome = useCallback(
+    (outcome: ClaimOutcome) => {
+      if (outcome === 'success') {
+        toast.success(tToast('assessment_claim_success'));
+      } else if (outcome === 'role_switch_failed') {
+        toast.error(tToast('assessment_claim_role_switch_failed'));
+      } else {
+        toast.error(tToast('assessment_claim_failed'));
+      }
+    },
+    [tToast]
+  );
 
   useReloadAnonymousSession(isLoading, authState.isAuthenticated);
 
@@ -280,7 +296,8 @@ export function useRedirectIntent({
         setIsRedirecting,
         isHandlingIntentRef,
         router,
-        queryClient
+        queryClient,
+        notifyClaimOutcome
       );
       if (!cleanup) {
         setIsRedirecting(false);
@@ -294,7 +311,8 @@ export function useRedirectIntent({
     authState.isAuthenticated,
     authState.userInfo,
     router,
-    queryClient
+    queryClient,
+    notifyClaimOutcome
   ]);
 
   return { isRedirecting };

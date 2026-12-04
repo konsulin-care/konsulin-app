@@ -1,6 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/i18n', async () => {
+  const { createUseTranslationsMock } =
+    await import('@/i18n/__tests__/test-messages');
+  return { useTranslations: createUseTranslationsMock() };
+});
 
 vi.mock('next/navigation', () => ({
   useRouter: vi.fn().mockReturnValue({ push: vi.fn(), replace: vi.fn() })
@@ -49,6 +55,7 @@ import { getAuthCookieSession } from '@/services/auth';
 import { clearIntent, getIntent } from '@/utils/redirect-intent';
 import type { AxiosInstance } from 'axios';
 import { useRouter } from 'next/navigation';
+import { toast } from 'react-toastify';
 import { useRedirectIntent } from '../useRedirectIntent';
 
 function TestHarness({
@@ -83,6 +90,7 @@ describe('useRedirectIntent research invalidation', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockPatch.mockReset();
 
     vi.mocked(useRouter).mockReturnValue({
       push: mockPush,
@@ -99,6 +107,10 @@ describe('useRedirectIntent research invalidation', () => {
       role_name: 'Patient',
       roles: ['Patient']
     });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('invalidates research queries after a successful anonymous claim', async () => {
@@ -119,5 +131,52 @@ describe('useRedirectIntent research invalidation', () => {
     });
     expect(clearIntent).toHaveBeenCalled();
     expect(mockPush).toHaveBeenCalledWith('/record');
+    expect(toast.success).toHaveBeenCalledWith(
+      'Your assessment result is now linked to your account.'
+    );
+  });
+
+  it('toasts the role switch failure copy and keeps the intent', async () => {
+    vi.mocked(getAuthCookieSession).mockResolvedValue({
+      authenticated: true,
+      role_name: 'Practitioner',
+      roles: ['Patient', 'Practitioner']
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response(null, { status: 500 }))
+    );
+    vi.mocked(getIntent).mockReturnValue({
+      kind: 'assessmentResult',
+      payload: { path: '/record', qrId: 'qr-1' },
+      createdAt: Date.now()
+    });
+
+    renderHarness({ isAuthenticated: true });
+
+    await vi.waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        'Unable to switch to your patient account. Please try again.'
+      );
+    });
+    expect(clearIntent).not.toHaveBeenCalled();
+  });
+
+  it('toasts the claim failure copy and clears the intent', async () => {
+    mockPatch.mockRejectedValue(new Error('claim failed: 500'));
+    vi.mocked(getIntent).mockReturnValue({
+      kind: 'assessmentResult',
+      payload: { path: '/record', qrId: 'qr-1' },
+      createdAt: Date.now()
+    });
+
+    renderHarness({ isAuthenticated: true });
+
+    await vi.waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        'Failed to link your assessment result. Please try again.'
+      );
+    });
+    expect(clearIntent).toHaveBeenCalled();
   });
 });
