@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from '@/i18n';
 import { getIntent, saveIntent } from '@/utils/redirect-intent';
 import Image from 'next/image';
 import { createElement, useEffect, useState, type ReactElement } from 'react';
@@ -18,48 +19,64 @@ import {
 const WHATSAPP_LINK =
   'https://wa.me/6285163181852?text=Request%20login%2C%20authenticate%20me';
 
-const whatsappLogo = (
-  <div data-supertokens='providerButtonLogo'>
-    <div data-supertokens='providerButtonLogoCenter'>
-      <Image src='/icons/whatsapp.png' alt='whatsapp' width={18} height={18} />
-    </div>
-  </div>
-);
+/** Empty alt marks the logo as decorative so screen readers skip it. */
+const DECORATIVE_ALT = '';
 
-const whatsappButton = (
-  <button
-    type='button'
-    data-supertokens='button providerButton providerWhatsApp'
-    onClick={() => window.open(WHATSAPP_LINK, '_blank', 'noopener,noreferrer')}
-  >
-    <div data-supertokens='providerButtonLeft'>{whatsappLogo}</div>
-    <div data-supertokens='providerButtonText'>
-      <span data-i18n-key='auth.continue_whatsapp'>Continue with WhatsApp</span>
+/** WhatsApp logo wrapper required by the SuperTokens provider button styles. */
+function WhatsAppLogo() {
+  return (
+    <div data-supertokens='providerButtonLogo'>
+      <div data-supertokens='providerButtonLogoCenter'>
+        <Image
+          src='/icons/whatsapp.png'
+          alt={DECORATIVE_ALT}
+          width={18}
+          height={18}
+        />
+      </div>
     </div>
-  </button>
-);
+  );
+}
 
-const orDivider = (
-  <div data-supertokens='dividerWithOr'>
-    <div data-supertokens='divider' />
-    <div data-supertokens='dividerText' data-i18n-key='auth.or'>
-      or
-    </div>
-    <div data-supertokens='divider' />
-  </div>
-);
+/** Footer with the WhatsApp continuation button and the divider separator. */
+function WhatsAppFooter() {
+  const t = useTranslations('common');
 
-const orDividerAndWhatsAppFooter = (
-  <>
-    {orDivider}
-    <div data-supertokens='providerContainer'>{whatsappButton}</div>
-  </>
-);
+  return (
+    <>
+      <div data-supertokens='dividerWithOr'>
+        <div data-supertokens='divider' />
+        <div data-supertokens='dividerText' data-i18n-key='common.auth.or'>
+          {t('auth.or')}
+        </div>
+        <div data-supertokens='divider' />
+      </div>
+      <div data-supertokens='providerContainer'>
+        <button
+          type='button'
+          data-supertokens='button providerButton providerWhatsApp'
+          onClick={() =>
+            window.open(WHATSAPP_LINK, '_blank', 'noopener,noreferrer')
+          }
+        >
+          <div data-supertokens='providerButtonLeft'>
+            <WhatsAppLogo />
+          </div>
+          <div data-supertokens='providerButtonText'>
+            <span data-i18n-key='common.auth.continue_whatsapp'>
+              {t('auth.continue_whatsapp')}
+            </span>
+          </div>
+        </button>
+      </div>
+    </>
+  );
+}
 
 const passwordlessOverrides: Partial<ComponentOverrideMap> = {
   PasswordlessEmailForm_Override: props => {
     const { DefaultComponent, ...rest } = props;
-    return <DefaultComponent {...rest} footer={orDividerAndWhatsAppFooter} />;
+    return <DefaultComponent {...rest} footer={<WhatsAppFooter />} />;
   }
 };
 

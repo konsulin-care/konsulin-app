@@ -1,4 +1,10 @@
 {
+  "auth": {
+    "continue_whatsapp": "Lanjutkan dengan WhatsApp",
+    "or": "atau",
+    "title": "Kesehatan Dimulai dari Anda",
+    "sign_in": "Masuk"
+  },
   "save": "Simpan",
   "cancel": "Batal",
   "loading": "Memuat...",

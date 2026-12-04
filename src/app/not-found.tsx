@@ -19,7 +19,7 @@ export default function Notfound() {
         width={250}
         height={250}
         alt={t('media.offline_alt')}
-        src={'/images/Fast-Internet.svg'}
+        src='/images/Fast-Internet.svg'
       />
       <h2 className='mt-2 text-center text-2xl font-semibold'>
         {t('not_found.title')}

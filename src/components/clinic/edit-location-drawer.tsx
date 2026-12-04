@@ -243,7 +243,7 @@ export default function EditLocationDrawer({ locationId, onClose }: Props) {
 
   const content =
     isLoading || !isDataLoaded ? (
-      <div className='p-4 text-center'>Loading...</div>
+      <div className='p-4 text-center'>{t('loading')}</div>
     ) : (
       <div className='space-y-4'>
         <LocationFormFields
