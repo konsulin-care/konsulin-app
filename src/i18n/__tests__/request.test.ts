@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import type { Locale } from '@/lib/locale';
+
+type MessageCase = { locale: Locale; message: string };
+type LocaleCase = { locale: Locale };
+type InterpretationCase = { locale: Locale; label: string };
+
 vi.mock('next-intl/server', () => ({
   getRequestConfig: vi.fn(
     (
@@ -32,7 +38,7 @@ const EXPECTED_NAMESPACES = [
 ] as const;
 
 describe('i18n request config', () => {
-  it.each([
+  it.each<MessageCase>([
     { locale: 'en', message: 'Save' },
     { locale: 'id', message: 'Simpan' }
   ])(
@@ -48,7 +54,7 @@ describe('i18n request config', () => {
     }
   );
 
-  it.each([{ locale: 'en' }, { locale: 'id' }])(
+  it.each<LocaleCase>([{ locale: 'en' }, { locale: 'id' }])(
     'returns the complete messages record for the $locale locale',
     async ({ locale }) => {
       const { default: getConfig } = await import('../request');
@@ -65,7 +71,7 @@ describe('i18n request config', () => {
     }
   );
 
-  it.each([
+  it.each<InterpretationCase>([
     { locale: 'en', label: 'Total score' },
     { locale: 'id', label: 'Skor total' }
   ])(
@@ -87,6 +93,9 @@ describe('i18n request config', () => {
   it('falls back to id for an unknown locale', async () => {
     const { default: getConfig } = await import('../request');
     const config = await getConfig({
+      // next-intl types the locale parameter as the supported Locale union;
+      // 'fr' is deliberately unsupported so the runtime fallback is exercised.
+      // @ts-expect-error -- unsupported locale is intentional here
       locale: 'fr',
       requestLocale: Promise.resolve('fr')
     });
