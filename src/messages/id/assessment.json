@@ -21,6 +21,9 @@
   "start": "Mulai",
   "view_research": "Lihat Penelitian",
   "estimated_time": "Perkiraan waktu: ~{time}",
+  "browse_instruments": "Jelajahi Asesmen",
+  "popular_assessment": "Asesmen Populer",
+  "best_impact": "Dampak Terbaik",
   "not_found": "Asesmen tidak ditemukan",
   "select_patient": "Pilih pasien",
   "category": {

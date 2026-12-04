@@ -23,7 +23,7 @@ export default function BrowseInstrumentsSection({
   return (
     <div className='p-4'>
       <div className='text-[14px] font-bold text-[hsla(220,9%,19%,0.6)]'>
-        Browse Instruments
+        {t('browse_instruments')}
       </div>
 
       {regularLoading || isAuthLoading ? (
@@ -43,7 +43,7 @@ export default function BrowseInstrumentsSection({
                 <div className='bg-muted mr-2 h-[40px] w-[40px] rounded-full p-2'>
                   <Image
                     className='h-[24px] w-[24px] object-cover'
-                    src={'/images/note.svg'}
+                    src='/images/note.svg'
                     width={24}
                     height={24}
                     alt={t('image_note_alt')}

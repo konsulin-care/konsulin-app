@@ -134,7 +134,9 @@ export default function AssessmentDrawerContent({
       className='bg-accent text-accent-foreground ring-turquoise-deep flex w-fit rounded-[8px] px-[10px] py-[4px] ring-1'
     >
       <div className='text-accent-foreground text-xs'>
-        Estimated time: ~{selectedAssessment?.note?.[0]?.text}
+        {t('estimated_time', {
+          time: selectedAssessment?.note?.[0]?.text ?? ''
+        })}
       </div>
     </Badge>
   );
@@ -183,7 +185,7 @@ export default function AssessmentDrawerContent({
 
           {selectedAssessment?.resourceType === 'ResearchStudy' && (
             <div>
-              <div className='mt-4 font-bold'>Researcher</div>
+              <div className='mt-4 font-bold'>{t('researcher')}</div>
               {(selectedAssessment.contact ?? []).map((item, index) => (
                 <div
                   className='card bg-muted mt-2 border-0 text-sm'

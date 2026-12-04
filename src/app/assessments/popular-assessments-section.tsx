@@ -19,11 +19,14 @@ interface PopularAssessmentsSectionProps {
  * Static award and label badges rendered on each popular assessment card.
  */
 function AssessmentBadges() {
+  const t = useTranslations('assessment');
   return (
     <div className='flex min-w-[192px] justify-end gap-2'>
       <Badge className='bg-primary text-primary-foreground flex items-center rounded-[8px] px-[10px] py-[4px]'>
         <AwardIcon size={16} color='white' fill='white' />
-        <div className='text-primary-foreground text-xs'>Best Impact</div>
+        <div className='text-primary-foreground text-xs'>
+          {t('best_impact')}
+        </div>
       </Badge>
       <Badge className='bg-primary text-primary-foreground rounded-[8px] px-[10px] py-[4px]'>
         <BookmarkIcon size={16} color='white' fill='white' />
@@ -81,10 +84,11 @@ export default function PopularAssessmentsSection({
   isAuthLoading,
   onAssessmentClick
 }: Readonly<PopularAssessmentsSectionProps>) {
+  const t = useTranslations('assessment');
   return (
     <div className='bg-muted p-4'>
       <div className='text-muted-foreground mb-2 text-[14px] font-bold'>
-        Popular Assessment
+        {t('popular_assessment')}
       </div>
 
       <ScrollArea className='w-full whitespace-nowrap'>

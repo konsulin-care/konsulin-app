@@ -21,6 +21,9 @@
   "start": "Start",
   "view_research": "View Research",
   "estimated_time": "Estimated time: ~{time}",
+  "browse_instruments": "Browse Instruments",
+  "popular_assessment": "Popular Assessment",
+  "best_impact": "Best Impact",
   "not_found": "Questionnaire not found",
   "select_patient": "Select patient",
   "category": {
