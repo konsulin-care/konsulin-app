@@ -1,6 +1,7 @@
 import AvailabilityEditor from '@/components/availability/availability-editor';
 import DaySelectorNavigation from '@/components/availability/day-selector-navigation';
 import FloatingSaveButton from '@/components/availability/floating-save-button';
+import { useTranslations } from '@/i18n';
 import { useUpdateAvailability } from '@/services/api/schedule';
 import {
   DayOfWeek,
@@ -64,6 +65,8 @@ export default function PractitionerAvailabilityEditor({
   hideSaveButton = false,
   onDirtyChange
 }: Props) {
+  const t = useTranslations('common');
+
   // Convert single practitionerRole to array for backward compatibility
   const memoizedRolesToUse = useMemo(
     () => practitionerRoles || (practitionerRole ? [practitionerRole] : []),
@@ -268,13 +271,17 @@ export default function PractitionerAvailabilityEditor({
           // Fallback to organization.display for regular PractitionerRole
           orgs.push({
             id: role.organization.reference || role.id || `unknown-${index}`,
-            name: role.organization.display || 'Unknown Organization'
+            name:
+              role.organization.display ||
+              t('practitioner.unknown_organization')
           });
         } else {
           // If no organization reference, use role ID as fallback with deterministic fallback
           orgs.push({
             id: role.id || `unknown-${index}`,
-            name: `Practice ${orgs.length + 1}`
+            name: t('practitioner.practice_number', {
+              number: orgs.length + 1
+            })
           });
         }
       });
@@ -284,12 +291,12 @@ export default function PractitionerAvailabilityEditor({
     if (orgs.length === 0) {
       orgs.push({
         id: 'default',
-        name: 'Default Organization'
+        name: t('practitioner.default_organization')
       });
     }
 
     return orgs;
-  }, [memoizedRolesToUse]);
+  }, [memoizedRolesToUse, t]);
 
   // Function to normalize availability for comparison (ignoring IDs)
   function normalizeAvailability(avail: WeeklyAvailability) {
@@ -327,9 +334,11 @@ export default function PractitionerAvailabilityEditor({
     <div className='flex h-full flex-col pb-24 sm:pb-28 md:pb-32'>
       {/* Header */}
       <div className='border-border border-b px-6 py-4'>
-        <h2 className='text-foreground text-xl font-bold'>Edit Availability</h2>
+        <h2 className='text-foreground text-xl font-bold'>
+          {t('practitioner.edit_availability')}
+        </h2>
         <p className='text-muted-foreground mt-1 text-sm'>
-          Configure your weekly availability across all practice locations
+          {t('practitioner.edit_availability_description')}
         </p>
       </div>
 

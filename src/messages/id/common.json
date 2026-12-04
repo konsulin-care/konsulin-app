@@ -122,7 +122,16 @@
     "all_label": "Semua",
     "switch_role_error": "Tidak dapat berganti peran. Silakan coba lagi.",
     "saving": "Menyimpan...",
-    "day_availability": "Ketersediaan {day}"
+    "day_availability": "Ketersediaan {day}",
+    "book_now": "Pesan Sekarang",
+    "login_to_book": "Silakan Daftar atau Masuk untuk Booking",
+    "no_services_listed": "Belum ada layanan terdaftar",
+    "default_practitioner": "Praktisi",
+    "edit_availability": "Ubah Ketersediaan",
+    "edit_availability_description": "Atur ketersediaan mingguan Anda di semua lokasi praktik",
+    "unknown_organization": "Organisasi Tidak Dikenal",
+    "practice_number": "Praktik {number}",
+    "default_organization": "Organisasi Default"
   },
   "date_picker": {
     "select_date": "Pilih Tanggal",
@@ -211,7 +220,8 @@
     "phone_invalid": "Nomor WhatsApp harus 8-15 digit",
     "address_required": "Alamat tidak boleh kosong",
     "birth_date_required": "Tanggal lahir tidak boleh kosong",
-    "gender_required": "Jenis kelamin tidak boleh kosong"
+    "gender_required": "Jenis kelamin tidak boleh kosong",
+    "complete_fields": "Lengkapi {fields}."
   },
   "questionnaire_upload": {
     "research_title": "Unggah Kuesioner",

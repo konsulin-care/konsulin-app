@@ -122,7 +122,16 @@
     "all_label": "All",
     "switch_role_error": "Unable to switch role. Please try again.",
     "saving": "Saving...",
-    "day_availability": "{day} Availability"
+    "day_availability": "{day} Availability",
+    "book_now": "Book Now",
+    "login_to_book": "Please sign up or sign in to book",
+    "no_services_listed": "No services listed",
+    "default_practitioner": "Practitioner",
+    "edit_availability": "Edit Availability",
+    "edit_availability_description": "Configure your weekly availability across all practice locations",
+    "unknown_organization": "Unknown Organization",
+    "practice_number": "Practice {number}",
+    "default_organization": "Default Organization"
   },
   "date_picker": {
     "select_date": "Select Date",
@@ -211,7 +220,8 @@
     "phone_invalid": "WhatsApp phone number must be 8-15 digits",
     "address_required": "Address cannot be empty",
     "birth_date_required": "Birth date cannot be empty",
-    "gender_required": "Gender cannot be empty"
+    "gender_required": "Gender cannot be empty",
+    "complete_fields": "Please complete {fields}."
   },
   "questionnaire_upload": {
     "research_title": "Upload Questionnaire",

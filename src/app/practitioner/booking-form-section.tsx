@@ -78,7 +78,9 @@ export default function BookingFormSection({
 
       {errorForm && (
         <div className='text-destructive mb-4 text-sm'>
-          {`Lengkapi ${conjunction(errorForm)}.`}
+          {t('validation.complete_fields', {
+            fields: conjunction(errorForm)
+          })}
         </div>
       )}
 
@@ -104,7 +106,7 @@ export default function BookingFormSection({
                   className='animate-spin'
                 />
               ) : (
-                `Book Now${getSlotMinutesText(scheduleById)}`
+                `${t('practitioner.book_now')}${getSlotMinutesText(scheduleById)}`
               )}
             </Button>
           ) : (
@@ -135,7 +137,7 @@ export default function BookingFormSection({
                   className='animate-spin'
                 />
               ) : (
-                'Silakan Daftar atau Masuk untuk Booking'
+                t('practitioner.login_to_book')
               )}
             </Button>
           )}
@@ -149,7 +151,7 @@ export default function BookingFormSection({
               'mt-2 w-full rounded-xl border-0'
             )}
           >
-            Batalkan
+            {t('cancel')}
           </Button>
         </>
       )}

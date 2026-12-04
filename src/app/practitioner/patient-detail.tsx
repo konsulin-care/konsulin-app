@@ -53,6 +53,7 @@ function PractitionerIdentity({
       : 0;
   const visibleBadges =
     overflowCount > 0 ? specialties.slice(0, maxVisibleBadges) : specialties;
+  const overflowLabel = `(${overflowCount}+)`;
 
   const [imgError, setImgError] = useState(false);
 
@@ -119,7 +120,7 @@ function PractitionerIdentity({
             ))}
             {overflowCount > 0 && (
               <span className='text-muted-foreground text-xs'>
-                ({overflowCount}+)
+                {overflowLabel}
               </span>
             )}
           </div>
@@ -149,10 +150,13 @@ function ClinicLocationSection({
     | { line?: string[]; district?: string; city?: string; postalCode?: string }
     | undefined;
 }) {
+  const t = useTranslations('common');
   if (!orgOrLocation) return null;
   return (
     <div>
-      <div className='text-muted-foreground text-sm'>Location</div>
+      <div className='text-muted-foreground text-sm'>
+        {t('practitioner.location_label')}
+      </div>
       <div className='text-foreground text-sm font-medium'>
         {orgOrLocation.name}
       </div>
@@ -201,7 +205,9 @@ function HealthcareServicesSection({
           ))}
         </div>
       ) : (
-        <div className='text-muted-foreground text-sm'>No services listed</div>
+        <div className='text-muted-foreground text-sm'>
+          {t('practitioner.no_services_listed')}
+        </div>
       )}
     </div>
   );
@@ -212,17 +218,18 @@ function HealthcareServicesSection({
  * 1. Prefer included Practitioner resource name[0].text
  * 2. Construct from name[0].given + family
  * 3. Use PractitionerRole's practitioner.display
- * 4. Fallback to 'Practitioner'
+ * 4. Fallback to the caller-provided default name
  */
 function getPractitionerName(
-  detail: import('@/services/clinic-practitioners').DetailPractitionerData
+  detail: import('@/services/clinic-practitioners').DetailPractitionerData,
+  fallbackName: string
 ): string {
   const name = detail.practitioner?.name?.[0];
   if (name?.text) return name.text;
   if (name?.given?.length || name?.family) {
     return [...(name.given ?? []), name.family].filter(Boolean).join(' ');
   }
-  return detail.resource.practitioner?.display ?? 'Practitioner';
+  return detail.resource.practitioner?.display ?? fallbackName;
 }
 
 /**
@@ -269,8 +276,12 @@ function PatientDetailBody({
   readonly practitionerRoleId: string;
   readonly router: AppRouterInstance;
 }) {
+  const t = useTranslations('common');
   const services = detail.healthcareServices ?? [];
-  const practitionerName = getPractitionerName(detail);
+  const practitionerName = getPractitionerName(
+    detail,
+    t('practitioner.default_practitioner')
+  );
   const specialties = (detail.resource.specialty ?? []).map(s => s.text);
   const practitionerId = detail.practitioner?.id ?? detail.resource.id ?? '';
   const displayOrg = detail.location ?? detail.organization;
