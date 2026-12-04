@@ -7,6 +7,8 @@ import { usePillActions } from './fab/use-pill-actions';
 import SidebarAccountMenu from './sidebar-account-menu';
 import { SidebarNavItems } from './sidebar-nav-items';
 
+const DECORATIVE_ALT = '';
+
 interface AppSidebarProps {
   /** Extra classes appended to the navigation element. */
   className?: string;
@@ -39,13 +41,13 @@ export default function AppSidebar({
         >
           <Image
             src='/images/site-logo.svg'
-            alt=''
+            alt={DECORATIVE_ALT}
             width={36}
             height={36}
             className='h-9 w-9'
           />
           <span className='text-foreground sr-only text-xl font-extrabold tracking-tight lg:not-sr-only'>
-            Konsulin
+            {t('brand')}
           </span>
         </Link>
         <SidebarNavItems pills={pills} onPillClick={onPillClick} />

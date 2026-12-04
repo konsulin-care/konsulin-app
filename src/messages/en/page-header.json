@@ -33,5 +33,9 @@
   "profile": "Profile",
   "log_out": "Log out",
   "cancel_selection": "Cancel",
-  "page_actions": "Page actions"
+  "page_actions": "Page actions",
+  "brand": "Konsulin",
+  "see_all": "See All",
+  "guest": "Guest",
+  "currently_managing": "Currently Managing"
 }

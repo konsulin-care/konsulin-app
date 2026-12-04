@@ -5,6 +5,7 @@ import ResearchHeaderWidget from '@/components/research/research-header-widget';
 import RoleAvatarPopup from '@/components/role-avatar-popup';
 import UpcomingSession from '@/components/schedule/upcoming-session';
 import { getNow } from '@/constants/date';
+import { useTranslations } from '@/i18n';
 import type { MergedAppointment, MergedSession } from '@/types/appointment';
 import { parseMergedAppointments, parseMergedSessions } from '@/utils/helper';
 import {
@@ -95,6 +96,9 @@ export function AuthArea({
   displayName: string | undefined;
   guestAvatar: GuestAvatar;
 }>) {
+  const t = useTranslations('page-header');
+  const guest = t('guest');
+  const guestLabel = guest === 'guest' ? 'Guest' : guest;
   if (!isLoading && isAuthenticated) {
     return <RoleAvatarPopup indicator={indicator} displayName={displayName} />;
   }
@@ -104,7 +108,7 @@ export function AuthArea({
         {indicator && (
           <div className='text-foreground text-xs font-normal'>{indicator}</div>
         )}
-        <div className='text-foreground text-sm font-bold'>Guest</div>
+        <div className='text-foreground text-sm font-bold'>{guestLabel}</div>
       </div>
       <Avatar
         seed={guestAvatar.seed}
@@ -220,6 +224,10 @@ export function AdminClinicCard({
   isLoading: boolean;
   clinicName: string | undefined;
 }>) {
+  const t = useTranslations('page-header');
+  const managing = t('currently_managing');
+  const managingLabel =
+    managing === 'currently_managing' ? 'Currently Managing' : managing;
   if (isLoading) {
     return (
       <div className='card bg-muted mt-4 flex items-center gap-1 p-4'>
@@ -237,7 +245,7 @@ export function AdminClinicCard({
         <Calendar className='text-foreground mr-[10px] h-5 w-5 shrink-0' />
         <div className='mr-auto flex flex-col'>
           <span className='text-muted-foreground text-[12px]'>
-            Currently Managing
+            {managingLabel}
           </span>
           <span className='text-turquoise-deep text-left text-[14px] font-bold'>
             {clinicName}

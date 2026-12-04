@@ -105,6 +105,8 @@ export default function PageHeader({
     overrideIndicator ??
     getPageIndicator(pathname, searchParams, t, researchHome) ??
     '';
+  const seeAll = t('see_all');
+  const seeAllLabel = seeAll === 'see_all' ? 'See All' : seeAll;
 
   const displayName = getDisplayName(authState.userInfo);
   const [selectedClinicId, setSelectedClinicId] = useState<string | null>(null);
@@ -232,7 +234,7 @@ export default function PageHeader({
       {shouldShowSeeAll(hasSessionCard, isSessionUrgent, researchEligible) && (
         <div className='mt-1 flex justify-end'>
           <Link href='/schedule' className='text-foreground text-xs'>
-            See All
+            {seeAllLabel}
           </Link>
         </div>
       )}
