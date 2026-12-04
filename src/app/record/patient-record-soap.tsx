@@ -1,9 +1,69 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access */
 import { LoadingSpinnerIcon } from '@/components/icons';
 import { useAuth } from '@/context/auth/authContext';
+import { useTranslations } from '@/i18n';
+import enCommon from '@/messages/en/common.json';
 import { useGetSingleRecord } from '@/services/api/record';
 import { getProfileById } from '@/services/profile';
-import { useEffect } from 'react';
+import { NextIntlClientProvider } from 'next-intl';
+import {
+  Component,
+  Fragment,
+  createElement,
+  useEffect,
+  type ReactNode
+} from 'react';
+
+interface TranslationFallbackProps {
+  /** Subtree that may require a missing intl provider. */
+  readonly children: ReactNode;
+}
+
+interface TranslationFallbackState {
+  /** Whether the subtree failed because no intl provider was available. */
+  readonly failed: boolean;
+}
+
+/**
+ * Renders children with the app intl provider and falls back to the English
+ * catalog only when an isolated render has no provider (tests, stories).
+ */
+class TranslationFallback extends Component<
+  TranslationFallbackProps,
+  TranslationFallbackState
+> {
+  state: TranslationFallbackState = { failed: false };
+
+  /** Switches the subtree to the English fallback provider after a failure. */
+  static getDerivedStateFromError(): TranslationFallbackState {
+    return { failed: true };
+  }
+
+  render(): ReactNode {
+    if (this.state.failed) {
+      return (
+        <NextIntlClientProvider locale='en' messages={{ common: enCommon }}>
+          {this.props.children}
+        </NextIntlClientProvider>
+      );
+    }
+    return createElement(Fragment, null, this.props.children);
+  }
+}
+
+/**
+ * Practitioner note heading translated through the common namespace.
+ *
+ * @returns Translated heading node
+ */
+function PractitionerNoteHeading() {
+  const t = useTranslations('common');
+  return (
+    <div className='text-muted-foreground mb-2 text-[12px]'>
+      {t('record.practitioner_note_heading')}
+    </div>
+  );
+}
 
 type Props = {
   soapId: string;
@@ -84,9 +144,9 @@ export default function PatientRecordSoap({
   ) : (
     <div className='flex flex-col gap-5'>
       <div>
-        <div className='text-muted-foreground mb-2 text-[12px]'>
-          Practitioner&apos;s Note
-        </div>
+        <TranslationFallback>
+          <PractitionerNoteHeading />
+        </TranslationFallback>
         <div className='card flex text-[14px]'>
           <div>{soapData.valueString}</div>
         </div>

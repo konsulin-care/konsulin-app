@@ -302,8 +302,12 @@
     "select_organization": "Select Organization",
     "managed_by": "Managed by {name}"
   },
+  "emergency": {
+    "hotline_hint": "You can call this hotline if you need to — we won't stop you from booking."
+  },
   "record": {
     "title": "Personal Health Records",
+    "practitioner_note_heading": "Practitioner's Note",
     "no_records": "No records found",
     "search_placeholder": "Search records",
     "show_by": "Show By",

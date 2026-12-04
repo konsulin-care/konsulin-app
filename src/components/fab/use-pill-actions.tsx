@@ -4,10 +4,14 @@
 import { Roles } from '@/constants/roles';
 import { useAuth } from '@/context/auth/authContext';
 import { useRecommendationResult } from '@/context/recommendationContext';
+import { useLocale } from '@/lib/locale';
+import enToast from '@/messages/en/toast.json';
+import idToast from '@/messages/id/toast.json';
 import type { InterviewResult } from '@/types/recommendation-interview';
 import { useQueryClient } from '@tanstack/react-query';
+import { createTranslator } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { toast } from 'react-toastify';
 import AddAssessmentDrawer from '../add-assessment-drawer';
 import AddLocationDrawer from '../add-location-drawer';
@@ -62,6 +66,15 @@ export interface UsePillActionsResult {
 export function usePillActions(): UsePillActionsResult {
   const router = useRouter();
   const { state: authState } = useAuth();
+  const locale = useLocale();
+  const t = useMemo(
+    () =>
+      createTranslator({
+        locale,
+        messages: { toast: locale === 'id' ? idToast : enToast }
+      }),
+    [locale]
+  );
   const queryClient = useQueryClient();
   const { setResult } = useRecommendationResult();
   const [showRegisterPrac, setShowRegisterPrac] = useState(false);
@@ -101,9 +114,7 @@ export function usePillActions(): UsePillActionsResult {
       }
       if (pill.action === 'register-research') {
         if (!authState?.userInfo?.profile_complete) {
-          toast.warn(
-            'Please complete your profile before registering research.'
-          );
+          toast.warn(t('toast.profile_incomplete_research'));
           return;
         }
         router.push('/research/register?page=title');
@@ -115,7 +126,7 @@ export function usePillActions(): UsePillActionsResult {
       }
       if (pill.href) router.push(pill.href);
     },
-    [authState, isGuest, router]
+    [authState, isGuest, router, t]
   );
 
   const drawers = (

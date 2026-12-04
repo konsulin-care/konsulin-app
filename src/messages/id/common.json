@@ -302,8 +302,12 @@
     "select_organization": "Pilih Organisasi",
     "managed_by": "Dikelola oleh {name}"
   },
+  "emergency": {
+    "hotline_hint": "Anda dapat menghubungi hotline ini jika perlu — kami tidak akan menghalangi Anda untuk melakukan pemesanan."
+  },
   "record": {
     "title": "Rekam Kesehatan Pribadi",
+    "practitioner_note_heading": "Catatan Praktisi",
     "no_records": "Tidak ada rekaman",
     "search_placeholder": "Cari rekaman",
     "show_by": "Tampilkan Berdasarkan",
