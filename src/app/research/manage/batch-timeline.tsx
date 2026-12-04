@@ -3,7 +3,7 @@
 import ParticipantProgress from '@/app/research/researcher/participant-progress';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/i18n';
-import { useLocale } from '@/lib/locale';
+import { useLocale, type Locale } from '@/lib/locale';
 import {
   useBatchCounts,
   useStudyParticipantCount
@@ -13,6 +13,7 @@ import type { ResearchBatch } from '@/utils/fhir/research';
 import { getResearchTarget } from '@/utils/fhir/research-target';
 import { readFindings, type StudyFinding } from '@/utils/fhir/study-findings';
 import { formatBatchDate } from '@/utils/format-batch-date';
+import { parseISO } from 'date-fns';
 import { useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import BatchFindingComposer from './batch-finding-composer';
@@ -36,6 +37,30 @@ const STATE_KEY: Record<BatchState, string> = {
 const ROW_CLASS = 'border-border flex flex-col gap-2 rounded-lg border p-3';
 const META_CLASS = 'text-muted-foreground text-xs';
 const DATE_CLASS = META_CLASS;
+const PERIOD_FORMAT: Intl.DateTimeFormatOptions = {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric'
+};
+const INTL_LOCALES: Record<Locale, string> = {
+  en: 'en-GB',
+  id: 'id-ID'
+};
+
+/**
+ * Formats a batch period as a single localized date range.
+ *
+ * @param start - Inclusive period start, yyyy-mm-dd.
+ * @param end - Inclusive period end, yyyy-mm-dd.
+ * @param locale - Active UI locale.
+ * @returns The formatted date range for the locale.
+ */
+function formatBatchPeriod(start: string, end: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(
+    INTL_LOCALES[locale],
+    PERIOD_FORMAT
+  ).formatRange(parseISO(start), parseISO(end));
+}
 
 /**
  * Classifies a batch relative to the reference date.
@@ -191,7 +216,7 @@ function TimelineRow({
           {t('batch_number', { index: index + 1 })}
         </span>
         <span className={DATE_CLASS}>
-          {`${formatBatchDate(batch.start, locale)} – ${formatBatchDate(batch.end, locale)}`}
+          {formatBatchPeriod(batch.start, batch.end, locale)}
         </span>
         <span className='text-charcoal-700 text-xs'>{t(STATE_KEY[state])}</span>
         {started ? (

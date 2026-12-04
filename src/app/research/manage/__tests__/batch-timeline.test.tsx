@@ -8,10 +8,12 @@ import type { Annotation, Extension } from 'fhir/r4';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import BatchTimeline from '../batch-timeline';
 
-const { mockUseBatchCounts, mockUseStudyParticipantCount } = vi.hoisted(() => ({
-  mockUseBatchCounts: vi.fn(),
-  mockUseStudyParticipantCount: vi.fn()
-}));
+const { mockUseBatchCounts, mockUseStudyParticipantCount, mockLocale } =
+  vi.hoisted(() => ({
+    mockUseBatchCounts: vi.fn(),
+    mockUseStudyParticipantCount: vi.fn(),
+    mockLocale: { current: 'en' as 'en' | 'id' }
+  }));
 
 vi.mock('@/i18n', async () => {
   const { createUseTranslationsMock } =
@@ -19,7 +21,7 @@ vi.mock('@/i18n', async () => {
   return { useTranslations: createUseTranslationsMock() };
 });
 
-vi.mock('@/lib/locale', () => ({ useLocale: () => 'en' }));
+vi.mock('@/lib/locale', () => ({ useLocale: () => mockLocale.current }));
 
 vi.mock('@/services/api/research-counts', () => ({
   useBatchCounts: (batchId?: string) => mockUseBatchCounts(batchId),
@@ -40,6 +42,22 @@ vi.mock('@/services/api/research-findings', () => {
 });
 
 const TODAY = '2026-02-10';
+
+/**
+ * Builds the expected period label with the intl date range formatter.
+ *
+ * @param locale - Intl locale tag.
+ * @param start - Inclusive period start.
+ * @param end - Inclusive period end.
+ * @returns The formatted date range.
+ */
+function expectedPeriod(locale: string, start: Date, end: Date): string {
+  return new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric'
+  }).formatRange(start, end);
+}
 
 /** Responses and completions per batch fixture. */
 const COUNTS: Record<string, { responses: number; completions: number }> = {
@@ -117,6 +135,7 @@ function makeStudy(): ResearchStudyWithBatches {
 
 describe('BatchTimeline', () => {
   beforeEach(() => {
+    mockLocale.current = 'en';
     mockUseBatchCounts.mockImplementation((batchId?: string) => {
       const counts = batchId ? COUNTS[batchId] : undefined;
       return counts ?? { responses: 0, completions: 0 };
@@ -134,7 +153,8 @@ describe('BatchTimeline', () => {
     expect(rows[0]).toHaveAttribute('data-state', 'closed');
     expect(rows[0]).toHaveTextContent('Batch 1');
     expect(rows[0]).toHaveTextContent(
-      `${formatBatchDate('2026-01-01', 'en')} – ${formatBatchDate('2026-01-31', 'en')}`
+      expectedPeriod('en-GB', new Date(2026, 0, 1), new Date(2026, 0, 31)),
+      { normalizeWhitespace: false }
     );
     expect(rows[0]).toHaveTextContent('Closed');
     expect(within(rows[0]).getByTestId('timeline-responses')).toHaveTextContent(
@@ -151,6 +171,16 @@ describe('BatchTimeline', () => {
     expect(rows[2]).toHaveAttribute('data-state', 'upcoming');
     expect(rows[2]).toHaveTextContent('Upcoming');
     expect(within(rows[2]).queryByTestId('timeline-responses')).toBeNull();
+  });
+
+  it('formats the batch period for the active locale', () => {
+    mockLocale.current = 'id';
+    render(<BatchTimeline study={makeStudy()} today={TODAY} />);
+
+    expect(screen.getAllByTestId('timeline-batch')[0]).toHaveTextContent(
+      expectedPeriod('id-ID', new Date(2026, 0, 1), new Date(2026, 0, 31)),
+      { normalizeWhitespace: false }
+    );
   });
 
   it('renders the summary strip with study-wide participants, batch count and findings', () => {
