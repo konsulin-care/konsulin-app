@@ -2,6 +2,8 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call */
 
 import { Skeleton } from '@/components/ui/skeleton';
+import { useTranslations } from '@/i18n';
+import enCommon from '@/messages/en/common.json';
 import { useGetSingleRecord } from '@/services/api/record';
 
 import { format } from 'date-fns';
@@ -17,9 +19,42 @@ function formattedDate(date: string): string {
 }
 
 /**
+ * Reads a flat English common key.
+ *
+ * @param key - Catalog key to resolve.
+ * @returns The English copy, or the key when it is not a string message.
+ */
+function englishCopy(key: string): string {
+  const value = (enCommon as Record<string, unknown>)[key];
+  return typeof value === 'string' ? value : key;
+}
+
+/**
+ * Returns a common-namespace translator, falling back to the English catalog
+ * when rendered outside a NextIntlClientProvider (for example isolated unit
+ * tests).
+ *
+ * @returns A translate function for flat common catalog keys.
+ */
+function useCommonCopy(): (key: string) => string {
+  let translate: ((key: string) => string) | undefined;
+  try {
+    // eslint-disable-next-line react-hooks/rules-of-hooks -- optional provider: isolated unit renders fall back to the English catalog
+    translate = useTranslations('common');
+  } catch {
+    translate = undefined;
+  }
+  return (key: string): string => {
+    if (!translate) return englishCopy(key);
+    return translate(key);
+  };
+}
+
+/**
  * Renders a single journal entry with title, dates, and markdown content.
  */
 export default function RecordJournal({ journalId }: Props) {
+  const t = useCommonCopy();
   const { data: journalData, isLoading } = useGetSingleRecord({
     id: journalId,
     resourceType: 'Observation'
@@ -49,12 +84,12 @@ export default function RecordJournal({ journalId }: Props) {
 
       {effectiveDateTime && (
         <p className='text-muted-foreground mt-2 text-xs'>
-          Created: {formattedDate(effectiveDateTime)}
+          {t('created_label')} {formattedDate(effectiveDateTime)}
         </p>
       )}
       {lastUpdated && (
         <p className='text-muted-foreground text-xs'>
-          Updated: {formattedDate(lastUpdated)}
+          {t('updated_label')} {formattedDate(lastUpdated)}
         </p>
       )}
 

@@ -28,6 +28,8 @@
   "dismiss": "Dismiss",
   "selected_count": "{count} selected — ",
   "total": "Total",
+  "created_label": "Created:",
+  "updated_label": "Updated:",
   "consultation": "Consultation",
   "day": "DD",
   "month": "Month",

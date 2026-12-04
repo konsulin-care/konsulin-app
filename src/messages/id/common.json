@@ -28,6 +28,8 @@
   "dismiss": "Tutup",
   "selected_count": "{count} dipilih — ",
   "total": "Total",
+  "created_label": "Dibuat:",
+  "updated_label": "Diperbarui:",
   "consultation": "Konsultasi",
   "day": "TT",
   "month": "Bulan",
