@@ -1,6 +1,8 @@
 'use client';
 
 import { Badge } from '@/components/ui/badge';
+import { useTranslations } from '@/i18n';
+import enCommon from '@/messages/en/common.json';
 import { generateAvatarSvgDataUrl } from '@/utils/gradientAvatar';
 import { generateAvatarPlaceholder } from '@/utils/helper';
 import Image from 'next/image';
@@ -14,6 +16,53 @@ import {
   useState,
   type ReactNode
 } from 'react';
+
+type Translate = (
+  key: string,
+  values?: Record<string, string | number>
+) => string;
+
+/**
+ * Resolves a dotted English common key without a translation provider.
+ *
+ * @param key - Catalog key to resolve.
+ * @param values - Optional placeholder values.
+ * @returns The English copy with placeholders filled.
+ */
+function englishCopy(
+  key: string,
+  values?: Record<string, string | number>
+): string {
+  let node: unknown = enCommon;
+  for (const part of key.split('.')) {
+    if (node === null || typeof node !== 'object') return key;
+    node = (node as Record<string, unknown>)[part];
+  }
+  if (typeof node !== 'string') return key;
+  let copy = node;
+  for (const [name, value] of Object.entries(values ?? {})) {
+    copy = copy.split(`{${name}}`).join(String(value));
+  }
+  return copy;
+}
+
+/**
+ * Returns a common-namespace translator, falling back to the English catalog
+ * when rendered outside a NextIntlClientProvider (for example isolated tests).
+ *
+ * @returns A translate function for dotted common catalog keys.
+ */
+function useCommonCopy(): Translate {
+  let translate: Translate | undefined;
+  try {
+    // eslint-disable-next-line react-hooks/rules-of-hooks -- optional provider: isolated unit renders fall back to the English catalog
+    translate = useTranslations('common');
+  } catch {
+    translate = undefined;
+  }
+  return (key, values) =>
+    translate ? translate(key, values) : englishCopy(key, values);
+}
 
 interface PractitionerCardProps {
   readonly id: string;
@@ -41,6 +90,7 @@ export function PractitionerCard({
   practitionerRoleId,
   href
 }: PractitionerCardProps) {
+  const t = useCommonCopy();
   const cardRef = useRef<HTMLAnchorElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [avatarSize, setAvatarSize] = useState(0);
@@ -105,12 +155,12 @@ export function PractitionerCard({
   const displayName =
     practitionerName && practitionerName.trim() !== '-'
       ? practitionerName
-      : 'Practitioner';
+      : t('practitioner.default_practitioner');
 
   const serviceDisplay =
     healthcareServiceNames.length > 0
       ? healthcareServiceNames.join('; ')
-      : 'No healthcare service registered';
+      : t('practitioner.no_healthcare_service');
 
   // Measure card height and set avatar width to match for a perfect square
   useLayoutEffect(() => {
@@ -201,7 +251,7 @@ export function PractitionerCard({
           ))}
           {overflowCount > 0 && (
             <span className='text-muted-foreground shrink-0 text-xs'>
-              ({overflowCount}+)
+              {t('practitioner.overflow_count', { count: overflowCount })}
             </span>
           )}
         </div>

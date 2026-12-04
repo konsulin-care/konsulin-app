@@ -32,7 +32,7 @@ export default function FloatingSaveButton({
               height={20}
               className='mr-2 animate-spin'
             />
-            Saving...
+            {t('saving')}
           </>
         ) : (
           t('practitioner.save_changes')

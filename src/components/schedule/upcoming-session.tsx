@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access */
 import Avatar from '@/components/general/avatar';
 import { Roles } from '@/constants/roles';
+import { useTranslations } from '@/i18n';
+import enCommon from '@/messages/en/common.json';
 import { MergedAppointment, MergedSession } from '@/types/appointment';
 import { generateAvatarPlaceholder, mergeNames } from '@/utils/helper';
 import { capitalizeFirstLetter } from '@/utils/validation';
@@ -11,6 +13,53 @@ type Props = {
   data: MergedAppointment[] | MergedSession[];
   role: string;
 };
+
+type Translate = (
+  key: string,
+  values?: Record<string, string | number>
+) => string;
+
+/**
+ * Resolves a dotted English common key without a translation provider.
+ *
+ * @param key - Catalog key to resolve.
+ * @param values - Optional placeholder values.
+ * @returns The English copy with placeholders filled.
+ */
+function englishCopy(
+  key: string,
+  values?: Record<string, string | number>
+): string {
+  let node: unknown = enCommon;
+  for (const part of key.split('.')) {
+    if (node === null || typeof node !== 'object') return key;
+    node = (node as Record<string, unknown>)[part];
+  }
+  if (typeof node !== 'string') return key;
+  let copy = node;
+  for (const [name, value] of Object.entries(values ?? {})) {
+    copy = copy.split(`{${name}}`).join(String(value));
+  }
+  return copy;
+}
+
+/**
+ * Returns a common-namespace translator, falling back to the English catalog
+ * when rendered outside a NextIntlClientProvider (for example isolated tests).
+ *
+ * @returns A translate function for dotted common catalog keys.
+ */
+function useCommonCopy(): Translate {
+  let translate: Translate | undefined;
+  try {
+    // eslint-disable-next-line react-hooks/rules-of-hooks -- optional provider: isolated unit renders fall back to the English catalog
+    translate = useTranslations('common');
+  } catch {
+    translate = undefined;
+  }
+  return (key, values) =>
+    translate ? translate(key, values) : englishCopy(key, values);
+}
 
 /** Returns the other party's display name, falling back to their email. */
 function getDisplayName(
@@ -59,6 +108,7 @@ function SessionCard({
   session: MergedAppointment | MergedSession;
   role: string;
 }>) {
+  const t = useCommonCopy();
   const isPatient = role === Roles.Patient;
   const appointment = session as MergedAppointment;
   const mergedSession = session as MergedSession;
@@ -103,7 +153,9 @@ function SessionCard({
         </span>
         {session.appointmentType && (
           <span className='text-muted-foreground truncate text-left text-[12px]'>
-            {capitalizeFirstLetter(session.appointmentType)} Session
+            {t('session_type', {
+              type: capitalizeFirstLetter(session.appointmentType)
+            })}
           </span>
         )}
       </div>
