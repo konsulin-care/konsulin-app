@@ -346,21 +346,8 @@
       "count": 1
     }
   },
-  "src/components/ui/breadcrumb.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    },
-    "react/jsx-no-literals": {
-      "count": 1
-    }
-  },
   "src/components/ui/dialog.tsx": {
     "react/jsx-no-literals": {
-      "count": 1
-    }
-  },
-  "src/components/ui/navigation-menu.tsx": {
-    "no-restricted-syntax": {
       "count": 1
     }
   },
