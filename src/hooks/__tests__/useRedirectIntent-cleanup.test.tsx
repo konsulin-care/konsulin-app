@@ -5,6 +5,25 @@ import { render } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock dependencies before imports
+vi.mock('@/i18n', async () => {
+  const { createUseTranslationsMock } =
+    await import('@/i18n/__tests__/test-messages');
+  const factory = createUseTranslationsMock();
+  // Cache the translator per namespace: the hook lists it in effect deps, so
+  // returning a fresh function each render would re-run the claim effect.
+  const cache = new Map<string, ReturnType<typeof factory>>();
+  return {
+    useTranslations: (namespace?: string) => {
+      const key = namespace ?? '';
+      const cached = cache.get(key);
+      if (cached) return cached;
+      const translator = factory(namespace);
+      cache.set(key, translator);
+      return translator;
+    }
+  };
+});
+
 vi.mock('next/navigation', () => ({
   useRouter: vi.fn().mockReturnValue({ push: vi.fn(), replace: vi.fn() })
 }));
@@ -250,7 +269,9 @@ describe('useRedirectIntent cleanup after claim', () => {
     );
 
     await vi.waitFor(() => {
-      expect(toast.success).toHaveBeenCalled();
+      expect(toast.success).toHaveBeenCalledWith(
+        'Your assessment result is now linked to your account.'
+      );
     });
   });
 
