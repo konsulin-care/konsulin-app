@@ -13,6 +13,12 @@ import { Lock, Pencil } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { ChiefComplaintCombobox } from './chief-complaint-combobox';
 
+/** Ordered step metadata for the two-step interview accordion. */
+const INTERVIEW_STEPS = [
+  { number: 1, labelKey: 'chief_concern' },
+  { number: 2, labelKey: 'specific_focus' }
+] as const;
+
 interface InterviewAccordionProps {
   /** Chief complaints available for selection. */
   options: readonly ChiefComplaint[];
@@ -38,6 +44,7 @@ export function InterviewAccordion({
   const [complaint, setComplaint] = useState<ChiefComplaint | null>(null);
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const [activeStep, setActiveStep] = useState<1 | 2>(1);
+  const [stepOne, stepTwo] = INTERVIEW_STEPS;
 
   const step1Complete = complaint !== null;
   const step2Complete = selectedOptionId !== null;
@@ -81,9 +88,9 @@ export function InterviewAccordion({
         >
           <div className='flex items-center gap-2'>
             <span className='bg-turquoise-deep flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold text-white'>
-              1
+              {stepOne.number}
             </span>
-            <span>{t('chief_concern')}</span>
+            <span>{t(stepOne.labelKey)}</span>
           </div>
           {step1Complete ? (
             <div className='flex items-center gap-2'>
@@ -119,9 +126,9 @@ export function InterviewAccordion({
                   : 'bg-muted text-charcoal-700'
               }`}
             >
-              2
+              {stepTwo.number}
             </span>
-            <span>{t('specific_focus')}</span>
+            <span>{t(stepTwo.labelKey)}</span>
           </div>
           {!step1Complete && (
             <Lock

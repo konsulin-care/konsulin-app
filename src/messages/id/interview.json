@@ -4,6 +4,7 @@
   "which_describes": "Mana yang paling menggambarkan kondisi Anda?",
   "close_interview": "Tutup wawancara",
   "back": "Kembali",
+  "step_progress": "{current}/{total}",
   "search_placeholder": "Cari keluhan Anda (Indonesia atau Inggris)",
   "search_label": "Cari keluhan",
   "clear_search": "Hapus pencarian",

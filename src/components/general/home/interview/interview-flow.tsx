@@ -9,7 +9,7 @@ import {
   resolveInterviewResult,
   resolveLabel
 } from '@/utils/recommendation-interview';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, X } from 'lucide-react';
 import { useState } from 'react';
 import { EmergencyBanner } from './emergency-banner';
 
@@ -24,7 +24,9 @@ interface InterviewFlowProps {
   onClose?: () => void;
 }
 
-type Step = 'options' | 'redflag';
+const FLOW_STEPS = ['options', 'redflag'] as const;
+
+type Step = (typeof FLOW_STEPS)[number];
 
 /**
  * Stepped smart interview: one question per screen.
@@ -51,6 +53,8 @@ export function InterviewFlow({
 
   if (!open) return null;
 
+  const stepNumber = FLOW_STEPS.indexOf(step) + 1;
+
   const handleOptionSelect = (optionId: string) => {
     // skipcq: JS-D1001 — self-explanatory handler
     setSelectedOptionId(optionId);
@@ -73,8 +77,13 @@ export function InterviewFlow({
     <div className='fixed inset-x-0 bottom-0 z-40 flex justify-center md:left-[var(--shell-offset,0px)]'>
       <div className='bg-card w-full max-w-md rounded-t-3xl p-5 pb-8 shadow-lg'>
         <div className='mb-2 flex items-center justify-between'>
-          <span className='text-muted-foreground text-[12px] font-medium'>
-            {resolveLabel(complaint, t)} · {step === 'options' ? '1/2' : '2/2'}
+          <span className='text-muted-foreground flex items-center gap-1 text-[12px] font-medium'>
+            {resolveLabel(complaint, t)}
+            <span aria-hidden='true'>·</span>
+            {t('step_progress', {
+              current: stepNumber,
+              total: FLOW_STEPS.length
+            })}
           </span>
           {onClose && (
             <button
@@ -83,7 +92,7 @@ export function InterviewFlow({
               aria-label={t('close_interview')}
               className='text-muted-foreground text-[12px]'
             >
-              ✕
+              <X className='h-3.5 w-3.5' aria-hidden='true' />
             </button>
           )}
         </div>

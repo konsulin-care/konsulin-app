@@ -4,6 +4,7 @@
   "which_describes": "Which best describes your concern?",
   "close_interview": "Close interview",
   "back": "Back",
+  "step_progress": "{current}/{total}",
   "search_placeholder": "Search your concern (Indonesian or English)",
   "search_label": "Search concern",
   "clear_search": "Clear search",
