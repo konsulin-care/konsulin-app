@@ -1,6 +1,9 @@
+import enAdmin from '@/messages/en/admin.json';
 import enAssessment from '@/messages/en/assessment.json';
+import enAuth from '@/messages/en/auth.json';
 import enCommon from '@/messages/en/common.json';
 import enHome from '@/messages/en/home.json';
+import enInterpretation from '@/messages/en/interpretation.json';
 import enInterview from '@/messages/en/interview.json';
 import enPageHeader from '@/messages/en/page-header.json';
 import enProfile from '@/messages/en/profile.json';
@@ -9,9 +12,12 @@ import enToast from '@/messages/en/toast.json';
 
 /** Per-namespace English messages keyed by namespace name. */
 const NAMESPACE_MESSAGES: Record<string, unknown> = {
+  admin: enAdmin,
   assessment: enAssessment,
+  auth: enAuth,
   common: enCommon,
   home: enHome,
+  interpretation: enInterpretation,
   interview: enInterview,
   'page-header': enPageHeader,
   profile: enProfile,
@@ -37,6 +43,46 @@ function pick(record: object, key: string): unknown {
   return (record as Record<string, unknown>)[key]; // NOSONAR: documented above; guarded by Object.hasOwn
 }
 
+/**
+ * Resolves the message tree for a namespace argument.
+ *
+ * An undefined or empty namespace resolves against the namespace root, which
+ * mirrors components calling useTranslations() with no argument. A namespace
+ * with no English catalog is a test bug, so it throws instead of borrowing the
+ * common catalog.
+ *
+ * @param namespace - Namespace name passed to useTranslations.
+ * @returns The message tree for that namespace.
+ */
+function resolveMessages(namespace?: string): Record<string, unknown> {
+  if (namespace === undefined || namespace === '') {
+    return NAMESPACE_MESSAGES;
+  }
+  const messages = pick(NAMESPACE_MESSAGES, namespace);
+  if (messages === undefined) {
+    throw new Error(
+      `Unknown message namespace "${namespace}" in a test: no src/messages/en/${namespace}.json`
+    );
+  }
+  return messages as Record<string, unknown>;
+}
+
+/**
+ * Builds the failure for a key that resolves to no message.
+ *
+ * @param namespace - Namespace name passed to useTranslations.
+ * @param key - Dotted message key asked for by the component.
+ * @returns The error to throw.
+ */
+function missingMessage(namespace: string | undefined, key: string): Error {
+  if (namespace === undefined || namespace === '') {
+    return new Error(`MISSING_MESSAGE in test: "${key}"`);
+  }
+  return new Error(
+    `MISSING_MESSAGE in test: "${namespace}.${key}" is not in src/messages/en/${namespace}.json`
+  );
+}
+
 /** Signature of the t() function returned by useTranslations. */
 export type TestTranslate = (
   key: string,
@@ -47,10 +93,9 @@ export type TestTranslate = (
  * Creates a useTranslations mock that resolves dotted keys and {placeholder}
  * values from the real English message JSON for the requested namespace.
  *
- * When the namespace is undefined or empty, keys resolve against the
- * namespace root so cross-namespace dotted keys like 'profile.gender_male'
- * work (mirrors components calling useTranslations() with no argument).
- * Unknown namespaces and unknown keys fall back to returning the key itself.
+ * An unknown namespace, or a key that no catalog holds, throws: a component
+ * asking for a message that does not exist is a test failure, not a silently
+ * rendered key path.
  *
  * @returns A useTranslations-compatible function taking an optional namespace.
  */
@@ -59,10 +104,7 @@ export function createUseTranslationsMock(): (
 ) => TestTranslate {
   return (namespace?: string) =>
     (key: string, values?: Record<string, string | number>) => {
-      const messages =
-        namespace === undefined || namespace === ''
-          ? NAMESPACE_MESSAGES
-          : (pick(NAMESPACE_MESSAGES, namespace) ?? NAMESPACE_MESSAGES.common);
+      const messages = resolveMessages(namespace);
       const deep = key
         .split('.')
         .reduce<unknown>(
@@ -73,11 +115,13 @@ export function createUseTranslationsMock(): (
       // next-intl falls back to the full dotted key as a flat lookup.
       const flat = pick(messages as object, key);
       const found = typeof deep === 'string' ? deep : flat;
-      const template = typeof found === 'string' ? found : key;
-      return template.replace(/\{(\w+)\}/g, (_, name: string) => {
-        const found = values === undefined ? undefined : pick(values, name);
+      if (typeof found !== 'string') {
+        throw missingMessage(namespace, key);
+      }
+      return found.replace(/\{(\w+)\}/g, (_, name: string) => {
+        const value = values === undefined ? undefined : pick(values, name);
         return String(
-          typeof found === 'string' || typeof found === 'number' ? found : ''
+          typeof value === 'string' || typeof value === 'number' ? value : ''
         );
       });
     };
