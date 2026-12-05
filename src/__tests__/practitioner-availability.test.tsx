@@ -421,7 +421,7 @@ describe('PractitionerAvailability', () => {
       { wrapper: createWrapper(queryClient) }
     );
     fireEvent.click(screen.getByTestId('mock-drawer-trigger'));
-    expect(screen.getByText(/Silakan Daftar atau Masuk/)).toBeDefined();
+    expect(screen.getByText(/please sign up or sign in/i)).toBeDefined();
   });
 
   it('shows time slot pills when schedule data is loaded', () => {
