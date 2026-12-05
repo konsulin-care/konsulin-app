@@ -151,7 +151,7 @@ describe('BookingFormSection', () => {
       />
     );
 
-    expect(screen.getByText(/silakan daftar atau masuk/i)).toBeInTheDocument();
+    expect(screen.getByText(/please sign up or sign in/i)).toBeInTheDocument();
   });
 
   it('renders error messages when errorForm is provided', () => {
@@ -163,7 +163,7 @@ describe('BookingFormSection', () => {
     );
 
     expect(
-      screen.getByText(/lengkapi problem brief dan tipe session/i)
+      screen.getByText(/please complete problem brief dan tipe session/i)
     ).toBeInTheDocument();
   });
 
@@ -173,7 +173,7 @@ describe('BookingFormSection', () => {
     expect(
       screen.queryByRole('button', { name: /book now/i })
     ).not.toBeInTheDocument();
-    expect(screen.queryByText('Batalkan')).not.toBeInTheDocument();
+    expect(screen.queryByText('Cancel')).not.toBeInTheDocument();
   });
 
   it('shows CTA buttons and Batalkan when hideCta is false', () => {
@@ -182,7 +182,7 @@ describe('BookingFormSection', () => {
     expect(
       screen.getByRole('button', { name: /book now/i })
     ).toBeInTheDocument();
-    expect(screen.getByText('Batalkan')).toBeInTheDocument();
+    expect(screen.getByText('Cancel')).toBeInTheDocument();
   });
 
   it('shows CTA buttons and Batalkan by default (hideCta undefined)', () => {
@@ -191,6 +191,6 @@ describe('BookingFormSection', () => {
     expect(
       screen.getByRole('button', { name: /book now/i })
     ).toBeInTheDocument();
-    expect(screen.getByText('Batalkan')).toBeInTheDocument();
+    expect(screen.getByText('Cancel')).toBeInTheDocument();
   });
 });
