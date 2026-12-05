@@ -117,7 +117,7 @@ export default function PractitionerDashboard() {
 
   return (
     <div className='p-4'>
-      <h2 className='mb-4 text-[16px] font-bold'>My Schedule</h2>
+      <h2 className='mb-4 text-[16px] font-bold'>{t('my_schedule')}</h2>
 
       <BookingCalendar
         parentOnMonthChange={handleMonthChange}
