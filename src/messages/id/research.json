@@ -103,6 +103,7 @@
   "trail": {
     "aria": "Jejak batch: {summary}",
     "node": "Batch {index}: {status}",
+    "index": "B{index}",
     "status": {
       "done": "Selesai",
       "before-join": "Sebelum Anda bergabung",
@@ -161,7 +162,8 @@
     "status_open": "Terbuka",
     "status_needs_you": "Menunggu Anda",
     "status_shared": "Batch ini selesai",
-    "status_closed": "Sudah ditutup"
+    "status_closed": "Sudah ditutup",
+    "done_mark": "✓"
   },
   "joined_card": {
     "meta_closes": "{kind} · tutup {date}",

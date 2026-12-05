@@ -1,4 +1,5 @@
 import { useTranslations } from '@/i18n';
+import { Check } from 'lucide-react';
 import type { GetBackItem, StudyKind } from './study-facts';
 
 export type OverviewStatus = 'open' | 'needs_you' | 'shared' | 'closed';
@@ -117,7 +118,12 @@ export default function StudyOverview(props: Readonly<StudyOverviewProps>) {
               <li key={q.id}>
                 {q.title}
                 {q.shared ? ` (${t('overview.shared')})` : ''}
-                {props.joined && q.done ? <span aria-hidden> ✓</span> : null}
+                {props.joined && q.done ? (
+                  <span className='inline-flex items-center'>
+                    <Check className='h-3 w-3' aria-hidden='true' />
+                    <span className='sr-only'>{t('overview.done_mark')}</span>
+                  </span>
+                ) : null}
               </li>
             ))}
           </ul>

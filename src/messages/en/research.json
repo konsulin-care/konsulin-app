@@ -103,6 +103,7 @@
   "trail": {
     "aria": "Batch trail: {summary}",
     "node": "Batch {index}: {status}",
+    "index": "B{index}",
     "status": {
       "done": "Done",
       "before-join": "Before you joined",
@@ -161,7 +162,8 @@
     "status_open": "Open to join",
     "status_needs_you": "Needs you",
     "status_shared": "Shared this batch",
-    "status_closed": "Closed"
+    "status_closed": "Closed",
+    "done_mark": "✓"
   },
   "joined_card": {
     "meta_closes": "{kind} · closes {date}",

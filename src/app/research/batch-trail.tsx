@@ -77,8 +77,10 @@ function segmentClassName(status: TrailStatus): string {
   }
 }
 
-/** One batch segment with its bar and B-index label. */
+/** One batch segment with its bar and translated index label. */
 function TrailNodeItem({ node }: Readonly<{ node: TrailNode }>) {
+  const t = useTranslations('research');
+
   return (
     <li className='flex flex-1 flex-col items-center gap-1'>
       <div
@@ -90,7 +92,7 @@ function TrailNodeItem({ node }: Readonly<{ node: TrailNode }>) {
         {node.status === 'done' ? (
           <Check className='h-3 w-3' aria-hidden='true' />
         ) : null}
-        B{node.index}
+        {t('trail.index', { index: node.index })}
       </span>
     </li>
   );
