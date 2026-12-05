@@ -233,7 +233,7 @@ describe('RecordAssessment', () => {
       'Stored legacy brief'
     );
     expect(screen.getByTestId('markdown').textContent).not.toContain(
-      'phq-9.total.minimal.title'
+      'Minimal symptoms'
     );
   });
 
@@ -249,7 +249,7 @@ describe('RecordAssessment', () => {
 
     const authenticated = render(<RecordAssessment recordId='qr-1' />);
     expect(screen.getByTestId('markdown').textContent).toContain(
-      'phq-9.total.minimal.title'
+      'Minimal symptoms'
     );
     authenticated.unmount();
 
@@ -260,7 +260,7 @@ describe('RecordAssessment', () => {
 
     render(<RecordAssessment recordId='qr-1' />);
     expect(screen.getByTestId('markdown').textContent).toContain(
-      'phq-9.total.minimal.title'
+      'Minimal symptoms'
     );
   });
 
