@@ -112,7 +112,8 @@ const JSX_TEXT = [
     [
       'error',
       {
-        selector: 'JSXExpressionContainer > Literal[raw=/^[\'\"]/]',
+        selector:
+          'JSXExpressionContainer > Literal[raw=/^[\'\"]/]:not([value=/^\\s+$/])',
         message: 'Translate this child with t()'
       }
     ]

@@ -201,6 +201,16 @@ describe('jsx text literal guards', () => {
     expect(allowed).toEqual([]);
   });
 
+  it('allows a child literal that holds only whitespace', () => {
+    const flagged = guardMessages(
+      lint(
+        "export const Sample = () => (<div><span>{' '}</span><span>{'  '}</span></div>);"
+      )
+    );
+
+    expect(flagged).toEqual([]);
+  });
+
   it('allows the min and km unit abbreviations but still flags lowercase words', () => {
     const allowed = lint(
       'export const Sample = () => (<div><span>min</span><span>km</span></div>);'
