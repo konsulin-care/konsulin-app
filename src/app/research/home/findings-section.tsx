@@ -163,7 +163,7 @@ export default function FindingsSection({
   return (
     <section
       data-testid='findings-section'
-      aria-label={t('get_back_findings')}
+      aria-label={t('overview.get_back_findings')}
       className='flex flex-col gap-2'
     >
       <ul className='flex flex-col'>

@@ -51,6 +51,14 @@ describe('FindingsSection', () => {
     expect(screen.queryByTestId('findings-show-more')).toBeNull();
   });
 
+  it('names the section from the catalog copy', () => {
+    render(<FindingsSection items={[item(0)]} />);
+
+    expect(screen.getByTestId('findings-section')).toHaveAccessibleName(
+      "The study's findings, in everyday language"
+    );
+  });
+
   it('shows the participant count in the source line when the feed has one', () => {
     render(<FindingsSection items={[item(0, 42)]} />);
 
