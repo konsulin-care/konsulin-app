@@ -60,5 +60,6 @@
   "delete_title": "Apakah Anda yakin ingin menghapus akun?",
   "delete_desc": "Anda tidak dapat mengembalikan data dari akun ini di aplikasi jika Anda menghapus akun Anda.",
   "delete_confirm": "Ya, hapus akun saya",
-  "medal_collection": "Koleksi Medali"
+  "medal_collection": "Koleksi Medali",
+  "medal_icon_alt": "Ikon medali"
 }

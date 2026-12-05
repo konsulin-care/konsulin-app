@@ -8,16 +8,17 @@ import Link from 'next/link';
  *
  */
 export default function MedalCollection({ medals, isDisabled = false }) {
-  const t = useTranslations('profile');
-  const tCommon = useTranslations('common');
+  const t = useTranslations();
   return (
     <div
       className={`transition duration-300 ${isDisabled ? 'pointer-events-none opacity-50 blur-sm filter' : ''}`}
     >
       <div className='text-muted-foreground flex justify-between py-4'>
-        <span className='text-[14px] font-bold'> {t('medal_collection')}</span>
-        <Link className='text-[12px]' href={'/'}>
-          {tCommon('see_all')}
+        <span className='text-[14px] font-bold'>
+          {t('profile.medal_collection')}
+        </span>
+        <Link className='text-[12px]' href='/'>
+          {t('common.see_all')}
         </Link>
       </div>
       <ScrollArea className='w-full pb-4 whitespace-nowrap'>
@@ -25,12 +26,12 @@ export default function MedalCollection({ medals, isDisabled = false }) {
           {medals.map(medal => (
             <Link
               key={medal.title}
-              href={'/'}
+              href='/'
               className='card bg-card flex w-[250px] shrink-0 items-center gap-2 text-wrap'
             >
               <Image
-                src={'/icons/survivor.svg'}
-                alt='survivor-icon'
+                src='/icons/survivor.svg'
+                alt={t('profile.medal_icon_alt')}
                 width={48}
                 height={48}
               />

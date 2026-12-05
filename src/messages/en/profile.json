@@ -60,5 +60,6 @@
   "delete_title": "Are you sure you want to delete your account?",
   "delete_desc": "You cannot retrieve any data from this account in the app if you delete your account.",
   "delete_confirm": "Yes, delete my account",
-  "medal_collection": "Medal Collection"
+  "medal_collection": "Medal Collection",
+  "medal_icon_alt": "Medal icon"
 }
