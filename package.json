@@ -14,7 +14,7 @@
     "test:run": "vitest run"
   },
   "dependencies": {
-    "@aehrc/smart-forms-renderer": "^1.4.0",
+    "@aehrc/smart-forms-renderer": "^1.6.0",
     "@hookform/resolvers": "^7.0.6",
     "@radix-ui/react-accordion": "^1.2.12",
     "@radix-ui/react-alert-dialog": "^1.1.15",
