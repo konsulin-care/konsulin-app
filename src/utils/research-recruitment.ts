@@ -6,6 +6,7 @@
  * organizations, so arbitrary values never overwrite a captured org.
  */
 
+import type { ResearcherRole } from '@/services/api/researcher-roles';
 import { getStudyCollaborators } from '@/utils/fhir/study-collaborators';
 import type { ResearchStudy } from 'fhir/r4';
 
@@ -61,6 +62,30 @@ function isCollaboratingOrganization(
   return getStudyCollaborators(study).some(
     collaborator => collaborator.reference === reference
   );
+}
+
+/**
+ * Pick the recruitment organization for a researcher with several roles.
+ *
+ * Returns the first role organization that collaborates on the study. The
+ * sponsor organization is excluded unless it also collaborates, because a
+ * sponsor shares the plain link.
+ *
+ * @param study - ResearchStudy the researcher registers against.
+ * @param roles - The researcher's roles, in priority order.
+ * @returns The raw Organization id, or undefined when none collaborates.
+ */
+export function pickRecruitmentOrganization(
+  study: ResearchStudy,
+  roles: ResearcherRole[]
+): string | undefined {
+  for (const role of roles) {
+    const organizationId = role.organizationId;
+    if (organizationId && isCollaboratingOrganization(study, organizationId)) {
+      return organizationId;
+    }
+  }
+  return undefined;
 }
 
 /**

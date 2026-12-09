@@ -3,6 +3,7 @@ import type { Extension, ResearchStudy } from 'fhir/r4';
 import { describe, expect, it } from 'vitest';
 import {
   captureRecruitmentOrg,
+  pickRecruitmentOrganization,
   readRecruitmentOrg,
   RECRUITMENT_STORAGE_PREFIX
 } from '../research-recruitment';
@@ -62,6 +63,42 @@ function makeStudy(
       : {})
   };
 }
+
+describe('pickRecruitmentOrganization', () => {
+  it('returns the first researcher organization that collaborates on the study', () => {
+    const study = makeStudy({
+      sponsor: 'org-1',
+      collaborators: ['Organization/org-3']
+    });
+    expect(
+      pickRecruitmentOrganization(study, [
+        { id: 'role-1', organizationId: 'org-2' },
+        { id: 'role-2', organizationId: 'org-3' }
+      ])
+    ).toBe('org-3');
+    expect(
+      pickRecruitmentOrganization(study, [
+        { id: 'role-1', organizationId: 'org-3' },
+        { id: 'role-2', organizationId: 'org-1' }
+      ])
+    ).toBe('org-3');
+  });
+
+  it('returns undefined when none of the researcher organizations collaborates', () => {
+    const study = makeStudy({
+      sponsor: 'org-1',
+      collaborators: ['Organization/org-2']
+    });
+    expect(
+      pickRecruitmentOrganization(study, [
+        { id: 'role-1', organizationId: 'org-1' },
+        { id: 'role-2' },
+        { id: 'role-3', organizationId: 'org-9' }
+      ])
+    ).toBeUndefined();
+    expect(pickRecruitmentOrganization(study, [])).toBeUndefined();
+  });
+});
 
 describe('captureRecruitmentOrg', () => {
   it('stores the sponsor organization', () => {
