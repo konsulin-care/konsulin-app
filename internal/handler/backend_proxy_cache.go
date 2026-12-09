@@ -9,9 +9,11 @@ import (
 )
 
 // serveCacheableGet serves a cacheable public catalog GET through the shared
-// cache. On a miss it loads the upstream response; only 200 responses are
-// stored. A cached entry is written without any upstream Set-Cookie or token
-// headers.
+// cache. It is only reachable for anonymous requests: any session credential
+// bypasses the cache in serveAnonymousCacheableGet, because authenticated
+// responses are identity-dependent (Practitioner fields differ for owners). On a
+// miss it loads the upstream response; only 200 responses are stored. A cached
+// entry is written without any upstream Set-Cookie or token headers.
 func serveCacheableGet(
 	w http.ResponseWriter,
 	r *http.Request,

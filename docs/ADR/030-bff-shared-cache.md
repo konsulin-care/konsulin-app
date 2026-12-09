@@ -24,7 +24,21 @@ including Guest, may read.
 **Key**
 
 - The key is the request path plus the sorted query string.
-- The key contains no identity, because the cached data is public.
+- The key contains no identity, because the cache only stores anonymous
+  responses. Identity is gated at the request, not encoded in the key.
+
+**Anonymous only**
+
+- The cache serves anonymous requests only. A request carrying an
+  `Authorization` header, an `sAccessToken` cookie or the superadmin API-key
+  cookie bypasses both the cache read and the cache store.
+- Reason: the backend reduces Practitioner resources to public fields for
+  non-owners (Guest, Patient, non-owner Practitioner, Researcher) and returns
+  full fields to the owner, Clinic Admin and Superadmin. The same path and
+  query can therefore produce identity-dependent bodies, so a cached response
+  must never cross identities in either direction.
+- Authenticated traffic is not cached at BFF level at all; React Query already
+  caches per user for one hour.
 
 **Allowlist**
 
@@ -39,6 +53,7 @@ Only these resource types are cached:
 
 **Never cached**
 
+- Any request carrying a session credential (see Anonymous only).
 - Slot, Schedule, Appointment and Practitioner.
 - Any request carrying identity parameters.
 
@@ -52,7 +67,9 @@ Only these resource types are cached:
 
 **Invalidation**
 
-- A write through the BFF invalidates the resource type it touched.
+- A write through the BFF invalidates the resource type it touched, including
+  writes made by an authenticated session: the anonymous entries are dropped
+  even though the write itself is never cached.
 - A Bundle POST invalidates everything, unless every entry is a GET.
   ADR 035 narrows this: a read-only batch POST keeps the cache.
 
@@ -60,8 +77,9 @@ Only these resource types are cached:
 
 - Repeated public catalog reads no longer hit the FHIR server, cutting load and
   latency for respondents.
-- Cached responses skip the backend RBAC check. This is why the allowlist must
-  stay limited to data that Guest may read; widening it would leak data.
+- Cached responses skip the backend RBAC check. Two guards keep that safe: the
+  allowlist stays limited to data Guest may read, and only anonymous requests
+  may read or fill the cache.
 - Edits made outside the BFF stay stale in the cache until the process
   restarts or the entry is invalidated by a BFF write.
 - Multiple replicas keep independent caches, so invalidation only affects the
@@ -69,3 +87,5 @@ Only these resource types are cached:
   backend cache.
 - Read-only batch POSTs no longer clear the cache. See
   `@docs/ADR/035-read-only-batch-cache.md`.
+- Authenticated reads and their Practitioner projections bypass the cache, so
+  they always reflect the caller's own identity.
