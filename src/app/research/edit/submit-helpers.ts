@@ -10,8 +10,10 @@ import {
 import type { StudyProfileInput } from '@/utils/fhir/study-profile';
 import { applyStudyProfile } from '@/utils/fhir/study-profile';
 import type { QueryClient } from '@tanstack/react-query';
-import type { PlanDefinition, ResearchStudy } from 'fhir/r4';
+import type { PlanDefinition, Reference, ResearchStudy } from 'fhir/r4';
 import { useRouter } from 'next/navigation';
+
+import { applyStudyParties } from '../study-parties-schema';
 
 import { toast } from 'react-toastify';
 import type { FormData } from './research-form';
@@ -121,6 +123,78 @@ function applyTarget(study: ResearchStudy, data: FormData): ResearchStudy {
 }
 
 /**
+ * Copies a reference without its display name.
+ * @param reference - the reference to copy
+ * @returns the copy without display, or undefined when absent
+ */
+function withoutDisplay(
+  reference: Reference | undefined
+): Reference | undefined {
+  if (!reference) return undefined;
+  const next = { ...reference };
+  delete next.display;
+  return next;
+}
+
+/**
+ * Checks whether the form carries the study party keys.
+ * @param data - the edited form data
+ * @returns true when at least one editable party value is present
+ */
+function hasPartyValues(data: FormData): boolean {
+  return (
+    data.contactEmail !== undefined ||
+    data.sponsorOrganizationId !== undefined ||
+    data.collaboratorRoleIds !== undefined ||
+    data.collaboratorOrganizationIds !== undefined
+  );
+}
+
+/**
+ * Restores the stored principal investigator, which the backend pins.
+ * @param stored - the loaded ResearchStudy
+ * @param next - the study after party changes
+ * @returns study that always keeps the stored principal investigator
+ */
+function keepPrincipalInvestigator(
+  stored: ResearchStudy,
+  next: ResearchStudy
+): ResearchStudy {
+  const principalInvestigator = withoutDisplay(stored.principalInvestigator);
+  if (!principalInvestigator) {
+    const rest = { ...next };
+    delete rest.principalInvestigator;
+    return rest;
+  }
+  return { ...next, principalInvestigator };
+}
+
+/**
+ * Applies edited parties and regenerates the collaborator tags.
+ * Leaves contact, sponsor and collaborators untouched when the parties keys
+ * are absent, so existing callers keep their stored values.
+ * @param study - the study after profile and sponsor handling
+ * @param stored - the loaded ResearchStudy
+ * @param data - the edited form data
+ * @returns study with parties applied
+ */
+function applyParties(
+  study: ResearchStudy,
+  stored: ResearchStudy,
+  data: FormData
+): ResearchStudy {
+  if (!hasPartyValues(data)) return study;
+  const partied = applyStudyParties(study, {
+    principalInvestigatorRoleId: data.principalInvestigatorRoleId ?? '',
+    contactEmail: data.contactEmail ?? '',
+    sponsorOrganizationId: data.sponsorOrganizationId,
+    collaboratorRoleIds: data.collaboratorRoleIds ?? [],
+    collaboratorOrganizationIds: data.collaboratorOrganizationIds ?? []
+  });
+  return keepPrincipalInvestigator(stored, partied);
+}
+
+/**
  * Builds the PUT request with an optimistic version check when available.
  * @param study - the loaded ResearchStudy
  * @returns transaction request descriptor
@@ -163,7 +237,7 @@ export function buildStudyEntry(
   };
 
   const profiled = applyStudyProfile(base, buildProfileInput(study, data));
-  const resource = keepSponsor(study, profiled);
+  const resource = applyParties(keepSponsor(study, profiled), study, data);
 
   return {
     resource: applyTarget(resource, data),

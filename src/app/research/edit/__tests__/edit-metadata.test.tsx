@@ -1,10 +1,11 @@
 import { renderWithQuery } from '@/__tests__/react-test-utils';
+import { applyStudyParties } from '@/app/research/study-parties-schema';
 import {
   setEthicsStatus,
   setSharesFindings,
   setWhoCanJoin
 } from '@/utils/fhir/study-metadata';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import type { PlanDefinition, ResearchStudy } from 'fhir/r4';
 import { useSearchParams } from 'next/navigation';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -51,6 +52,14 @@ const studyWithMetadata = setSharesFindings(
   }),
   true
 );
+
+const studyWithParties = applyStudyParties(studyWithMetadata, {
+  principalInvestigatorRoleId: '',
+  contactEmail: 'pi@example.com',
+  sponsorOrganizationId: 'org-sponsor',
+  collaboratorRoleIds: ['role-2'],
+  collaboratorOrganizationIds: ['org-1']
+});
 
 const planDefinitions: PlanDefinition[] = [
   {
@@ -121,5 +130,22 @@ describe('Edit form study metadata', () => {
     expect(
       screen.getByRole('radio', { name: 'Exempt from review' })
     ).not.toBeChecked();
+  });
+
+  it('prefills contact and collaborators from the stored study and locks the principal investigator', () => {
+    renderTitleStep(studyWithParties);
+
+    expect(screen.getByLabelText('Contact email')).toHaveValue(
+      'pi@example.com'
+    );
+    expect(screen.getByLabelText('Principal investigator')).toBeDisabled();
+    const organizations = screen.getByRole('list', {
+      name: 'Collaborating organizations'
+    });
+    expect(within(organizations).getByText('org-1')).toBeInTheDocument();
+    const researchers = screen.getByRole('list', {
+      name: 'Collaborating researchers'
+    });
+    expect(within(researchers).getByText('role-2')).toBeInTheDocument();
   });
 });

@@ -1,3 +1,5 @@
+import { FhirExtensionUrls, FhirSystems } from '@/utils/fhir/extensions';
+import { getStudyCollaborators } from '@/utils/fhir/study-collaborators';
 import type { PlanDefinition, ResearchStudy } from 'fhir/r4';
 import { describe, expect, it, vi } from 'vitest';
 import type { FormData } from '../research-form';
@@ -372,6 +374,113 @@ describe('buildStudyEntry', () => {
     expect(ethics?.extension).toContainEqual({
       url: 'reference',
       valueString: 'approval-1'
+    });
+  });
+
+  it('keeps stored contact, sponsor and collaborators when party keys are absent', () => {
+    const study = makeStudy({
+      contact: [
+        { telecom: [{ system: 'email', value: 'stored@example.com' }] }
+      ],
+      sponsor: { reference: 'Organization/stored-org' },
+      extension: [
+        {
+          url: FhirExtensionUrls.researchAssociatedParty,
+          extension: [
+            {
+              url: 'role',
+              valueCodeableConcept: {
+                coding: [
+                  {
+                    system: FhirSystems.researchStudyPartyRole,
+                    code: 'collaborator'
+                  }
+                ]
+              }
+            },
+            {
+              url: 'party',
+              valueReference: { reference: 'Organization/stored-collaborator' }
+            }
+          ]
+        }
+      ]
+    });
+    const data: FormData = {
+      title: 'Study',
+      description: 'Desc',
+      batches: [makeBatch()]
+    };
+
+    const entry = buildStudyEntry(study, ['plan-1'], new Map(), data);
+
+    expect(entry.resource.contact).toEqual(study.contact);
+    expect(entry.resource.sponsor).toEqual(study.sponsor);
+    expect(getStudyCollaborators(entry.resource)).toEqual([
+      { reference: 'Organization/stored-collaborator' }
+    ]);
+  });
+
+  it('writes edited contact, sponsor and collaborators with regenerated tags', () => {
+    const study = makeStudy({
+      contact: [{ telecom: [{ system: 'email', value: 'old@example.com' }] }],
+      sponsor: { reference: 'Organization/old-org' },
+      meta: { versionId: '2', tag: [{ system: 'keep-me', code: 'yes' }] }
+    });
+    const data: FormData = {
+      title: 'Study',
+      description: 'Desc',
+      contactEmail: 'new@example.com',
+      sponsorOrganizationId: 'new-org',
+      collaboratorOrganizationIds: ['org-1'],
+      collaboratorRoleIds: ['role-2'],
+      batches: [makeBatch()]
+    };
+
+    const entry = buildStudyEntry(study, ['plan-1'], new Map(), data);
+
+    expect(entry.resource.contact).toEqual([
+      { telecom: [{ system: 'email', value: 'new@example.com' }] }
+    ]);
+    expect(entry.resource.sponsor).toEqual({
+      reference: 'Organization/new-org'
+    });
+    expect(getStudyCollaborators(entry.resource)).toEqual([
+      { reference: 'Organization/org-1' },
+      { reference: 'PractitionerRole/role-2' }
+    ]);
+    expect(entry.resource.meta?.tag).toEqual([
+      { system: 'keep-me', code: 'yes' },
+      {
+        system: FhirSystems.researchCollaboratorOrganization,
+        code: 'org-1'
+      },
+      {
+        system: FhirSystems.researchCollaboratorPractitionerRole,
+        code: 'role-2'
+      }
+    ]);
+  });
+
+  it('keeps the stored principal investigator when the form holds another role', () => {
+    const study = makeStudy({
+      principalInvestigator: { reference: 'PractitionerRole/stored-role' }
+    });
+    const data: FormData = {
+      title: 'Study',
+      description: 'Desc',
+      principalInvestigatorRoleId: 'form-role',
+      contactEmail: 'pi@example.com',
+      sponsorOrganizationId: 'org-1',
+      collaboratorRoleIds: [],
+      collaboratorOrganizationIds: [],
+      batches: [makeBatch()]
+    };
+
+    const entry = buildStudyEntry(study, ['plan-1'], new Map(), data);
+
+    expect(entry.resource.principalInvestigator).toEqual({
+      reference: 'PractitionerRole/stored-role'
     });
   });
 

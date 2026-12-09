@@ -3,6 +3,7 @@
 import QuestionnaireUploadDrawer from '@/components/shared/questionnaire-upload-drawer';
 import { useAuth } from '@/context/auth/authContext';
 import { useOrganizationName } from '@/services/api/organization';
+import { useResearcherRoles } from '@/services/api/researcher-roles';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PlanDefinition, Questionnaire, ResearchStudy } from 'fhir/r4';
@@ -12,6 +13,7 @@ import {
   useFieldArray,
   useForm,
   useWatch,
+  type Control,
   type Resolver
 } from 'react-hook-form';
 import { canAdvanceOnTitlePage } from '../can-advance';
@@ -25,35 +27,21 @@ import {
 } from '../shared';
 import { RenderStep } from '../shared-components';
 import StudyFormPreview from '../study-form-preview';
+import { StudyPartiesFields } from '../study-parties-fields';
+import type { StudyPartiesFormValues } from '../study-parties-schema';
 import { buildEditUrl } from './build-edit-url';
 import {
   computeLockedBatchIndices,
+  durationsFrom,
   editSchema,
+  isWrongDeepLink,
   mapToFormData,
   mapToPlanIds,
+  resolvePage,
+  visiblePage,
   type FormData
 } from './form-defaults';
 import { submitEditStudy } from './submit-helpers';
-
-type Page = 'title' | 'questionnaire' | 'batch';
-
-const VALID_PAGES = new Set<Page>(['title', 'questionnaire', 'batch']);
-
-/**
- * Map questionnaire options to the preview duration lookup.
- * @param options - questionnaire options with their optional durations
- * @returns minutes by questionnaire id
- */
-function durationsFrom(
-  options: QuestionnaireOption[]
-): Record<string, number | undefined> {
-  return Object.fromEntries(
-    options.map((option): [string, number | undefined] => [
-      option.code,
-      option.duration ?? undefined
-    ])
-  );
-}
 
 interface EditResearchFormProps {
   study: ResearchStudy;
@@ -73,8 +61,11 @@ export default function EditResearchForm({
   const router = useRouter();
   const searchParams = useSearchParams();
   const { state: authState } = useAuth();
-  const organizationId = authState?.userInfo?.organizationId;
-  const { data: organizationName = '' } = useOrganizationName(organizationId);
+  const userInfo = authState?.userInfo;
+  const { data: researcherRoles = [] } = useResearcherRoles(userInfo?.fhirId);
+  const { data: organizationName = '' } = useOrganizationName(
+    userInfo?.organizationId
+  );
   const initialData = useMemo(
     () => mapToFormData(study, planDefinitions),
     [study, planDefinitions]
@@ -90,9 +81,7 @@ export default function EditResearchForm({
 
   // Derive page from URL params
   const rawPage = searchParams.get('page');
-  const page: Page = VALID_PAGES.has(rawPage as Page)
-    ? (rawPage as Page)
-    : 'title';
+  const page = resolvePage(rawPage);
 
   // Canonicalize: redirect to ?page=title when missing or invalid, preserving id
   const needsCanonicalize = rawPage !== page;
@@ -151,7 +140,7 @@ export default function EditResearchForm({
   );
 
   // Deep link guard
-  const shouldRedirect = page !== 'title' && !title;
+  const shouldRedirect = isWrongDeepLink(page, title);
   useEffect(() => {
     if (shouldRedirect) router.replace(buildEditUrl(searchParams, 'title'));
   }, [shouldRedirect, router, searchParams]);
@@ -233,7 +222,7 @@ export default function EditResearchForm({
   }, []);
 
   // Don't render wrong page while redirecting
-  const effectivePage = shouldRedirect ? 'title' : page;
+  const effectivePage = visiblePage(page, shouldRedirect);
 
   // Actions for the FAB (memoized to prevent infinite re-render in bridge)
   const formActions = useMemo(
@@ -283,31 +272,39 @@ export default function EditResearchForm({
         value={{ groupName: organizationName, control }}
       >
         <div className='grid gap-6 lg:grid-cols-2 lg:items-start'>
-          {RenderStep({
-            effectivePage,
-            title: 'Edit Research',
-            register,
-            errors,
-            libraryOptions,
-            availableQuestionnaires: allQuestionnaireOptions.filter(q =>
-              selectedIds.includes(q.code)
-            ),
-            selectedIds,
-            handleSelectLibrary,
-            handleOpenUploadDrawer,
-            fields,
-            batches,
-            setValue,
-            append,
-            remove,
-            lockedBatchIndices
-          })}
+          <div className='space-y-6'>
+            {RenderStep({
+              effectivePage,
+              title: 'Edit Research',
+              register,
+              errors,
+              libraryOptions,
+              availableQuestionnaires: allQuestionnaireOptions.filter(q =>
+                selectedIds.includes(q.code)
+              ),
+              selectedIds,
+              handleSelectLibrary,
+              handleOpenUploadDrawer,
+              fields,
+              batches,
+              setValue,
+              append,
+              remove,
+              lockedBatchIndices
+            })}
+            <StudyPartiesFields
+              // @type the edit form carries the party keys with the study fields
+              control={control as unknown as Control<StudyPartiesFormValues>}
+              researcherRoles={researcherRoles}
+              piLocked
+            />
+          </div>
           <StudyFormPreview
             title={title ?? ''}
             question={researchQuestion ?? ''}
             description={description}
             group={organizationName}
-            lead={authState?.userInfo?.fullname ?? ''}
+            lead={userInfo?.fullname ?? ''}
             whoCanJoin={whoCanJoin}
             ethicsStatus={ethicsStatus ?? 'applying'}
             ethicsReference={ethicsReference}
@@ -326,10 +323,7 @@ export default function EditResearchForm({
         showFee={false}
         showImage={false}
         context='research'
-        resolvePublisher={() => {
-          const user = authState?.userInfo;
-          return user?.fullname ?? 'Researcher';
-        }}
+        resolvePublisher={() => userInfo?.fullname ?? 'Researcher'}
       />
     </ResearchFormActionsProvider>
   );
