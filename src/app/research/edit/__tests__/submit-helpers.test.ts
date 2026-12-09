@@ -294,8 +294,12 @@ describe('buildStudyEntry', () => {
     });
   });
 
-  it('preserves note[], sponsor and objective from the loaded study', () => {
+  it('preserves note[], sponsor and objective without writing displays', () => {
     const study = makeStudy({
+      principalInvestigator: {
+        reference: 'Practitioner/pi-1',
+        display: 'Dr PI'
+      },
       sponsor: {
         reference: 'Organization/org-1',
         display: 'Group One'
@@ -322,8 +326,10 @@ describe('buildStudyEntry', () => {
       { text: 'First finding', authorString: 'Dr A' }
     ]);
     expect(entry.resource.sponsor).toEqual({
-      reference: 'Organization/org-1',
-      display: 'Group One'
+      reference: 'Organization/org-1'
+    });
+    expect(entry.resource.principalInvestigator).toEqual({
+      reference: 'Practitioner/pi-1'
     });
     expect(entry.resource.objective?.[0]).toEqual({ name: 'Edited question' });
     expect(entry.resource.extension).toContainEqual({

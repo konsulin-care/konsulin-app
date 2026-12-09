@@ -99,8 +99,6 @@ export const submitStudy = async (
   const planIds = await createPlanDefinitions(API, data.batches);
   const study = applyStudyProfile(buildStudy(data, userId, planIds), {
     organizationId: options.organizationId,
-    organizationName: options.organizationName,
-    leadName: options.leadName ?? '',
     question: data.researchQuestion ?? '',
     whoCanJoin: data.whoCanJoin?.trim() || undefined,
     ethics: data.ethicsStatus ?? 'applying',

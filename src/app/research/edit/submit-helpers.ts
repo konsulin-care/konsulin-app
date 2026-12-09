@@ -17,22 +17,18 @@ import { toast } from 'react-toastify';
 import type { FormData } from './research-form';
 
 /**
- * Extract the organization id and display name from a study sponsor.
+ * Extract the organization id from a study sponsor.
  * @param sponsor - the sponsor reference of the loaded study
- * @returns organization id (only for Organization references) and name
+ * @returns organization id, only for Organization references
  */
-function sponsorOrganization(sponsor?: ResearchStudy['sponsor']): {
-  organizationId?: string;
-  organizationName?: string;
-} {
+function sponsorOrganizationId(
+  sponsor?: ResearchStudy['sponsor']
+): string | undefined {
   const prefix = 'Organization/';
   const reference = sponsor?.reference;
-  return {
-    organizationId: reference?.startsWith(prefix)
-      ? reference.slice(prefix.length)
-      : undefined,
-    organizationName: sponsor?.display
-  };
+  return reference?.startsWith(prefix)
+    ? reference.slice(prefix.length)
+    : undefined;
 }
 
 /**
@@ -83,8 +79,7 @@ function buildProfileInput(
 ): StudyProfileInput {
   const ethics = getEthicsStatus(study);
   return {
-    ...sponsorOrganization(study.sponsor),
-    leadName: pick('', study.principalInvestigator?.display),
+    organizationId: sponsorOrganizationId(study.sponsor),
     question: pick('', data.researchQuestion, study.objective?.[0]?.name),
     whoCanJoin: pick('', trimmed(data.whoCanJoin), getWhoCanJoin(study)),
     ethics: pick('applying', data.ethicsStatus, ethics?.code),
@@ -99,6 +94,7 @@ function buildProfileInput(
 
 /**
  * Re-attaches the loaded sponsor when it is not an Organization reference.
+ * The display is stripped so no Reference.display is written.
  * @param study - the loaded ResearchStudy
  * @param profiled - the profiled ResearchStudy
  * @returns study that keeps its original sponsor when needed
@@ -108,7 +104,9 @@ function keepSponsor(
   profiled: ResearchStudy
 ): ResearchStudy {
   if (!study.sponsor || profiled.sponsor) return profiled;
-  return { ...profiled, sponsor: study.sponsor };
+  const sponsor = { ...study.sponsor };
+  delete sponsor.display;
+  return { ...profiled, sponsor };
 }
 
 /**

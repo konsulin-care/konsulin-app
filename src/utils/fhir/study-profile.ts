@@ -21,8 +21,6 @@ export interface StudyProfile {
 
 export interface StudyProfileInput {
   organizationId?: string;
-  organizationName?: string;
-  leadName: string;
   question: string;
   whoCanJoin?: string;
   ethics: 'applying' | 'approved' | 'exempt';
@@ -31,7 +29,22 @@ export interface StudyProfileInput {
 }
 
 /**
+ * Copy a reference without its display name.
+ * @param reference - reference that may carry a display
+ * @returns copy with display removed, or undefined when absent
+ */
+function withoutDisplay<T extends { display?: string }>(
+  reference: T | undefined
+): T | undefined {
+  if (!reference) return undefined;
+  const next = { ...reference };
+  delete next.display;
+  return next;
+}
+
+/**
  * Apply profile input to a study, returning a new resource.
+ * Displays are never written; reads hydrate them in memory.
  * @param study - the ResearchStudy
  * @param input - profile fields
  * @returns new ResearchStudy
@@ -44,20 +57,14 @@ export function applyStudyProfile(
   delete rest.sponsor;
   let next: ResearchStudy = {
     ...rest,
-    principalInvestigator: {
-      ...study.principalInvestigator,
-      display: input.leadName
-    },
+    principalInvestigator: withoutDisplay(study.principalInvestigator),
     objective: [
       { ...study.objective?.[0], name: input.question },
       ...(study.objective?.slice(1) ?? [])
     ]
   };
   if (input.organizationId) {
-    next.sponsor = {
-      reference: `Organization/${input.organizationId}`,
-      display: input.organizationName
-    };
+    next.sponsor = { reference: `Organization/${input.organizationId}` };
   }
   if (input.whoCanJoin) next = setWhoCanJoin(next, input.whoCanJoin);
   next = setEthicsStatus(next, {

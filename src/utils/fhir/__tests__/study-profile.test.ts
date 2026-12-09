@@ -9,25 +9,38 @@ const base: ResearchStudy = { resourceType: 'ResearchStudy', status: 'active' };
 
 describe('applyStudyProfile', () => {
   const input = {
-    leadName: 'Dr A',
     question: 'Q?',
     ethics: 'approved' as const,
     sharesFindings: true
   };
 
-  it('sets sponsor only with an organization', () => {
+  it('sets sponsor as a reference without display', () => {
     const a = applyStudyProfile(base, {
       ...input,
-      organizationId: 'g1',
-      organizationName: 'G'
+      organizationId: 'g1'
     });
-    expect(a.sponsor).toEqual({ reference: 'Organization/g1', display: 'G' });
+    expect(a.sponsor).toEqual({ reference: 'Organization/g1' });
     expect(applyStudyProfile(base, input).sponsor).toBeUndefined();
   });
 
-  it('sets lead and question', () => {
+  it('strips existing principalInvestigator and sponsor displays', () => {
+    const src: ResearchStudy = {
+      ...base,
+      principalInvestigator: {
+        reference: 'PractitionerRole/pi-1',
+        display: 'Dr Old'
+      },
+      sponsor: { reference: 'Organization/g1', display: 'G' }
+    };
+    const a = applyStudyProfile(src, { ...input, organizationId: 'g1' });
+    expect(a.principalInvestigator).toEqual({
+      reference: 'PractitionerRole/pi-1'
+    });
+    expect(a.sponsor).toEqual({ reference: 'Organization/g1' });
+  });
+
+  it('sets the question', () => {
     const a = applyStudyProfile(base, input);
-    expect(a.principalInvestigator?.display).toBe('Dr A');
     expect(a.objective?.[0].name).toBe('Q?');
   });
 
