@@ -353,6 +353,77 @@ describe('useResearcherDashboard requests', () => {
     expect(result.current.data?.totalParticipants).toBe(3);
   });
 
+  it('resolves PI and sponsor displays from the directory', async () => {
+    const study: ResearchStudy = {
+      ...makeStudy('study-1', ['PlanDefinition/batch-1']),
+      principalInvestigator: { reference: 'PractitionerRole/role-1' },
+      sponsor: { reference: 'Organization/org-1' }
+    };
+
+    mockAxios.get.mockImplementation((url: string) => {
+      if (url.startsWith('/fhir/PractitionerRole?')) {
+        return Promise.resolve({
+          data: {
+            resourceType: 'Bundle',
+            type: 'searchset',
+            entry: [
+              {
+                resource: {
+                  resourceType: 'PractitionerRole',
+                  id: 'role-1',
+                  practitioner: { reference: 'Practitioner/prac-1' }
+                }
+              },
+              {
+                resource: {
+                  resourceType: 'Practitioner',
+                  id: 'prac-1',
+                  name: [{ given: ['Ada'], family: 'Lovelace' }]
+                }
+              }
+            ]
+          }
+        });
+      }
+      if (url.startsWith('/fhir/Organization?')) {
+        return Promise.resolve({
+          data: {
+            resourceType: 'Bundle',
+            type: 'searchset',
+            entry: [
+              {
+                resource: {
+                  resourceType: 'Organization',
+                  id: 'org-1',
+                  name: 'Konsulin'
+                }
+              }
+            ]
+          }
+        });
+      }
+      if (url.includes('/fhir/ResearchStudy?')) {
+        return Promise.resolve({
+          data: makeStudiesBundle([study], [makePlan('batch-1')])
+        });
+      }
+      return Promise.resolve({ data: { total: 0 } });
+    });
+
+    const { result } = renderHook(() => useResearcherDashboard('prac-1'), {
+      wrapper: makeWrapper(makeQueryClient())
+    });
+
+    await waitFor(() =>
+      expect(
+        result.current.data?.studies[0].study.principalInvestigator?.display
+      ).toBe('Ada Lovelace')
+    );
+    expect(result.current.data?.studies[0].study.sponsor?.display).toBe(
+      'Konsulin'
+    );
+  });
+
   it('counts study-joined responses across the researcher study ids', async () => {
     mockAxios.get.mockImplementation((url: string) => {
       if (url.includes('/fhir/ResearchStudy?')) {

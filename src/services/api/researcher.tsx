@@ -3,12 +3,13 @@
 import { FhirSystems } from '@/utils/fhir/extensions';
 import type { ResearchBatch } from '@/utils/fhir/research';
 import { daysUntilBatch, toResearchBatch } from '@/utils/fhir/research';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import type { Bundle, PlanDefinition, ResearchStudy } from 'fhir/r4';
 import { getAPI } from '../api';
 import { studyJoinedCountPath } from './research-counts';
 import { fetchResearcherRoles, type ResearcherRole } from './researcher-roles';
+import { hydrateStudies } from './study-parties';
 
 /** A study with its associated batches and computed metadata. */
 export interface ResearchStudyWithBatches {
@@ -234,6 +235,7 @@ export function researcherStudySearchPaths(
  * @returns React Query result with ResearcherDashboardData.
  */
 export function useResearcherDashboard(practitionerId: string | undefined) {
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: ['researcher-dashboard', practitionerId],
     enabled: Boolean(practitionerId),
@@ -259,17 +261,25 @@ export function useResearcherDashboard(practitionerId: string | undefined) {
       const studyIds = collectStudyIds(studiesBundle);
 
       if (studyIds.length === 0) {
-        return parseResearcherDashboardBundle(studiesBundle, 0);
+        const empty = parseResearcherDashboardBundle(studiesBundle, 0);
+        return {
+          ...empty,
+          studies: await hydrateStudies(queryClient, API, empty.studies)
+        };
       }
 
       const countResponse = await API.get<Bundle>(
         studyJoinedCountPath(studyIds)
       );
 
-      return parseResearcherDashboardBundle(
+      const data = parseResearcherDashboardBundle(
         studiesBundle,
         countResponse.data.total ?? 0
       );
+      return {
+        ...data,
+        studies: await hydrateStudies(queryClient, API, data.studies)
+      };
     }
   });
 }

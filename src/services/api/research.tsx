@@ -12,6 +12,7 @@ import {
   parseQuestionnaireResponseSearchset,
   recomputeStudyProgress
 } from '@/utils/fhir/research-bundle';
+import type { QueryClient } from '@tanstack/react-query';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import type { Bundle } from 'fhir/r4';
@@ -25,6 +26,7 @@ import {
   fetchStudyCatalogue
 } from './research-catalogue';
 import { prefetchCurrentBatchQuestionnaires } from './research-prefetch';
+import { hydrateStudies } from './study-parties';
 
 export type { QuestionnaireInfo } from './questionnaire-info';
 
@@ -139,6 +141,7 @@ function useResearchIdentity() {
 
 /** Fetch participant responses and compute study progress. */
 async function fetchResearchProgress(
+  queryClient: QueryClient,
   identity: ResearchIdentity,
   skipResponseSearch: boolean
 ): Promise<ResearchProgress> {
@@ -153,7 +156,8 @@ async function fetchResearchProgress(
   const known = new Set(catalogue.map(study => study.study.id));
   const missing = consentedStudyIds.filter(id => !known.has(id));
   const closed = await fetchStudiesByIds(API, missing, today);
-  const studyProgress = [...catalogue, ...closed];
+  const merged = [...catalogue, ...closed];
+  const studyProgress = await hydrateStudies(queryClient, API, merged);
 
   // Nothing to measure without active studies, or structure-only mode:
   // keep batches populated and feed no responses (counts stay zero).
@@ -212,7 +216,8 @@ export function useResearchProgress(options?: {
     ],
     enabled: identity !== null,
     staleTime: 5 * 60_000,
-    queryFn: () => fetchResearchProgress(identity, skipResponseSearch)
+    queryFn: () =>
+      fetchResearchProgress(queryClient, identity, skipResponseSearch)
   });
 
   // Warm the questionnaire cache for the current batch once full progress is

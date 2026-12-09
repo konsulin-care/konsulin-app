@@ -1,12 +1,13 @@
 import {
   EMPTY_BATCH_RESPONSE,
+  makeBatchPlan,
   makeQRSearchSet,
   makeStudiesBatchResponse
 } from '@/__tests__/fixtures/research-api-mocks';
 import { wrapper } from '@/__tests__/react-test-utils';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { AxiosInstance } from 'axios';
-import type { Bundle } from 'fhir/r4';
+import type { Bundle, FhirResource } from 'fhir/r4';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAPI } from '../../api';
 import { useResearchProgress } from '../research';
@@ -67,13 +68,25 @@ const GUEST_STATE = {
   state: { isAuthenticated: false, userInfo: {} }
 };
 
-/** Routes GETs: studies, subjects, by-id studies and QR searchsets. */
+/** Build a searchset bundle from the given resources. */
+function makeBundle(...resources: FhirResource[]): Bundle {
+  return {
+    resourceType: 'Bundle',
+    type: 'searchset',
+    entry: resources.map(resource => ({ resource }))
+  };
+}
+
+/** Routes GETs: studies, subjects, by-id studies, directory and QR searchsets. */
 function mockApi(
   overrides: Partial<{
     studies: Bundle;
     subjects: Bundle;
     byId: Bundle;
     studiesPage2: Bundle;
+    roles: Bundle;
+    organizations: Bundle;
+    practitioners: Bundle;
   }> = {}
 ) {
   const mockPost = vi.fn();
@@ -92,6 +105,18 @@ function mockApi(
       return Promise.resolve({
         data: overrides.studies ?? EMPTY_BATCH_RESPONSE
       });
+    if (url.startsWith('/fhir/PractitionerRole?'))
+      return Promise.resolve({
+        data: overrides.roles ?? EMPTY_BATCH_RESPONSE
+      });
+    if (url.startsWith('/fhir/Organization?'))
+      return Promise.resolve({
+        data: overrides.organizations ?? EMPTY_BATCH_RESPONSE
+      });
+    if (url.startsWith('/fhir/Practitioner?'))
+      return Promise.resolve({
+        data: overrides.practitioners ?? EMPTY_BATCH_RESPONSE
+      });
     return Promise.resolve({ data: QR_SEARCHSET });
   });
   vi.mocked(getAPI).mockResolvedValue({
@@ -104,6 +129,39 @@ function mockApi(
 /** URLs of every GET call. */
 function getUrls(mockGet: ReturnType<typeof vi.fn>): string[] {
   return mockGet.mock.calls.map(call => String(call[0]));
+}
+
+/** Studies batch response whose study carries a PI and a sponsor. */
+function studiesBatchWithParties(): Bundle {
+  return {
+    resourceType: 'Bundle',
+    type: 'batch-response',
+    entry: [
+      {
+        resource: {
+          resourceType: 'Bundle',
+          type: 'searchset',
+          entry: [
+            {
+              resource: {
+                resourceType: 'ResearchStudy',
+                id: 'study-a',
+                status: 'active',
+                period: { start: '2026-06-01', end: '2027-07-31' },
+                protocol: [{ reference: 'PlanDefinition/batch-1' }],
+                principalInvestigator: {
+                  reference: 'PractitionerRole/role-1'
+                },
+                sponsor: { reference: 'Organization/org-1' }
+              }
+            },
+            { resource: makeBatchPlan('batch-1') }
+          ]
+        },
+        response: { status: '200' }
+      }
+    ]
+  };
 }
 
 /** Searchset with a next link to page 2. */
@@ -167,6 +225,48 @@ describe('useResearchProgress', () => {
 
     expect(result.current.data?.cumulativeResponses).toBe(1);
     expect(result.current.data?.studies[0].completedCount).toBe(1);
+  });
+
+  it('resolves PI and sponsor displays from the directory', async () => {
+    mockUseAuth.mockReturnValue(PATIENT_STATE);
+    const { mockGet } = mockApi({
+      studies: studiesBatchWithParties(),
+      roles: makeBundle(
+        {
+          resourceType: 'PractitionerRole',
+          id: 'role-1',
+          practitioner: { reference: 'Practitioner/prac-1' }
+        },
+        {
+          resourceType: 'Practitioner',
+          id: 'prac-1',
+          name: [{ given: ['Ada'], family: 'Lovelace' }]
+        }
+      ),
+      organizations: makeBundle({
+        resourceType: 'Organization',
+        id: 'org-1',
+        name: 'Konsulin'
+      })
+    });
+
+    const { result } = renderHook(() => useResearchProgress(), { wrapper });
+
+    await waitFor(() =>
+      expect(
+        result.current.data?.studies[0].study.principalInvestigator?.display
+      ).toBe('Ada Lovelace')
+    );
+    expect(result.current.data?.studies[0].study.sponsor?.display).toBe(
+      'Konsulin'
+    );
+    const urls = getUrls(mockGet);
+    expect(
+      urls.some(u => u.startsWith('/fhir/PractitionerRole?_id=role-1'))
+    ).toBe(true);
+    expect(urls.some(u => u.startsWith('/fhir/Organization?_id=org-1'))).toBe(
+      true
+    );
   });
 
   it('includes studies from a second catalogue page', async () => {

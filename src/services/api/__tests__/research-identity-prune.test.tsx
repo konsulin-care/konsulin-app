@@ -56,10 +56,22 @@ function makeQueryClient() {
   });
 }
 
+/**
+ * Resolve every GET, including the study-party directory lookups, with an
+ * empty batch response so the hook can settle without real data.
+ *
+ * @returns A promise of the empty batch response.
+ */
+function emptyResponse(): Promise<{
+  data: typeof EMPTY_BATCH_RESPONSE;
+}> {
+  return Promise.resolve({ data: EMPTY_BATCH_RESPONSE });
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(getAPI).mockResolvedValue({
-    get: vi.fn().mockResolvedValue({ data: EMPTY_BATCH_RESPONSE })
+    get: vi.fn(emptyResponse)
   } as unknown as AxiosInstance);
 });
 
