@@ -336,6 +336,9 @@
     "posted": "Temuan telah dibagikan.",
     "conflict": "Studi ini berubah saat Anda menulis. Muat ulang lalu coba lagi."
   },
+  "edit": {
+    "not_principal_investigator": "Hanya peneliti utama yang dapat mengubah studi ini."
+  },
   "manage": {
     "back": "Studi Anda",
     "not_found": "Studi tidak ditemukan.",

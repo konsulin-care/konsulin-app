@@ -1,7 +1,12 @@
 import { renderWithQuery } from '@/__tests__/react-test-utils';
 import { screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import EditPage from '../page';
+import { isStudyPrincipalInvestigator } from '../pi-guard';
+
+const mocks = vi.hoisted(() => ({
+  roles: [{ id: 'role-1' }] as Array<{ id: string }>
+}));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({
@@ -20,6 +25,13 @@ vi.mock('@/context/auth/authContext', () => ({
         role_name: 'Researcher'
       }
     },
+    isLoading: false
+  })
+}));
+
+vi.mock('@/services/api/researcher-roles', () => ({
+  useResearcherRoles: () => ({
+    data: mocks.roles,
     isLoading: false
   })
 }));
@@ -48,13 +60,51 @@ vi.mock('@/services/api', () => ({
           title: 'Test Study',
           description: 'A test study',
           status: 'active',
+          principalInvestigator: { reference: 'PractitionerRole/role-1' },
           protocol: [{ reference: 'PlanDefinition/plan-1' }]
         }
       })
     })
 }));
 
+describe('isStudyPrincipalInvestigator', () => {
+  const study = {
+    principalInvestigator: { reference: 'PractitionerRole/role-1' }
+  };
+
+  it('accepts a PI matching one of the role ids', () => {
+    expect(
+      isStudyPrincipalInvestigator(
+        study,
+        ['role-2', 'role-1'],
+        'practitioner-1'
+      )
+    ).toBe(true);
+  });
+
+  it('accepts a legacy practitioner reference', () => {
+    expect(
+      isStudyPrincipalInvestigator(
+        { principalInvestigator: { reference: 'Practitioner/practitioner-1' } },
+        ['role-1'],
+        'practitioner-1'
+      )
+    ).toBe(true);
+  });
+
+  it('rejects a researcher who is not the PI', () => {
+    expect(
+      isStudyPrincipalInvestigator(study, ['role-2'], 'practitioner-2')
+    ).toBe(false);
+    expect(isStudyPrincipalInvestigator(null, ['role-1'])).toBe(false);
+  });
+});
+
 describe('Edit Page', () => {
+  beforeEach(() => {
+    mocks.roles = [{ id: 'role-1' }];
+  });
+
   it('renders page header and edit form for researcher', async () => {
     renderWithQuery(<EditPage />);
 
@@ -62,5 +112,17 @@ describe('Edit Page', () => {
 
     expect(screen.getByTestId('page-header')).toBeInTheDocument();
     expect(screen.getByTestId('edit-research-form')).toBeInTheDocument();
+  });
+
+  it('renders the not-allowed message and no form for a non-PI researcher', async () => {
+    mocks.roles = [{ id: 'role-2' }];
+    renderWithQuery(<EditPage />);
+
+    await screen.findByTestId('not-principal-investigator');
+
+    expect(screen.getByTestId('not-principal-investigator')).toHaveTextContent(
+      'Only the principal investigator can edit this study.'
+    );
+    expect(screen.queryByTestId('edit-research-form')).not.toBeInTheDocument();
   });
 });

@@ -6,10 +6,13 @@ import { Roles } from '@/constants/roles';
 import { useAuth } from '@/context/auth/authContext';
 import { useTranslations } from '@/i18n';
 import enCommon from '@/messages/en/common.json';
+import enResearch from '@/messages/en/research.json';
 import { getAPI } from '@/services/api';
+import { useResearcherRoles } from '@/services/api/researcher-roles';
 import type { PlanDefinition, ResearchStudy } from 'fhir/r4';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { isStudyPrincipalInvestigator } from './pi-guard';
 import EditResearchForm from './research-form';
 
 /** Extract the last path segment from a FHIR reference string. */
@@ -20,40 +23,53 @@ const extractIdFromReference = (ref?: string): string | null => {
 };
 
 /**
- * Reads a flat English common key.
+ * Reads a catalog key from a message bundle, following dotted segments.
  *
- * @param key - Catalog key to resolve.
+ * @param catalog - Namespace message bundle.
+ * @param key - Dotted catalog key to resolve.
  * @returns The English copy, or the key when it is not a string message.
  */
-function englishCopy(key: string): string {
-  const value = (enCommon as Record<string, unknown>)[key];
-  return typeof value === 'string' ? value : key;
+function englishCopy(catalog: Record<string, unknown>, key: string): string {
+  let node: unknown = catalog;
+  for (const part of key.split('.')) {
+    if (node === null || typeof node !== 'object') return key;
+    node = (node as Record<string, unknown>)[part];
+  }
+  return typeof node === 'string' ? node : key;
+}
+
+/** Translator pair for the common and research namespaces. */
+interface EditCopy {
+  common: (key: string) => string;
+  research: (key: string) => string;
 }
 
 /**
- * Returns a common-namespace translator, falling back to the English catalog
- * when rendered outside a NextIntlClientProvider (for example isolated unit
- * tests).
+ * Returns common and research translators, falling back to the English
+ * catalogs when rendered outside a NextIntlClientProvider (for example
+ * isolated unit tests).
  *
- * @returns A translate function for flat common catalog keys.
+ * @returns Translate functions for common and research catalog keys.
  */
-function useCommonCopy(): (key: string) => string {
+function useEditCopy(): EditCopy {
   let translate: ((key: string) => string) | undefined;
   try {
     // eslint-disable-next-line react-hooks/rules-of-hooks -- optional provider: isolated unit renders fall back to the English catalog
-    translate = useTranslations('common');
+    translate = useTranslations();
   } catch {
     translate = undefined;
   }
-  return (key: string): string => {
-    if (!translate) return englishCopy(key);
-    return translate(key);
+  return {
+    common: (key: string): string =>
+      translate ? translate(`common.${key}`) : englishCopy(enCommon, key),
+    research: (key: string): string =>
+      translate ? translate(`research.${key}`) : englishCopy(enResearch, key)
   };
 }
 
 /** Edit page for an existing research study. */
 export default function EditPage() {
-  const t = useCommonCopy();
+  const { common: t, research: tResearch } = useEditCopy();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { state: authState, isLoading } = useAuth();
@@ -61,6 +77,9 @@ export default function EditPage() {
 
   const role = authState?.userInfo?.role_name;
   const isResearcher = role === Roles.Researcher;
+  const fhirId = authState?.userInfo?.fhirId;
+  const { data: researcherRoles = [], isLoading: rolesLoading } =
+    useResearcherRoles(fhirId);
 
   const [study, setStudy] = useState<ResearchStudy | null>(null);
   const [planDefinitions, setPlanDefinitions] = useState<PlanDefinition[]>([]);
@@ -135,13 +154,29 @@ export default function EditPage() {
     );
   }
 
-  if (isFetching || !study) {
+  if (isFetching || rolesLoading || !study) {
     return (
       <>
         <PageHeader />
         <ContentWraper className='pt-4'>
           <div className='px-4'>
             <p className='text-muted-foreground text-sm'>{t('loading')}</p>
+          </div>
+        </ContentWraper>
+      </>
+    );
+  }
+
+  const roleIds = researcherRoles.map(researcherRole => researcherRole.id);
+  if (!isStudyPrincipalInvestigator(study, roleIds, fhirId)) {
+    return (
+      <>
+        <PageHeader />
+        <ContentWraper className='pt-4'>
+          <div className='px-4' data-testid='not-principal-investigator'>
+            <p className='text-foreground text-sm'>
+              {tResearch('edit.not_principal_investigator')}
+            </p>
           </div>
         </ContentWraper>
       </>

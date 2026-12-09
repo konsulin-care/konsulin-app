@@ -336,6 +336,9 @@
     "posted": "Finding posted.",
     "conflict": "This study changed while you were writing. Reload and try again."
   },
+  "edit": {
+    "not_principal_investigator": "Only the principal investigator can edit this study."
+  },
   "manage": {
     "back": "Your studies",
     "not_found": "Study not found.",
