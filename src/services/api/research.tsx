@@ -3,6 +3,7 @@ import { Roles } from '@/constants/roles';
 import { useAuth } from '@/context/auth/authContext';
 import { pruneForeignResearchQueries } from '@/lib/query-persistence/clear';
 import { clearConsentFlag, readConsentFlag } from '@/utils/consent';
+import { FhirSystems } from '@/utils/fhir/extensions';
 import type { ResearchProgress, StudyProgress } from '@/utils/fhir/research';
 import {
   computeResearchProgress,
@@ -12,6 +13,7 @@ import {
   parseQuestionnaireResponseSearchset,
   recomputeStudyProgress
 } from '@/utils/fhir/research-bundle';
+import { readRecruitmentOrg } from '@/utils/research-recruitment';
 import type { QueryClient } from '@tanstack/react-query';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
@@ -247,14 +249,27 @@ export function useResearchProgress(options?: {
 /**
  * Builds a FHIR transaction bundle that records a patient's consent to a
  * study: a Consent resource (active, scope/category research) linked via a
- * urn to an on-study ResearchSubject.
+ * urn to an on-study ResearchSubject. When a recruiting organization id is
+ * given, the ResearchSubject is tagged with it.
  *
  * @param patientId - FHIR Patient id giving consent.
  * @param studyId - Bare ResearchStudy id being consented to.
+ * @param recruitedByOrganizationId - Optional raw Organization id that
+ *   recruited the participant.
  * @returns A transaction bundle creating Consent + ResearchSubject.
  */
-export function buildConsentBundle(patientId: string, studyId: string): Bundle {
+export function buildConsentBundle(
+  patientId: string,
+  studyId: string,
+  recruitedByOrganizationId?: string
+): Bundle {
   const consentFullUrl = `urn:uuid:${crypto.randomUUID()}`;
+  const recruitmentTag = recruitedByOrganizationId
+    ? {
+        system: FhirSystems.researchRecruitedByOrganization,
+        code: recruitedByOrganizationId
+      }
+    : null;
   return {
     resourceType: 'Bundle',
     type: 'transaction',
@@ -300,7 +315,8 @@ export function buildConsentBundle(patientId: string, studyId: string): Bundle {
           status: 'on-study',
           study: { reference: `ResearchStudy/${studyId}` },
           individual: { reference: `Patient/${patientId}` },
-          consent: { reference: consentFullUrl }
+          consent: { reference: consentFullUrl },
+          ...(recruitmentTag ? { meta: { tag: [recruitmentTag] } } : {})
         },
         request: { method: 'POST', url: 'ResearchSubject' }
       }
@@ -325,7 +341,13 @@ export function useConsentToStudy(studyId: string) {
     mutationFn: (): Promise<Bundle> => {
       if (!fhirId)
         throw new Error('Patient identity required for research consent');
-      return submitFhirBundle(buildConsentBundle(fhirId, studyId));
+      return submitFhirBundle(
+        buildConsentBundle(
+          fhirId,
+          studyId,
+          readRecruitmentOrg(window.localStorage, studyId) ?? undefined
+        )
+      );
     },
     onSuccess: () => {
       // skipcq: JS-0098 - fire-and-forget cache invalidation
@@ -375,7 +397,14 @@ export function useClaimLocalConsents(
       try {
         for (const study of pending) {
           try {
-            await submitFhirBundle(buildConsentBundle(fhirId, study.study.id));
+            await submitFhirBundle(
+              buildConsentBundle(
+                fhirId,
+                study.study.id,
+                readRecruitmentOrg(window.localStorage, study.study.id) ??
+                  undefined
+              )
+            );
             clearConsentFlag(window.localStorage, study.study.id);
           } catch {
             // Keep the flag so the claim retries on a later page load.

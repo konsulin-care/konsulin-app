@@ -1,4 +1,6 @@
+import { FhirSystems } from '@/utils/fhir/extensions';
 import type { StudyProgress } from '@/utils/fhir/research';
+import { RECRUITMENT_STORAGE_PREFIX } from '@/utils/research-recruitment';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { Bundle } from 'fhir/r4';
@@ -86,6 +88,58 @@ describe('useClaimLocalConsents', () => {
       resource: { study: { reference: 'ResearchStudy/study-a' } }
     });
     expect(window.localStorage.getItem('konsulin_consent_study-a')).toBeNull();
+  });
+
+  it("carries each study's stored recruitment organization", async () => {
+    mockUseAuth.mockReturnValue(PATIENT_STATE);
+    window.localStorage.setItem('konsulin_consent_study-a', '1');
+    window.localStorage.setItem('konsulin_consent_study-b', '1');
+    window.localStorage.setItem(
+      `${RECRUITMENT_STORAGE_PREFIX}study-a`,
+      'org-1'
+    );
+    window.localStorage.setItem(
+      `${RECRUITMENT_STORAGE_PREFIX}study-b`,
+      'org-2'
+    );
+    mockSubmitFhirBundle.mockResolvedValue({
+      resourceType: 'Bundle',
+      type: 'transaction-response',
+      entry: []
+    });
+
+    renderHook(
+      () =>
+        useClaimLocalConsents(
+          [makeStudyProgress('study-a'), makeStudyProgress('study-b')],
+          new Set()
+        ),
+      { wrapper: createWrapper() }
+    );
+
+    await waitFor(() => expect(mockSubmitFhirBundle).toHaveBeenCalledTimes(2));
+    const tagsByStudy = mockSubmitFhirBundle.mock.calls.map(([bundle]) => ({
+      study: (bundle.entry?.[1].resource as { study: { reference: string } })
+        .study.reference,
+      tag: (bundle.entry?.[1].resource as { meta?: { tag?: unknown[] } }).meta
+        ?.tag?.[0]
+    }));
+    expect(tagsByStudy).toEqual([
+      {
+        study: 'ResearchStudy/study-a',
+        tag: {
+          system: FhirSystems.researchRecruitedByOrganization,
+          code: 'org-1'
+        }
+      },
+      {
+        study: 'ResearchStudy/study-b',
+        tag: {
+          system: FhirSystems.researchRecruitedByOrganization,
+          code: 'org-2'
+        }
+      }
+    ]);
   });
 
   it('skips studies already consented in FHIR', async () => {

@@ -1,7 +1,9 @@
+import { FhirSystems } from '@/utils/fhir/extensions';
+import { RECRUITMENT_STORAGE_PREFIX } from '@/utils/research-recruitment';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react';
 import type { Bundle } from 'fhir/r4';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildConsentBundle, useConsentToStudy } from '../research';
 
 const { mockUseAuth } = vi.hoisted(() => ({
@@ -47,6 +49,11 @@ const PATIENT_STATE = {
   }
 };
 
+beforeEach(() => {
+  window.localStorage.clear();
+  vi.clearAllMocks();
+});
+
 describe('buildConsentBundle', () => {
   it('creates an active research-scoped Consent for the patient', () => {
     const bundle = buildConsentBundle('PAT-1', 'study-a');
@@ -85,6 +92,25 @@ describe('buildConsentBundle', () => {
       consent: { reference: consentFullUrl }
     });
   });
+
+  it('tags the ResearchSubject with the recruited-by organization', () => {
+    const bundle = buildConsentBundle('PAT-1', 'study-a', 'org-1');
+
+    expect(bundle.entry?.[1].resource).toMatchObject({
+      resourceType: 'ResearchSubject',
+      meta: {
+        tag: [
+          { system: FhirSystems.researchRecruitedByOrganization, code: 'org-1' }
+        ]
+      }
+    });
+  });
+
+  it('adds no recruitment tag when no organization is given', () => {
+    const bundle = buildConsentBundle('PAT-1', 'study-a');
+
+    expect(bundle.entry?.[1].resource?.meta).toBeUndefined();
+  });
 });
 
 describe('useConsentToStudy', () => {
@@ -112,6 +138,34 @@ describe('useConsentToStudy', () => {
     expect(bundle.entry?.[1]).toMatchObject({
       request: { method: 'POST', url: 'ResearchSubject' },
       resource: { study: { reference: 'ResearchStudy/study-a' } }
+    });
+  });
+
+  it('carries the stored recruitment organization for the study', async () => {
+    mockUseAuth.mockReturnValue(PATIENT_STATE);
+    mockSubmitFhirBundle.mockResolvedValue({
+      resourceType: 'Bundle',
+      type: 'transaction-response',
+      entry: []
+    });
+    window.localStorage.setItem(
+      `${RECRUITMENT_STORAGE_PREFIX}study-a`,
+      'org-1'
+    );
+
+    const { result } = renderHook(() => useConsentToStudy('study-a'), {
+      wrapper: createWrapper()
+    });
+
+    await result.current.mutateAsync();
+
+    const bundle = mockSubmitFhirBundle.mock.calls[0][0];
+    expect(bundle.entry?.[1].resource).toMatchObject({
+      meta: {
+        tag: [
+          { system: FhirSystems.researchRecruitedByOrganization, code: 'org-1' }
+        ]
+      }
     });
   });
 });
