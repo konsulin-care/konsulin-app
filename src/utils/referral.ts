@@ -6,6 +6,8 @@
  * Each converted referee adds 1 XP via FHIR Communications.
  */
 
+import { RECRUITMENT_STORAGE_PREFIX } from '@/utils/research-recruitment';
+
 /** Prefix marking a patient referral ref. */
 export const PATIENT_REF_PREFIX = 'p_';
 
@@ -42,12 +44,13 @@ function referralRef(opts: {
  * Builds the shareable study or research URL for a user.
  *
  * When a studyId is given, the URL deep-links to that study page
- * (`/study?id={studyId}`); patients additionally carry the referral ref.
+ * (`/study?id={studyId}`); patients additionally carry the referral ref and an
+ * optional organizationId adds `org={organizationId}` next to id and ref.
  * Absent studyId, the plain research home URL is built, keeping existing
  * callers valid.
  *
  * @param opts - Origin, whether the user is a patient, the patient fhirId, and
- * optionally the study to deep-link.
+ * optionally the study to deep-link and its recruitment organization.
  * @returns The share URL, with ref for patients and plain for guests.
  */
 export function buildShareUrl(opts: {
@@ -55,11 +58,13 @@ export function buildShareUrl(opts: {
   isPatient: boolean;
   fhirId?: string;
   studyId?: string;
+  organizationId?: string;
 }): string {
   const ref = referralRef(opts);
   if (opts.studyId) {
     const params = new URLSearchParams({ id: opts.studyId });
     if (ref) params.set('ref', ref);
+    if (opts.organizationId) params.set('org', opts.organizationId);
     return `${opts.origin}/study?${params.toString()}`;
   }
   return ref ? `${opts.origin}/research?ref=${ref}` : `${opts.origin}/research`;
@@ -146,9 +151,9 @@ export function markReferralWritten(storage: Storage, batchId: string): void {
 /**
  * Clears all local research and referral state on erasure.
  *
- * Removes the captured referral ref and every per-batch written flag. Called
- * on account deletion or participation revocation alongside the server-side
- * purge.
+ * Removes the captured referral ref, every per-batch written flag, and every
+ * stored recruitment organization. Called on account deletion or
+ * participation revocation alongside the server-side purge.
  *
  * @param storage - Storage-like object (localStorage in browsers).
  */
@@ -158,7 +163,8 @@ export function clearReferralLocalState(storage: Storage): void {
     const key = storage.key(i);
     const isReferralKey =
       key === REFERRAL_STORAGE_KEY ||
-      (key?.startsWith(REFERRAL_WRITTEN_PREFIX) ?? false);
+      (key?.startsWith(REFERRAL_WRITTEN_PREFIX) ?? false) ||
+      (key?.startsWith(RECRUITMENT_STORAGE_PREFIX) ?? false);
     if (isReferralKey && key !== null) {
       keys.push(key);
     }

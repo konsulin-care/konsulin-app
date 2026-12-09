@@ -9,6 +9,7 @@ import {
   readRefFromUrl,
   readStoredReferralRef
 } from '../referral';
+import { RECRUITMENT_STORAGE_PREFIX } from '../research-recruitment';
 
 const ORIGIN = 'https://konsulin.care';
 
@@ -50,6 +51,37 @@ describe('buildShareUrl', () => {
     expect(
       buildShareUrl({ origin: ORIGIN, isPatient: true, studyId: 'study-x' })
     ).toBe('https://konsulin.care/study?id=study-x');
+  });
+  it('adds the organization id to a study link', () => {
+    expect(
+      buildShareUrl({
+        origin: ORIGIN,
+        isPatient: true,
+        fhirId: 'DG3F3STPYZ6HX25A',
+        studyId: 'study-x',
+        organizationId: 'org-1'
+      })
+    ).toBe(
+      'https://konsulin.care/study?id=study-x&ref=p_DG3F3STPYZ6HX25A&org=org-1'
+    );
+    expect(
+      buildShareUrl({
+        origin: ORIGIN,
+        isPatient: false,
+        studyId: 'study-x',
+        organizationId: 'org-1'
+      })
+    ).toBe('https://konsulin.care/study?id=study-x&org=org-1');
+  });
+
+  it('ignores an organization id without a study', () => {
+    expect(
+      buildShareUrl({
+        origin: ORIGIN,
+        isPatient: false,
+        organizationId: 'org-1'
+      })
+    ).toBe('https://konsulin.care/research');
   });
 });
 
@@ -118,11 +150,13 @@ describe('referral ref capture and storage', () => {
     expect(isReferralWritten(storage, 'batch-2')).toBe(false);
   });
 
-  it('clears referral ref and written flags on erasure', () => {
+  it('clears referral ref, written flags and recruitment orgs on erasure', () => {
     const storage = fakeStorage();
     captureReferralRef('p_DG3F3STPYZ6HX25A', storage);
     markReferralWritten(storage, 'batch-1');
     markReferralWritten(storage, 'batch-3');
+    storage.setItem(`${RECRUITMENT_STORAGE_PREFIX}study-x`, 'org-1');
+    storage.setItem(`${RECRUITMENT_STORAGE_PREFIX}study-y`, 'org-2');
     storage.setItem('unrelated-key', 'keep');
 
     clearReferralLocalState(storage);
@@ -130,6 +164,8 @@ describe('referral ref capture and storage', () => {
     expect(storage.getItem('konsulin_ref')).toBeNull();
     expect(storage.getItem('konsulin_referral_written_batch-1')).toBeNull();
     expect(storage.getItem('konsulin_referral_written_batch-3')).toBeNull();
+    expect(storage.getItem(`${RECRUITMENT_STORAGE_PREFIX}study-x`)).toBeNull();
+    expect(storage.getItem(`${RECRUITMENT_STORAGE_PREFIX}study-y`)).toBeNull();
     expect(storage.getItem('unrelated-key')).toBe('keep');
   });
 });
