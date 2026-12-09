@@ -238,6 +238,20 @@
     "title_placeholder": "Your study title",
     "question_placeholder": "Your research question appears here."
   },
+  "parties": {
+    "principal_investigator": "Principal investigator",
+    "principal_investigator_option": "Your role · {id}",
+    "principal_investigator_locked": "The study keeps your own researcher role. It cannot be transferred.",
+    "contact_email": "Contact email",
+    "contact_email_placeholder": "name@example.org",
+    "sponsor": "Sponsor organization",
+    "collaborating_researchers": "Collaborating researchers",
+    "collaborating_organizations": "Collaborating organizations",
+    "search_placeholder": "Search by name...",
+    "no_results": "No match found.",
+    "none_selected": "None selected",
+    "remove": "Remove"
+  },
   "target_participants_label": "Target participants",
   "target_participants_placeholder": "e.g. 100",
   "target_required": "Enter a target of at least 1 participant",

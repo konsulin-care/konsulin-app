@@ -1,0 +1,173 @@
+import { createQueryClient } from '@/__tests__/test-utils';
+import { StudyPartiesFields } from '@/app/research/study-parties-fields';
+import type { StudyPartiesFormValues } from '@/app/research/study-parties-schema';
+import type { ResearcherRole } from '@/services/api/researcher-roles';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useForm, useWatch } from 'react-hook-form';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/i18n', async () => {
+  const { createUseTranslationsMock } =
+    await import('@/i18n/__tests__/test-messages');
+  return { useTranslations: createUseTranslationsMock() };
+});
+
+vi.mock('@/services/api', () => ({
+  getAPI: () => Promise.resolve({})
+}));
+
+const searchOrganizations = vi.hoisted(() => vi.fn());
+const searchResearchers = vi.hoisted(() => vi.fn());
+
+vi.mock('@/services/api/party-search', () => ({
+  searchOrganizations,
+  searchResearchers
+}));
+
+const ROLES: ResearcherRole[] = [
+  { id: 'role-1', organizationId: 'org-1' },
+  { id: 'role-2' }
+];
+
+/**
+ * Renders the field group with a live view of the form values.
+ *
+ * @param props - optional lock flag for the principal investigator select
+ * @returns the rendered field group and its value probe
+ */
+function Harness({ piLocked }: Readonly<{ piLocked?: boolean }>) {
+  const { control } = useForm<StudyPartiesFormValues>({
+    defaultValues: {
+      principalInvestigatorRoleId: '',
+      contactEmail: '',
+      sponsorOrganizationId: undefined,
+      collaboratorRoleIds: [],
+      collaboratorOrganizationIds: []
+    }
+  });
+  const values = useWatch({ control });
+
+  return (
+    <QueryClientProvider client={createQueryClient()}>
+      <StudyPartiesFields
+        control={control}
+        researcherRoles={ROLES}
+        piLocked={piLocked}
+      />
+      <output data-testid='form-values'>{JSON.stringify(values)}</output>
+    </QueryClientProvider>
+  );
+}
+
+/** Reads the live form values rendered by the harness. */
+function formValues(): StudyPartiesFormValues {
+  const text = screen.getByTestId('form-values').textContent ?? '{}';
+  return JSON.parse(text) as StudyPartiesFormValues;
+}
+
+/**
+ * Types a query into a picker and waits for its result rows.
+ *
+ * @param label - label of the picker search input
+ * @param query - text typed into that input
+ * @param resultName - name of the result row expected to appear
+ * @returns the matching result button
+ */
+async function pickResult(
+  label: string,
+  query: string,
+  resultName: string
+): Promise<HTMLElement> {
+  const user = userEvent.setup();
+  await user.type(screen.getByLabelText(label), query);
+  const button = await screen.findByRole('button', { name: resultName });
+  await user.click(button);
+  return button;
+}
+
+describe('StudyPartiesFields', () => {
+  beforeEach(() => {
+    searchOrganizations.mockReset();
+    searchResearchers.mockReset();
+    searchOrganizations.mockResolvedValue([
+      { id: 'org-1', name: 'Klinik Sehat Jiwa' }
+    ]);
+    searchResearchers.mockResolvedValue([
+      { roleId: 'role-9', name: 'Budi Santoso' }
+    ]);
+  });
+
+  it('renders the principal investigator select limited to the given roles and a contact email input', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    const select = screen.getByLabelText('Principal investigator');
+    expect(select).toBeEnabled();
+    const options = Array.from(select.querySelectorAll('option')).filter(
+      option => option.value !== ''
+    );
+    expect(options.map(option => option.value)).toEqual(['role-1', 'role-2']);
+
+    await user.selectOptions(select, 'role-2');
+    expect(formValues().principalInvestigatorRoleId).toBe('role-2');
+
+    const email = screen.getByLabelText('Contact email');
+    expect(email).toHaveAttribute('type', 'email');
+    await user.type(email, 'lead@konsulin.care');
+    expect(formValues().contactEmail).toBe('lead@konsulin.care');
+  });
+
+  it('disables the principal investigator select when the role is locked', () => {
+    render(<Harness piLocked />);
+
+    expect(screen.getByLabelText('Principal investigator')).toBeDisabled();
+  });
+
+  it('appends a searched researcher id and drops it when its chip is removed', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    await pickResult('Collaborating researchers', 'Budi', 'Budi Santoso');
+    await waitFor(() => {
+      expect(formValues().collaboratorRoleIds).toEqual(['role-9']);
+    });
+    expect(searchResearchers).toHaveBeenCalledWith({}, 'Budi');
+
+    await user.click(
+      screen.getByRole('button', { name: 'Remove Budi Santoso' })
+    );
+    expect(formValues().collaboratorRoleIds).toEqual([]);
+  });
+
+  it('appends a searched organization id to the collaborators and drops it on removal', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    await pickResult(
+      'Collaborating organizations',
+      'Sehat',
+      'Klinik Sehat Jiwa'
+    );
+    await waitFor(() => {
+      expect(formValues().collaboratorOrganizationIds).toEqual(['org-1']);
+    });
+    expect(searchOrganizations).toHaveBeenCalledWith({}, 'Sehat');
+
+    await user.click(
+      screen.getByRole('button', { name: 'Remove Klinik Sehat Jiwa' })
+    );
+    expect(formValues().collaboratorOrganizationIds).toEqual([]);
+  });
+
+  it('sets the sponsor id when an organization is picked from the sponsor picker', async () => {
+    render(<Harness />);
+
+    await pickResult('Sponsor organization', 'Sehat', 'Klinik Sehat Jiwa');
+
+    await waitFor(() => {
+      expect(formValues().sponsorOrganizationId).toBe('org-1');
+    });
+  });
+});
