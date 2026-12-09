@@ -1,0 +1,131 @@
+import { FhirSystems } from '@/utils/fhir/extensions';
+import { mergeNames } from '@/utils/helper';
+import type { AxiosInstance } from 'axios';
+import type {
+  Bundle,
+  Organization,
+  Practitioner,
+  PractitionerRole
+} from 'fhir/r4';
+
+/** A searchable organization reduced to its id and name. */
+export interface OrganizationSearchResult {
+  /** Organization id, used as `Organization/<id>` references. */
+  id: string;
+  /** Display name of the organization. */
+  name: string;
+}
+
+/** A searchable researcher role reduced to role id, name and organization. */
+export interface ResearcherSearchResult {
+  /** PractitionerRole id, used as `PractitionerRole/<id>` references. */
+  roleId: string;
+  /** Merged Practitioner name. */
+  name: string;
+  /** Organization id parsed from `organization.reference`, when present. */
+  organizationId?: string;
+}
+
+/** Minimum trimmed query length before a search is issued. */
+const MIN_QUERY_LENGTH = 2;
+
+/**
+ * Extract the bare id from a FHIR reference such as `Organization/org-1`.
+ *
+ * @param reference - The reference string, possibly undefined.
+ * @returns The trailing id, or undefined when absent.
+ */
+function idFromReference(reference?: string): string | undefined {
+  if (!reference) return undefined;
+  const parts = reference.split('/').filter(Boolean);
+  return parts.at(-1);
+}
+
+/**
+ * Search organizations by name.
+ *
+ * Returns an empty list without a request when the trimmed name is shorter
+ * than two characters.
+ *
+ * @param API - The authenticated FHIR client.
+ * @param name - Partial organization name to search for.
+ * @returns One id and name pair per matching Organization.
+ */
+export async function searchOrganizations(
+  API: AxiosInstance,
+  name: string
+): Promise<OrganizationSearchResult[]> {
+  const query = name.trim();
+  if (query.length < MIN_QUERY_LENGTH) return [];
+
+  const response = await API.get<Bundle<Organization>>(
+    `/fhir/Organization?name=${encodeURIComponent(query)}&_count=20`
+  );
+  return (response.data.entry ?? [])
+    .map(entry => entry.resource)
+    .filter(
+      (resource): resource is Organization & { id: string } =>
+        resource?.resourceType === 'Organization' && Boolean(resource.id)
+    )
+    .map(resource => ({ id: resource.id, name: resource.name ?? '' }));
+}
+
+/**
+ * Index the included Practitioners of a searchset by bare id.
+ *
+ * @param bundle - Bundle returned by the PractitionerRole search.
+ * @returns Practitioner id to merged name.
+ */
+function includedPractitionerNames(bundle: Bundle): Map<string, string> {
+  const names = new Map<string, string>();
+  for (const entry of bundle.entry ?? []) {
+    const resource = entry.resource as Practitioner | undefined;
+    if (resource?.resourceType !== 'Practitioner' || !resource.id) continue;
+    names.set(resource.id, mergeNames(resource.name ?? []));
+  }
+  return names;
+}
+
+/**
+ * Search active researcher PractitionerRoles by practitioner name.
+ *
+ * Includes the Practitioner of each role so the name resolves in one request.
+ * Returns an empty list without a request when the trimmed name is shorter
+ * than two characters.
+ *
+ * @param API - The authenticated FHIR client.
+ * @param name - Partial practitioner name to search for.
+ * @returns One entry per matching role with the included Practitioner's name.
+ */
+export async function searchResearchers(
+  API: AxiosInstance,
+  name: string
+): Promise<ResearcherSearchResult[]> {
+  const query = name.trim();
+  if (query.length < MIN_QUERY_LENGTH) return [];
+
+  const role = `${FhirSystems.practitionerRole}|researcher`;
+  const response = await API.get<Bundle<PractitionerRole>>(
+    `/fhir/PractitionerRole?role=${role}` +
+      `&practitioner.name=${encodeURIComponent(query)}&active=true` +
+      '&_include=PractitionerRole:practitioner&_count=20'
+  );
+
+  const practitionerNames = includedPractitionerNames(response.data);
+  return (response.data.entry ?? [])
+    .map(entry => entry.resource)
+    .filter(
+      (resource): resource is PractitionerRole & { id: string } =>
+        resource?.resourceType === 'PractitionerRole' && Boolean(resource.id)
+    )
+    .map(resource => {
+      const practitionerId = idFromReference(resource.practitioner?.reference);
+      const name = practitionerId
+        ? (practitionerNames.get(practitionerId) ?? '')
+        : '';
+      const organizationId = idFromReference(resource.organization?.reference);
+      return organizationId
+        ? { roleId: resource.id, name, organizationId }
+        : { roleId: resource.id, name };
+    });
+}
