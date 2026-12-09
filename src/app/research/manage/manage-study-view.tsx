@@ -15,6 +15,8 @@ export interface ManageStudyViewProps {
   study: ResearchStudyWithBatches;
   /** Reference date, yyyy-mm-dd. Defaults to the local date today. */
   today?: string;
+  /** Present when one of the researcher's orgs collaborates on the study. */
+  recruitmentOrganizationId?: string;
 }
 
 /**
@@ -25,12 +27,13 @@ export interface ManageStudyViewProps {
  * secondary through the FAB context. The export action reveals a coming-soon
  * status line owned by this view.
  *
- * @param props - Study and optional reference date.
+ * @param props - Study, optional reference date and recruitment organization.
  * @returns The manage-study view.
  */
 export default function ManageStudyView({
   study,
-  today
+  today,
+  recruitmentOrganizationId
 }: Readonly<ManageStudyViewProps>) {
   const t = useTranslations('research');
   const reference = today ?? localDateOf(new Date().toISOString());
@@ -45,7 +48,11 @@ export default function ManageStudyView({
 
   return (
     <div className='flex flex-col gap-6'>
-      <ManageHeader study={study} status={status} />
+      <ManageHeader
+        study={study}
+        status={status}
+        recruitmentOrganizationId={recruitmentOrganizationId}
+      />
       {showExportNotice ? (
         <output className='text-muted-foreground block text-sm'>
           {t('manage.export_coming_soon')}

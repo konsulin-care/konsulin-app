@@ -1,22 +1,28 @@
 import { renderWithQuery } from '@/__tests__/react-test-utils';
 import type { ResearchStudyWithBatches } from '@/services/api/researcher';
+import { FhirExtensionUrls, FhirSystems } from '@/utils/fhir/extensions';
 import { screen, waitFor } from '@testing-library/react';
+import type { Extension } from 'fhir/r4';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ManagePage from '../page';
 
-const { mockAuth, mockStudyId, mockPush, mockDashboard } = vi.hoisted(() => ({
-  mockAuth: {
-    current: null as null | {
-      state: { userInfo?: { fhirId?: string; role_name?: string } };
-      isLoading: boolean;
+const { mockAuth, mockStudyId, mockPush, mockDashboard, mockRoles } =
+  vi.hoisted(() => ({
+    mockAuth: {
+      current: null as null | {
+        state: { userInfo?: { fhirId?: string; role_name?: string } };
+        isLoading: boolean;
+      }
+    },
+    mockStudyId: { current: 'study-1' },
+    mockPush: vi.fn(),
+    mockDashboard: {
+      current: { data: undefined as unknown, isLoading: false }
+    },
+    mockRoles: {
+      current: [] as Array<{ id: string; organizationId?: string }>
     }
-  },
-  mockStudyId: { current: 'study-1' },
-  mockPush: vi.fn(),
-  mockDashboard: {
-    current: { data: undefined as unknown, isLoading: false }
-  }
-}));
+  }));
 
 vi.mock('@/context/auth/authContext', async () => {
   const { researcherAuthMock } =
@@ -40,6 +46,10 @@ vi.mock('@/services/api/researcher', () => ({
   useResearcherDashboard: () => mockDashboard.current
 }));
 
+vi.mock('@/services/api/researcher-roles', () => ({
+  useResearcherRoles: () => ({ data: mockRoles.current, isLoading: false })
+}));
+
 vi.mock('@/components/page-header', () => ({
   default: () => <div data-testid='page-header'>PageHeader</div>
 }));
@@ -51,8 +61,19 @@ vi.mock('@/components/general/content-wraper', () => ({
 }));
 
 vi.mock('../manage-study-view', () => ({
-  default: ({ study }: { study: ResearchStudyWithBatches }) => (
-    <div data-testid='manage-study-view'>{study.study.id}</div>
+  default: ({
+    study,
+    recruitmentOrganizationId
+  }: {
+    study: ResearchStudyWithBatches;
+    recruitmentOrganizationId?: string;
+  }) => (
+    <div
+      data-testid='manage-study-view'
+      data-recruitment-org={recruitmentOrganizationId}
+    >
+      {study.study.id}
+    </div>
   )
 }));
 
@@ -63,18 +84,51 @@ vi.mock('@/i18n', async () => {
 });
 
 /**
+ * Builds an associatedParty extension referencing a collaborating org.
+ *
+ * @param organizationId - Raw Organization id.
+ * @returns The associatedParty extension.
+ */
+function collaboratorExtension(organizationId: string): Extension {
+  return {
+    url: FhirExtensionUrls.researchAssociatedParty,
+    extension: [
+      {
+        url: 'role',
+        valueCodeableConcept: {
+          coding: [
+            { system: FhirSystems.researchStudyPartyRole, code: 'collaborator' }
+          ]
+        }
+      },
+      {
+        url: 'party',
+        valueReference: { reference: `Organization/${organizationId}` }
+      }
+    ]
+  };
+}
+
+/**
  * Builds a dashboard study entry with the given id.
  *
  * @param id - FHIR id of the study.
+ * @param collaborators - Raw ids of the collaborating organizations.
  * @returns The study entry fixture.
  */
-function makeEntry(id: string): ResearchStudyWithBatches {
+function makeEntry(
+  id: string,
+  collaborators: string[] = []
+): ResearchStudyWithBatches {
   return {
     study: {
       resourceType: 'ResearchStudy',
       id,
       status: 'active',
-      title: 'Sleep and Mood'
+      title: 'Sleep and Mood',
+      ...(collaborators.length > 0
+        ? { extension: collaborators.map(collaboratorExtension) }
+        : {})
     },
     batches: [],
     currentBatch: null,
@@ -95,6 +149,7 @@ describe('Manage Page', () => {
     mockAuth.current = RESEARCHER_AUTH;
     mockStudyId.current = 'study-1';
     mockPush.mockClear();
+    mockRoles.current = [];
     mockDashboard.current = {
       data: { studies: [makeEntry('study-1'), makeEntry('study-2')] },
       isLoading: false
@@ -121,6 +176,25 @@ describe('Manage Page', () => {
 
     const view = await screen.findByTestId('manage-study-view');
     expect(view).toHaveTextContent('study-2');
+  });
+
+  it("passes the researcher's collaborating organization id down to the header", async () => {
+    mockStudyId.current = 'study-2';
+    mockRoles.current = [
+      { id: 'role-1', organizationId: 'org-3' },
+      { id: 'role-2', organizationId: 'org-4' }
+    ];
+    mockDashboard.current = {
+      data: {
+        studies: [makeEntry('study-1'), makeEntry('study-2', ['org-4'])]
+      },
+      isLoading: false
+    };
+
+    renderWithQuery(<ManagePage />);
+
+    const view = await screen.findByTestId('manage-study-view');
+    expect(view).toHaveAttribute('data-recruitment-org', 'org-4');
   });
 
   it("shows 'Study not found.' when the id matches none of the researcher's studies", async () => {

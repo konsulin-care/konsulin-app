@@ -13,6 +13,8 @@ export interface ManageHeaderProps {
   study: ResearchStudyWithBatches;
   /** Status derived by `researcherStudyStatus`. */
   status: ResearcherStudyStatus;
+  /** Present when one of the researcher's orgs collaborates on the study. */
+  recruitmentOrganizationId?: string;
 }
 
 /**
@@ -23,12 +25,13 @@ export interface ManageHeaderProps {
  * wider screens. Page level actions (update, export) live in the content action
  * bar instead.
  *
- * @param props - Study and its derived status.
+ * @param props - Study, its derived status and the recruitment organization.
  * @returns The header element.
  */
 export default function ManageHeader({
   study,
-  status
+  status,
+  recruitmentOrganizationId
 }: Readonly<ManageHeaderProps>) {
   const t = useTranslations('research');
   const studyId = study.study.id ?? '';
@@ -51,7 +54,10 @@ export default function ManageHeader({
           </h1>
           <StudyStatusChip status={status} />
         </div>
-        <ManageActions studyId={studyId} />
+        <ManageActions
+          studyId={studyId}
+          recruitmentOrganizationId={recruitmentOrganizationId}
+        />
       </div>
     </header>
   );
@@ -61,18 +67,27 @@ export default function ManageHeader({
 interface ManageActionsProps {
   /** Identifier of the study used by the share action. */
   studyId: string;
+  /** Recruitment organization id forwarded to the share action. */
+  recruitmentOrganizationId?: string;
 }
 
 /**
  * Action row of the manage header: the study share icon only.
  *
- * @param props - Study id.
+ * @param props - Study id and optional recruitment organization id.
  * @returns The action row element.
  */
-function ManageActions({ studyId }: Readonly<ManageActionsProps>) {
+function ManageActions({
+  studyId,
+  recruitmentOrganizationId
+}: Readonly<ManageActionsProps>) {
   return (
     <div className='flex flex-wrap items-center gap-2'>
-      <StudyShareButton studyId={studyId} variant='icon' />
+      <StudyShareButton
+        studyId={studyId}
+        recruitmentOrganizationId={recruitmentOrganizationId}
+        variant='icon'
+      />
     </div>
   );
 }

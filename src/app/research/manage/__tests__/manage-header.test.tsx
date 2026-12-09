@@ -13,6 +13,25 @@ vi.mock('react-toastify', () => ({
   toast: { success: vi.fn() }
 }));
 
+const { shareProps } = vi.hoisted(() => ({
+  shareProps: { current: null as null | { recruitmentOrganizationId?: string } }
+}));
+
+vi.mock('@/app/research/researcher/study-share-button', () => ({
+  default: (props: {
+    studyId: string;
+    recruitmentOrganizationId?: string;
+    variant: string;
+  }) => {
+    shareProps.current = props;
+    return (
+      <button type='button' aria-label='Share study link'>
+        Share
+      </button>
+    );
+  }
+}));
+
 /** Study fixture with a single open batch. */
 const STUDY: ResearchStudyWithBatches = {
   study: {
@@ -46,6 +65,18 @@ describe('ManageHeader', () => {
     expect(
       screen.getByRole('button', { name: 'Share study link' })
     ).toBeInTheDocument();
+  });
+
+  it('forwards recruitmentOrganizationId to the StudyShareButton', () => {
+    render(
+      <ManageHeader
+        study={STUDY}
+        status={{ kind: 'open', closesOn: '2026-02-28' }}
+        recruitmentOrganizationId='org-3'
+      />
+    );
+
+    expect(shareProps.current?.recruitmentOrganizationId).toBe('org-3');
   });
 
   it('renders no Edit study link and no Export data button', () => {

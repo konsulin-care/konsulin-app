@@ -6,7 +6,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Roles } from '@/constants/roles';
 import { useAuth } from '@/context/auth/authContext';
 import { useTranslations } from '@/i18n';
+import type { ResearchStudyWithBatches } from '@/services/api/researcher';
 import { useResearcherDashboard } from '@/services/api/researcher';
+import type { ResearcherRole } from '@/services/api/researcher-roles';
+import { useResearcherRoles } from '@/services/api/researcher-roles';
+import { pickRecruitmentOrganization } from '@/utils/research-recruitment';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo } from 'react';
 import ManageStudyView from './manage-study-view';
@@ -35,6 +39,20 @@ function ManageSkeleton() {
 }
 
 /**
+ * Resolves the recruitment organization id for the selected study.
+ *
+ * @param study - Selected study, or null when it is not found.
+ * @param roles - The researcher's roles.
+ * @returns The raw organization id, or undefined when none collaborates.
+ */
+function recruitmentOrganizationFor(
+  study: ResearchStudyWithBatches | null,
+  roles: ResearcherRole[]
+): string | undefined {
+  return study ? pickRecruitmentOrganization(study.study, roles) : undefined;
+}
+
+/**
  * Manage page for a single researcher study, selected by the `id` query
  * parameter. Researcher-only: other roles are sent back to the home page.
  *
@@ -54,6 +72,7 @@ export default function ManagePage() {
   const { data, isLoading: isDashboardLoading } = useResearcherDashboard(
     isResearcher ? fhirId : undefined
   );
+  const { data: researcherRoles = [] } = useResearcherRoles(fhirId);
 
   useEffect(() => {
     if (!isLoading && !isResearcher) {
@@ -64,6 +83,11 @@ export default function ManagePage() {
   const study = useMemo(
     () => data?.studies.find(entry => entry.study.id === studyId) ?? null,
     [data, studyId]
+  );
+
+  const recruitmentOrganizationId = recruitmentOrganizationFor(
+    study,
+    researcherRoles
   );
 
   if (isLoading || !isResearcher) {
@@ -84,7 +108,12 @@ export default function ManagePage() {
               <p className='text-muted-foreground text-xs'>{studyId}</p>
             </div>
           ) : null}
-          {!loading && study ? <ManageStudyView study={study} /> : null}
+          {!loading && study ? (
+            <ManageStudyView
+              study={study}
+              recruitmentOrganizationId={recruitmentOrganizationId}
+            />
+          ) : null}
         </div>
       </ContentWraper>
     </>
