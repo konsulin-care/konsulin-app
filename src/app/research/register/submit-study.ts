@@ -4,21 +4,15 @@ import { applyStudyProfile } from '@/utils/fhir/study-profile';
 import type { ResearchStudy } from 'fhir/r4';
 import type { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
+import { applyStudyParties } from '../study-parties-schema';
 import type { FormData } from './research-form';
 
 /** Parameters for posting a new research study. */
 export interface SubmitStudyOptions {
   data: FormData;
-  userId: string | undefined;
   storageKey: string;
   router: ReturnType<typeof useRouter>;
   tToast: (key: string) => string;
-  /** Organization of the researcher; a researcher without one posts no sponsor. */
-  organizationId?: string;
-  /** Organization display name, written to sponsor.display. */
-  organizationName?: string;
-  /** Lead investigator name from the signed-in user. */
-  leadName?: string;
 }
 
 /**
@@ -53,13 +47,11 @@ function createPlanDefinitions(
 /**
  * Build the ResearchStudy resource for the submitted form.
  * @param data - form values
- * @param userId - signed-in practitioner id
  * @param planIds - created PlanDefinition ids in batch order
  * @returns the ResearchStudy, with the target extension when a target is set
  */
 function buildStudy(
   data: FormData,
-  userId: string | undefined,
   planIds: (string | undefined)[]
 ): ResearchStudy {
   const starts = data.batches
@@ -74,7 +66,6 @@ function buildStudy(
     title: data.title,
     description: data.description,
     status: 'active',
-    principalInvestigator: { reference: `Practitioner/${userId}` },
     protocol: planIds
       .filter(id => id !== undefined)
       .map(id => ({ reference: `PlanDefinition/${id}` })),
@@ -86,25 +77,41 @@ function buildStudy(
 }
 
 /**
- * POST a new research study to the API.
- * @param API - API client
- * @param options - form data, author, router, toast translator and profile
- * @returns nothing; clears the draft, toasts success and routes home
+ * Apply the metadata and study parties of the form to a new study.
+ * @param study - the base ResearchStudy
+ * @param data - form values
+ * @returns the study with profile and parties applied
  */
-export const submitStudy = async (
-  API: Awaited<ReturnType<typeof getAPI>>,
-  options: SubmitStudyOptions
-) => {
-  const { data, userId, storageKey, router, tToast } = options;
-  const planIds = await createPlanDefinitions(API, data.batches);
-  const study = applyStudyProfile(buildStudy(data, userId, planIds), {
-    organizationId: options.organizationId,
+function applyFormProfile(study: ResearchStudy, data: FormData): ResearchStudy {
+  const profiled = applyStudyProfile(study, {
     question: data.researchQuestion ?? '',
     whoCanJoin: data.whoCanJoin?.trim() || undefined,
     ethics: data.ethicsStatus ?? 'applying',
     ethicsReference: data.ethicsReference?.trim() || undefined,
     sharesFindings: data.sharesFindings ?? false
   });
+  return applyStudyParties(profiled, {
+    principalInvestigatorRoleId: data.principalInvestigatorRoleId ?? '',
+    contactEmail: data.contactEmail ?? '',
+    sponsorOrganizationId: data.sponsorOrganizationId,
+    collaboratorRoleIds: data.collaboratorRoleIds ?? [],
+    collaboratorOrganizationIds: data.collaboratorOrganizationIds ?? []
+  });
+}
+
+/**
+ * POST a new research study to the API.
+ * @param API - API client
+ * @param options - form data, router and toast translator
+ * @returns nothing; clears the draft, toasts success and routes home
+ */
+export const submitStudy = async (
+  API: Awaited<ReturnType<typeof getAPI>>,
+  options: SubmitStudyOptions
+) => {
+  const { data, storageKey, router, tToast } = options;
+  const planIds = await createPlanDefinitions(API, data.batches);
+  const study = applyFormProfile(buildStudy(data, planIds), data);
 
   await API.post('/fhir/ResearchStudy', study);
 

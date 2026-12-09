@@ -1,4 +1,6 @@
 import { renderWithQuery } from '@/__tests__/react-test-utils';
+import { FhirSystems } from '@/utils/fhir/extensions';
+import { getStudyCollaborators } from '@/utils/fhir/study-collaborators';
 import {
   getEthicsStatus,
   getSharesFindings,
@@ -9,6 +11,7 @@ import type { ResearchStudy } from 'fhir/r4';
 import { useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { partiesDefaults, readAuthDefaults } from '../register-form-state';
 import { schema, submitStudy, type FormData } from '../research-form';
 import {
   Step1,
@@ -82,6 +85,45 @@ function mockPost() {
     )
   );
 }
+
+describe('register defaults', () => {
+  it('reads the signed-in email and draft key', () => {
+    expect(
+      readAuthDefaults({
+        userInfo: {
+          fhirId: 'practitioner-1',
+          organizationId: 'org-1',
+          fullname: 'Dr. Sari',
+          email: 'dr.sari@example.org'
+        }
+      })
+    ).toEqual({
+      userId: 'practitioner-1',
+      organizationId: 'org-1',
+      leadName: 'Dr. Sari',
+      contactEmail: 'dr.sari@example.org',
+      storageKey: 'research-form-practitioner-1'
+    });
+  });
+
+  it('defaults the PI, contact and sponsor from the first role', () => {
+    expect(
+      partiesDefaults(
+        [
+          { id: 'role-1', organizationId: 'org-1' },
+          { id: 'role-2', organizationId: 'org-2' }
+        ],
+        'dr.sari@example.org'
+      )
+    ).toEqual({
+      principalInvestigatorRoleId: 'role-1',
+      contactEmail: 'dr.sari@example.org',
+      sponsorOrganizationId: 'org-1',
+      collaboratorRoleIds: [],
+      collaboratorOrganizationIds: []
+    });
+  });
+});
 
 describe('schema - targetParticipants', () => {
   const validForm = {
@@ -292,6 +334,14 @@ describe('Step1 - study metadata', () => {
 });
 
 describe('submitStudy', () => {
+  const parties = {
+    principalInvestigatorRoleId: 'role-1',
+    contactEmail: 'dr.sari@example.org',
+    sponsorOrganizationId: 'org-1',
+    collaboratorRoleIds: ['role-2'],
+    collaboratorOrganizationIds: ['org-2']
+  };
+
   const batches: FormData['batches'] = [
     {
       startDate: '2024-01-01',
@@ -348,7 +398,6 @@ describe('submitStudy', () => {
 
     await submitStudy(API, {
       data,
-      userId: 'test-user',
       storageKey,
       router,
       tToast: key => key
@@ -406,7 +455,6 @@ describe('submitStudy', () => {
 
     await submitStudy(API, {
       data,
-      userId: 'test-user',
       storageKey: 'research-form-target-test-user',
       router,
       tToast: key => key
@@ -430,7 +478,7 @@ describe('submitStudy', () => {
     expect(extension?.valuePositiveInt).toBe(120);
   });
 
-  it('posts the metadata, lead name and sponsor with its display', async () => {
+  it('posts the metadata and study parties without display fields', async () => {
     const post = mockPost();
     const API = { post } as unknown as Parameters<typeof submitStudy>[0];
     const router = {
@@ -444,6 +492,7 @@ describe('submitStudy', () => {
       ethicsStatus: 'approved',
       ethicsReference: 'EC-42',
       sharesFindings: true,
+      ...parties,
       batches: [
         {
           startDate: '2024-01-01',
@@ -455,13 +504,9 @@ describe('submitStudy', () => {
 
     await submitStudy(API, {
       data,
-      userId: 'test-user',
       storageKey: 'research-form-metadata-test-user',
       router,
-      tToast: key => key,
-      organizationId: 'org-1',
-      organizationName: 'Klinik Sehat Jiwa',
-      leadName: 'Dr. Lead'
+      tToast: key => key
     });
 
     const studyPosts = post.mock.calls.filter(
@@ -472,11 +517,31 @@ describe('submitStudy', () => {
     const study = body as unknown as ResearchStudy;
 
     expect(study.objective?.[0]?.name).toBe('Does sleep help?');
-    expect(study.principalInvestigator?.display).toBe('Dr. Lead');
-    expect(study.sponsor).toEqual({
-      reference: 'Organization/org-1',
-      display: 'Klinik Sehat Jiwa'
+    expect(study.principalInvestigator).toEqual({
+      reference: 'PractitionerRole/role-1'
     });
+    expect(study.contact).toEqual([
+      { telecom: [{ system: 'email', value: 'dr.sari@example.org' }] }
+    ]);
+    expect(study.sponsor).toEqual({ reference: 'Organization/org-1' });
+    expect(getStudyCollaborators(study)).toEqual([
+      { reference: 'Organization/org-2' },
+      { reference: 'PractitionerRole/role-2' }
+    ]);
+    expect(study.meta?.tag).toEqual(
+      expect.arrayContaining([
+        {
+          system: FhirSystems.researchCollaboratorOrganization,
+          code: 'org-2'
+        },
+        {
+          system: FhirSystems.researchCollaboratorPractitionerRole,
+          code: 'role-2'
+        }
+      ])
+    );
+    expect(study.principalInvestigator?.display).toBeUndefined();
+    expect(study.sponsor?.display).toBeUndefined();
     expect(getEthicsStatus(study)).toEqual({
       code: 'approved',
       reference: 'EC-42'
@@ -485,7 +550,7 @@ describe('submitStudy', () => {
     expect(getSharesFindings(study)).toBe(true);
   });
 
-  it('posts no sponsor when the researcher has no organization', async () => {
+  it('posts no sponsor when no sponsor is selected', async () => {
     const post = mockPost();
     const API = { post } as unknown as Parameters<typeof submitStudy>[0];
     const router = {
@@ -496,6 +561,8 @@ describe('submitStudy', () => {
       researchQuestion: 'Does sleep help?',
       ethicsStatus: 'applying',
       sharesFindings: false,
+      principalInvestigatorRoleId: 'role-1',
+      contactEmail: 'dr.solo@example.org',
       batches: [
         {
           startDate: '2024-01-01',
@@ -507,11 +574,9 @@ describe('submitStudy', () => {
 
     await submitStudy(API, {
       data,
-      userId: 'test-user',
       storageKey: 'research-form-no-org-test-user',
       router,
-      tToast: key => key,
-      leadName: 'Dr. Solo'
+      tToast: key => key
     });
 
     const studyPosts = post.mock.calls.filter(

@@ -5,15 +5,15 @@ import { useAuth } from '@/context/auth/authContext';
 import { useTranslations } from '@/i18n';
 import { getAPI } from '@/services/api';
 import { useOrganizationName } from '@/services/api/organization';
+import { useResearcherRoles } from '@/services/api/researcher-roles';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
 import type { Questionnaire } from 'fhir/r4';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useFieldArray, useForm, type Resolver } from 'react-hook-form';
 import { toast } from 'react-toastify';
 import { z } from 'zod';
-import { canAdvanceOnTitlePage } from '../can-advance';
 import { ResearchFormActionsProvider } from '../research-form-actions-context';
 import { ResearchFormFabBridge } from '../research-form-fab-bridge';
 import {
@@ -24,6 +24,17 @@ import {
 import { RenderStep } from '../shared-components';
 import StudyFormPreview from '../study-form-preview';
 import { studyMetadataShape } from '../study-metadata-schema';
+import { studyPartiesShape } from '../study-parties-schema';
+import {
+  buildPreviewFacts,
+  EMPTY_FORM,
+  loadFromStorage,
+  readAuthDefaults,
+  useDraftPersistence,
+  usePageGuards,
+  usePartiesDefaults,
+  useRegisterFormActions
+} from './register-form-state';
 import { TitleStepMetadataProvider } from './research-form-steps';
 import { submitStudy } from './submit-study';
 
@@ -49,78 +60,21 @@ const baseSchema = z.object({
 });
 
 /**
- * Register schema: the shared study fields plus the study metadata step.
- * Metadata keys stay optional in the exported schema so the shared edit form
+ * Register schema: the shared study fields plus the metadata and parties steps.
+ * Party keys stay optional in the exported schema so the shared edit form
  * keeps typechecking until it adopts the new step; the register resolver uses
  * the strict schema where those keys are required.
  */
-export const schema = baseSchema.extend(studyMetadataShape.partial().shape);
+export const schema = baseSchema
+  .extend(studyMetadataShape.partial().shape)
+  .extend(studyPartiesShape.partial().shape);
 
-const registerSchema = baseSchema.extend(studyMetadataShape.shape);
+const registerSchema = baseSchema
+  .extend(studyMetadataShape.shape)
+  .extend(studyPartiesShape.shape);
 
 /** Form values of the register form. */
 export type FormData = z.infer<typeof schema>;
-
-type Page = 'title' | 'questionnaire' | 'batch';
-
-const VALID_PAGES = new Set<Page>(['title', 'questionnaire', 'batch']);
-
-/** Hydrate partial form data from localStorage. */
-const loadFromStorage = (key: string): Partial<FormData> | null => {
-  try {
-    const stored = localStorage.getItem(key) ?? 'null';
-    return JSON.parse(stored) as Partial<FormData> | null;
-  } catch {
-    return null;
-  }
-};
-
-const EMPTY_FORM: FormData = {
-  title: '',
-  description: '',
-  targetParticipants: undefined,
-  researchQuestion: '',
-  whoCanJoin: '',
-  ethicsStatus: 'applying',
-  ethicsReference: '',
-  sharesFindings: false,
-  batches: [{ startDate: '', endDate: '', questionnaireIds: [] }]
-};
-
-/** Keep the page query canonical and guard deep links with too little data. */
-function usePageGuards(
-  rawPage: string | null,
-  title: string | undefined,
-  router: ReturnType<typeof useRouter>
-) {
-  const page = VALID_PAGES.has(rawPage as Page) ? (rawPage as Page) : 'title';
-  const needsCanonicalize = rawPage !== page;
-  const shouldRedirect = page !== 'title' && !title;
-  useEffect(() => {
-    if (needsCanonicalize || shouldRedirect) {
-      router.replace('/research/register?page=title');
-    }
-  }, [needsCanonicalize, shouldRedirect, router]);
-  return { page, effectivePage: shouldRedirect ? 'title' : page };
-}
-
-/** Persist the draft to localStorage after the first render. */
-function useDraftPersistence(storageKey: string, values: FormData, page: Page) {
-  const isInitialMount = useRef(true);
-  useEffect(() => {
-    if (isInitialMount.current) {
-      isInitialMount.current = false;
-      // First mount only hydrates the stored draft: there is no timer to clear.
-      return () => {
-        /* no cleanup needed on the first mount */
-      };
-    }
-    const id = setTimeout(() => {
-      localStorage.setItem(storageKey, JSON.stringify({ ...values, page }));
-    }, 500);
-    return () => clearTimeout(id);
-  }, [values, page, storageKey]);
-}
 
 /**
  * Register a new research study.
@@ -131,12 +85,14 @@ export default function ResearchForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { state: authState } = useAuth();
-  const userId = authState?.userInfo?.fhirId;
-  const organizationId = authState?.userInfo?.organizationId;
-  const leadName = authState?.userInfo?.fullname;
-  const { data: organizationName = '' } = useOrganizationName(organizationId);
-  const storageKey = `research-form-${userId ?? 'anonymous'}`;
-  const storedData = useRef(loadFromStorage(storageKey));
+  const authDefaults = readAuthDefaults(authState);
+  const { data: researcherRoles = [] } = useResearcherRoles(
+    authDefaults.userId
+  );
+  const { data: organizationName = '' } = useOrganizationName(
+    authDefaults.organizationId
+  );
+  const storedData = useRef(loadFromStorage(authDefaults.storageKey));
   const [customQuestionnaires, setCustomQuestionnaires] = useState<
     QuestionnaireOption[]
   >([]);
@@ -153,6 +109,7 @@ export default function ResearchForm() {
     control,
     watch,
     setValue,
+    getValues,
     trigger,
     handleSubmit,
     formState: { errors }
@@ -164,12 +121,17 @@ export default function ResearchForm() {
     name: 'batches'
   });
 
+  usePartiesDefaults(researcherRoles, authDefaults.contactEmail, {
+    setValue,
+    getValues
+  });
+
   const { page, effectivePage } = usePageGuards(
     searchParams.get('page'),
     formValues.title,
     router
   );
-  useDraftPersistence(storageKey, formValues, page);
+  useDraftPersistence(authDefaults.storageKey, formValues, page);
 
   const { data: libraryQs = [] } = useQuery({
     queryKey: ['questionnaire-library'],
@@ -187,6 +149,8 @@ export default function ResearchForm() {
       )
     };
   }, [libraryQs, customQuestionnaires]);
+
+  const previewFacts = buildPreviewFacts(formValues, authDefaults.leadName);
 
   const [selectedIds, setSelectedIds] = useState<string[]>(() =>
     formValues.batches.flatMap(b => b.questionnaireIds)
@@ -222,76 +186,36 @@ export default function ResearchForm() {
         const API = await getAPI();
         await submitStudy(API, {
           data,
-          userId,
-          storageKey,
+          storageKey: authDefaults.storageKey,
           router,
-          tToast,
-          organizationId,
-          organizationName,
-          leadName
+          tToast
         });
       } catch {
         toast.error(tToast('research_create_failed'));
       }
     },
-    [
-      userId,
-      storageKey,
-      router,
-      tToast,
-      organizationId,
-      organizationName,
-      leadName
-    ]
+    [authDefaults.storageKey, router, tToast]
   );
 
-  // Actions for the FAB (memoized to prevent infinite re-render in bridge)
-  const formActions = useMemo(
-    () => ({
-      canAdvance:
-        effectivePage === 'title'
-          ? canAdvanceOnTitlePage({
-              title: formValues.title,
-              description: formValues.description,
-              target: formValues.targetParticipants,
-              question: formValues.researchQuestion,
-              ethicsStatus: formValues.ethicsStatus
-            })
-          : selectedIds.length > 0,
-      onAdvance: async () => {
-        if (effectivePage === 'title') {
-          const valid = await trigger(['title', 'description']);
-          if (valid) {
-            router.push('/research/register?page=questionnaire');
-          }
-        } else if (effectivePage === 'questionnaire') {
-          router.push('/research/register?page=batch');
-        }
-      },
-      onSubmit: () => {
-        void handleSubmit(onSubmitForm)();
-      }
-    }),
-    [
-      effectivePage,
-      formValues.title,
-      formValues.description,
-      formValues.targetParticipants,
-      formValues.researchQuestion,
-      formValues.ethicsStatus,
-      selectedIds.length,
-      trigger,
-      router,
-      handleSubmit,
-      onSubmitForm
-    ]
-  );
+  const formActions = useRegisterFormActions({
+    effectivePage,
+    title: formValues.title,
+    description: formValues.description,
+    target: formValues.targetParticipants,
+    question: formValues.researchQuestion,
+    ethicsStatus: formValues.ethicsStatus,
+    selectedCount: selectedIds.length,
+    trigger,
+    router,
+    handleSubmit,
+    onSubmitForm
+  });
 
   return (
     <ResearchFormActionsProvider value={formActions}>
       <ResearchFormFabBridge />
       <TitleStepMetadataProvider
-        value={{ groupName: organizationName, control }}
+        value={{ groupName: organizationName, control, researcherRoles }}
       >
         <div className='grid gap-6 lg:grid-cols-2 lg:items-start'>
           {RenderStep({
@@ -314,14 +238,14 @@ export default function ResearchForm() {
           })}
           <StudyFormPreview
             title={formValues.title}
-            question={formValues.researchQuestion ?? ''}
+            question={previewFacts.question}
             description={formValues.description}
             group={organizationName}
-            lead={leadName ?? ''}
+            lead={previewFacts.lead}
             whoCanJoin={formValues.whoCanJoin}
-            ethicsStatus={formValues.ethicsStatus ?? 'applying'}
+            ethicsStatus={previewFacts.ethicsStatus}
             ethicsReference={formValues.ethicsReference}
-            sharesFindings={formValues.sharesFindings ?? false}
+            sharesFindings={previewFacts.sharesFindings}
             batches={formValues.batches}
             durations={preview.durations}
           />
@@ -334,7 +258,7 @@ export default function ResearchForm() {
         showFee={false}
         showImage={false}
         context='research'
-        resolvePublisher={() => authState?.userInfo?.fullname ?? 'Researcher'}
+        resolvePublisher={() => authDefaults.leadName ?? 'Researcher'}
       />
     </ResearchFormActionsProvider>
   );

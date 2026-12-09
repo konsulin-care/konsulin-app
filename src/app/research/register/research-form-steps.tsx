@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useTranslations } from '@/i18n';
+import type { ResearcherRole } from '@/services/api/researcher-roles';
 import { createContext, useContext, type ReactNode } from 'react';
 
 import type {
@@ -17,6 +18,8 @@ import type {
 import type { QuestionnaireOption } from '../shared';
 import { renderOptionWithMetadata } from '../shared-components';
 import type { StudyMetadataFormValues } from '../study-metadata-schema';
+import { StudyPartiesFields } from '../study-parties-fields';
+import type { StudyPartiesFormValues } from '../study-parties-schema';
 import { TitleStepMetadataFields } from '../title-step-metadata-fields';
 import { BatchItem } from './batch-item';
 import type { FormData } from './research-form';
@@ -24,6 +27,7 @@ import type { FormData } from './research-form';
 interface TitleStepMetadata {
   groupName: string;
   control: Control<FormData>;
+  researcherRoles?: ResearcherRole[];
 }
 
 const TitleStepMetadataContext = createContext<TitleStepMetadata | null>(null);
@@ -113,6 +117,15 @@ export function Step1({
           }
           // @type field errors of the combined form cover the metadata keys
           errors={errors}
+        />
+      )}
+      {metadata?.researcherRoles && (
+        <StudyPartiesFields
+          // @type the combined form carries the party keys with the study fields
+          control={
+            metadata.control as unknown as Control<StudyPartiesFormValues>
+          }
+          researcherRoles={metadata.researcherRoles}
         />
       )}
     </div>
