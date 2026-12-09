@@ -87,3 +87,4 @@ Agentic contributions MUST NOT introduce:
 - Design tokens: READ `@docs/agents/design-tokens.md`
 - Design tokens theme block: READ `@docs/agents/design-tokens-theme.md`
 - Frontend auth guards: READ `@src/components/auth/AGENTS.md`
+- Research study parties: READ `@docs/agents/research-study-parties.md`
