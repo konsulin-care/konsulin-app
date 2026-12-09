@@ -1,6 +1,9 @@
 import type { ActionConfig } from '@/components/fab/types';
 import type { FabAction } from '@/context/fabContext';
+import { setStudyCollaborators } from '@/utils/fhir/study-collaborators';
+import { RECRUITMENT_STORAGE_PREFIX } from '@/utils/research-recruitment';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import type { ResearchStudy } from 'fhir/r4';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import StudyView from '../study-view';
 
@@ -71,6 +74,21 @@ function makeProgress(
 /** Builds a research progress payload that resolves study s1. */
 function withProgressStudy(study: Record<string, unknown>) {
   return { data: { studies: [study] } };
+}
+
+/** Builds a minimal ResearchStudy fixture. */
+function makeStudy(overrides: Partial<ResearchStudy> = {}): ResearchStudy {
+  return {
+    resourceType: 'ResearchStudy',
+    id: 's1',
+    status: 'active',
+    ...overrides
+  };
+}
+
+/** Reads the stored recruitment org for study s1. */
+function storedOrg(): string | null {
+  return window.localStorage.getItem(`${RECRUITMENT_STORAGE_PREFIX}s1`);
 }
 
 /** Returns the last non-null action config dispatched to the FAB. */
@@ -235,6 +253,49 @@ describe('StudyView', () => {
     const action = lastAction();
     expect(action?.label).toBe('Share this study');
     expect(action?.secondary).toBeUndefined();
+  });
+
+  it('stores the org query parameter when it matches the study sponsor', () => {
+    search = 'id=s1&org=org-1';
+    window.history.pushState({}, '', '/study?id=s1&org=org-1');
+    studyResult = {
+      data: makeProgress({
+        study: makeStudy({ sponsor: { reference: 'Organization/org-1' } })
+      }),
+      isLoading: false,
+      isError: false
+    };
+    render(<StudyView />);
+    expect(storedOrg()).toBe('org-1');
+  });
+
+  it('stores the org query parameter when it matches a collaborating organization', () => {
+    search = 'id=s1&org=org-2';
+    window.history.pushState({}, '', '/study?id=s1&org=org-2');
+    const study = setStudyCollaborators(makeStudy(), [
+      { reference: 'Organization/org-2' }
+    ]);
+    studyResult = {
+      data: makeProgress({ study }),
+      isLoading: false,
+      isError: false
+    };
+    render(<StudyView />);
+    expect(storedOrg()).toBe('org-2');
+  });
+
+  it('ignores an org query parameter that is not a party of the study', () => {
+    search = 'id=s1&org=org-9';
+    window.history.pushState({}, '', '/study?id=s1&org=org-9');
+    studyResult = {
+      data: makeProgress({
+        study: makeStudy({ sponsor: { reference: 'Organization/org-1' } })
+      }),
+      isLoading: false,
+      isError: false
+    };
+    render(<StudyView />);
+    expect(storedOrg()).toBeNull();
   });
 
   it('shows the referral notice and still dispatches the study action', async () => {

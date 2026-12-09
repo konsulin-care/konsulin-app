@@ -13,8 +13,10 @@ import { useResearchProgress } from '@/services/api/research';
 import { useStudyById } from '@/services/api/research-study';
 import type { StudyProgress } from '@/utils/fhir/research';
 import { readStudyProfile } from '@/utils/fhir/study-profile';
+import { captureRecruitmentOrg } from '@/utils/research-recruitment';
+import type { ResearchStudy } from 'fhir/r4';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import ConsentDrawer from '../research/consent-drawer';
 import { useConsent } from '../research/use-consent';
 import { useParticipate } from '../research/use-participate';
@@ -134,6 +136,20 @@ function useViewerAction(
   return resolveStudyAction({ consented, progress: progressStudy, hasDraft });
 }
 
+/**
+ * Captures the recruitment organization from the landing url once per study id.
+ * @param study - the loaded ResearchStudy
+ */
+function useRecruitmentCapture(study: ResearchStudy): void {
+  const captured = useRef<string | null>(null);
+  const studyId = study.id ?? '';
+  useEffect(() => {
+    if (!studyId || captured.current === studyId) return;
+    captured.current = studyId;
+    captureRecruitmentOrg(window.location.href, study, window.localStorage);
+  }, [study, studyId]);
+}
+
 type StudyState = ReturnType<typeof useStudyState>;
 type BodyProps = StudyState & {
   data: NonNullable<StudyState['data']>;
@@ -159,6 +175,7 @@ function StudyBody(props: BodyProps) {
     progressStudy
   } = props;
   const study = data.study;
+  useRecruitmentCapture(study);
   const profile = readStudyProfile(study, konsulinOrganizationId ?? '');
   const isLead =
     authState?.userInfo?.role_name === Roles.Researcher &&
