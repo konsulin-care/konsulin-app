@@ -25,7 +25,8 @@ func newContentTypeUpstream(t *testing.T, contentType string) *httptest.Server {
 // TestCachedProxy_sanitizesHtmlContentType verifies an upstream HTML type never
 // reaches the browser from the cache path. The cached write downgrades it to an
 // opaque binary type, so the same-origin proxy cannot be abused to render
-// upstream markup on a cache MISS nor on a cache HIT.
+// upstream markup on a cache MISS nor on a cache HIT. The requests are anonymous
+// because the shared cache is anonymous-only.
 func TestCachedProxy_sanitizesHtmlContentType(t *testing.T) {
 	upstream := newContentTypeUpstream(t, "text/html; charset=utf-8")
 	proxy := NewBackendProxyHandler(BackendProxyOptions{
@@ -36,7 +37,7 @@ func TestCachedProxy_sanitizesHtmlContentType(t *testing.T) {
 	t.Cleanup(srv.Close)
 
 	for _, wantCache := range []string{"MISS", "HIT"} {
-		resp, _ := doGet(t, srv.URL, "/proxy/fhir/Questionnaire", "Bearer user-a")
+		resp, _ := doGet(t, srv.URL, "/proxy/fhir/Questionnaire")
 		if got := resp.Header.Get("X-Cache"); got != wantCache {
 			t.Fatalf("expected X-Cache %s, got %q", wantCache, got)
 		}
@@ -57,7 +58,7 @@ func doNonCachedGet(t *testing.T, upstreamURL, path string) *http.Response {
 	srv := httptest.NewServer(proxy)
 	t.Cleanup(srv.Close)
 
-	resp, _ := doGet(t, srv.URL, path, "")
+	resp, _ := doGet(t, srv.URL, path)
 	return resp
 }
 

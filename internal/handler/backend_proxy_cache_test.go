@@ -11,7 +11,15 @@ import (
 	"github.com/konsulin-care/konsulin-app/internal/proxycache"
 )
 
-// cacheTestUpstream counts requests per path and can force a status per path.
+// The test upstream answers with a body that names the identity it saw, so a
+// test can prove which response actually reached the client.
+const (
+	anonymousBody = `{"resourceType":"Questionnaire","id":"q1","identity":"anonymous"}`
+	ownerBody     = `{"resourceType":"Questionnaire","id":"q1","identity":"owner"}`
+)
+
+// cacheTestUpstream counts requests per path and serves identity-dependent
+// bodies.
 type cacheTestUpstream struct {
 	server   *httptest.Server
 	requests map[string]*int64
@@ -21,12 +29,10 @@ func newCacheTestUpstream(t *testing.T) *cacheTestUpstream {
 	t.Helper()
 	upstream := &cacheTestUpstream{requests: make(map[string]*int64)}
 	upstream.server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		counter, ok := upstream.requests[r.URL.Path]
-		if !ok {
-			counter = new(int64)
-			upstream.requests[r.URL.Path] = counter
+		if upstream.requests[r.URL.Path] == nil {
+			upstream.requests[r.URL.Path] = new(int64)
 		}
-		atomic.AddInt64(counter, 1)
+		atomic.AddInt64(upstream.requests[r.URL.Path], 1)
 
 		if strings.HasPrefix(r.URL.Path, "/fhir/Questionnaire/") && r.Method == http.MethodPut {
 			w.WriteHeader(http.StatusOK)
@@ -37,26 +43,42 @@ func newCacheTestUpstream(t *testing.T) *cacheTestUpstream {
 		w.Header().Set("Content-Type", "application/fhir+json")
 		w.Header().Set("Set-Cookie", "upstream=leak; Path=/")
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"resourceType":"Questionnaire","id":"q1"}`))
+		_, _ = w.Write([]byte(upstreamBody(r)))
 	}))
 	t.Cleanup(upstream.server.Close)
 	return upstream
 }
 
-// count returns how many requests hit path.
-func (u *cacheTestUpstream) count(path string) int64 {
-	counter, ok := u.requests[path]
-	if !ok {
-		return 0
+// upstreamBody returns the body for r: owned data when the request carries an
+// Authorization header or a session cookie, public data otherwise.
+func upstreamBody(r *http.Request) string {
+	if r.Header.Get("Authorization") != "" {
+		return ownerBody
 	}
-	return atomic.LoadInt64(counter)
+	for _, name := range []string{"sAccessToken", "superadmin_key"} {
+		if c, err := r.Cookie(name); err == nil && c.Value != "" {
+			return ownerBody
+		}
+	}
+	return anonymousBody
 }
 
-// newCachedProxyServer starts the proxy with the shared cache enabled.
-func newCachedProxyServer(t *testing.T, upstream *cacheTestUpstream) string {
+// count returns how many requests hit path.
+func (u *cacheTestUpstream) count(path string) int64 {
+	if counter, ok := u.requests[path]; ok {
+		return atomic.LoadInt64(counter)
+	}
+	return 0
+}
+
+// newCachedProxyServer starts the proxy with the shared cache enabled, using the
+// production cookie names so session credentials are recognised.
+func newCachedProxyServer(t *testing.T, upstreamURL string) string {
 	t.Helper()
 	proxy := NewBackendProxyHandler(BackendProxyOptions{
-		BackendBaseURL: upstream.server.URL,
+		BackendBaseURL:          upstreamURL,
+		AccessCookieName:        "sAccessToken",
+		SuperadminKeyCookieName: "superadmin_key",
 		Cache: proxycache.New(proxycache.Options{
 			MaxEntries:    100,
 			MaxEntryBytes: 1 << 20,
@@ -68,8 +90,9 @@ func newCachedProxyServer(t *testing.T, upstream *cacheTestUpstream) string {
 	return srv.URL
 }
 
-// doGet performs a GET with an identifying Authorization header.
-func doGet(t *testing.T, proxyURL, path, authorization string) (*http.Response, string) {
+// doRequest sends a proxy GET with an optional Authorization header and one
+// optional "name=value" cookie, returning the response with its body.
+func doRequest(t *testing.T, proxyURL, path, authorization, cookie string) (*http.Response, string) {
 	t.Helper()
 	req, err := http.NewRequest(http.MethodGet, proxyURL+path, http.NoBody)
 	if err != nil {
@@ -77,6 +100,9 @@ func doGet(t *testing.T, proxyURL, path, authorization string) (*http.Response, 
 	}
 	if authorization != "" {
 		req.Header.Set("Authorization", authorization)
+	}
+	if cookie != "" {
+		req.Header.Set("Cookie", cookie)
 	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -90,46 +116,60 @@ func doGet(t *testing.T, proxyURL, path, authorization string) (*http.Response, 
 	return resp, string(body)
 }
 
-func TestBackendProxyCache_sharedAcrossUsers(t *testing.T) {
-	upstream := newCacheTestUpstream(t)
-	proxyURL := newCachedProxyServer(t, upstream)
+// doGet performs an anonymous proxy GET.
+func doGet(t *testing.T, proxyURL, path string) (*http.Response, string) {
+	t.Helper()
+	return doRequest(t, proxyURL, path, "", "")
+}
 
-	firstResp, firstBody := doGet(t, proxyURL, "/proxy/fhir/Questionnaire?_count=10", "Bearer user-a")
-	secondResp, secondBody := doGet(t, proxyURL, "/proxy/fhir/Questionnaire?_count=10", "Bearer user-b")
+// doWrite sends body to path with the given method and an identifying
+// Authorization header, returning the upstream status. Writes stay authenticated
+// so the tests prove authenticated writes still invalidate the cache.
+func doWrite(t *testing.T, method, proxyURL, path, body, authorization string) int {
+	t.Helper()
+	req, err := http.NewRequest(method, proxyURL+path, strings.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/fhir+json")
+	if authorization != "" {
+		req.Header.Set("Authorization", authorization)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	_, _ = io.Copy(io.Discard, resp.Body)
+	return resp.StatusCode
+}
+
+// TestBackendProxyCache_anonymousGetIsCached verifies anonymous public catalog
+// requests still share one cached response, never leak upstream cookies, and pin
+// the content type on both the MISS and the HIT.
+func TestBackendProxyCache_anonymousGetIsCached(t *testing.T) {
+	upstream := newCacheTestUpstream(t)
+	proxyURL := newCachedProxyServer(t, upstream.server.URL)
+
+	firstResp, firstBody := doGet(t, proxyURL, "/proxy/fhir/Questionnaire?_count=10")
+	secondResp, secondBody := doGet(t, proxyURL, "/proxy/fhir/Questionnaire?_count=10")
 
 	if got := upstream.count("/fhir/Questionnaire"); got != 1 {
 		t.Fatalf("expected 1 upstream request, got %d", got)
 	}
-	if firstResp.Header.Get("X-Cache") != "MISS" {
-		t.Errorf("expected first X-Cache MISS, got %q", firstResp.Header.Get("X-Cache"))
+	if got := firstResp.Header.Get("X-Cache"); got != "MISS" {
+		t.Errorf("expected first X-Cache MISS, got %q", got)
 	}
-	if secondResp.Header.Get("X-Cache") != "HIT" {
-		t.Errorf("expected second X-Cache HIT, got %q", secondResp.Header.Get("X-Cache"))
+	if got := secondResp.Header.Get("X-Cache"); got != "HIT" {
+		t.Errorf("expected second X-Cache HIT, got %q", got)
 	}
-	if firstBody != secondBody {
-		t.Errorf("expected identical bodies, got %q and %q", firstBody, secondBody)
+	if firstBody != anonymousBody || secondBody != anonymousBody {
+		t.Errorf("expected the anonymous body twice, got %q and %q", firstBody, secondBody)
 	}
 	if cookies := secondResp.Cookies(); len(cookies) != 0 {
 		t.Errorf("expected no Set-Cookie on cached response, got %v", cookies)
 	}
-}
-
-// TestBackendProxyCache_setsNosniff verifies that both a cache MISS and a cache
-// HIT response pin the content type with X-Content-Type-Options: nosniff.
-func TestBackendProxyCache_setsNosniff(t *testing.T) {
-	upstream := newCacheTestUpstream(t)
-	proxyURL := newCachedProxyServer(t, upstream)
-
-	missResp, _ := doGet(t, proxyURL, "/proxy/fhir/Questionnaire", "Bearer user-a")
-	hitResp, _ := doGet(t, proxyURL, "/proxy/fhir/Questionnaire", "Bearer user-b")
-
-	if got := missResp.Header.Get("X-Cache"); got != "MISS" {
-		t.Fatalf("expected first X-Cache MISS, got %q", got)
-	}
-	if got := hitResp.Header.Get("X-Cache"); got != "HIT" {
-		t.Fatalf("expected second X-Cache HIT, got %q", got)
-	}
-	for name, resp := range map[string]*http.Response{"MISS": missResp, "HIT": hitResp} {
+	for name, resp := range map[string]*http.Response{"MISS": firstResp, "HIT": secondResp} {
 		if got := resp.Header.Get("X-Content-Type-Options"); got != "nosniff" {
 			t.Errorf("expected %s X-Content-Type-Options nosniff, got %q", name, got)
 		}
@@ -138,10 +178,10 @@ func TestBackendProxyCache_setsNosniff(t *testing.T) {
 
 func TestBackendProxyCache_forwardsNonCacheable(t *testing.T) {
 	upstream := newCacheTestUpstream(t)
-	proxyURL := newCachedProxyServer(t, upstream)
+	proxyURL := newCachedProxyServer(t, upstream.server.URL)
 
-	doGet(t, proxyURL, "/proxy/fhir/Slot", "Bearer user-a")
-	doGet(t, proxyURL, "/proxy/fhir/Slot", "Bearer user-b")
+	doGet(t, proxyURL, "/proxy/fhir/Slot")
+	doGet(t, proxyURL, "/proxy/fhir/Slot")
 
 	if got := upstream.count("/fhir/Slot"); got != 2 {
 		t.Fatalf("expected non-cacheable path to reach upstream twice, got %d", got)
@@ -156,16 +196,10 @@ func TestBackendProxyCache_non200NotStored(t *testing.T) {
 		_, _ = w.Write([]byte(`{"error":"boom"}`))
 	}))
 	t.Cleanup(upstream.Close)
-
-	proxy := NewBackendProxyHandler(BackendProxyOptions{
-		BackendBaseURL: upstream.URL,
-		Cache:          proxycache.New(proxycache.Options{MaxEntries: 100}),
-	})
-	srv := httptest.NewServer(proxy)
-	t.Cleanup(srv.Close)
+	proxyURL := newCachedProxyServer(t, upstream.URL)
 
 	for i := 0; i < 2; i++ {
-		resp, _ := doGet(t, srv.URL, "/proxy/fhir/Questionnaire", "Bearer user-a")
+		resp, _ := doGet(t, proxyURL, "/proxy/fhir/Questionnaire")
 		if resp.StatusCode != http.StatusInternalServerError {
 			t.Errorf("expected 500, got %d", resp.StatusCode)
 		}
@@ -176,47 +210,24 @@ func TestBackendProxyCache_non200NotStored(t *testing.T) {
 	}
 }
 
+// TestBackendProxyCache_putInvalidatesType verifies an authenticated write still
+// invalidates the anonymously populated entry for its resource type.
 func TestBackendProxyCache_putInvalidatesType(t *testing.T) {
 	upstream := newCacheTestUpstream(t)
-	proxyURL := newCachedProxyServer(t, upstream)
+	proxyURL := newCachedProxyServer(t, upstream.server.URL)
 
-	doGet(t, proxyURL, "/proxy/fhir/Questionnaire", "Bearer user-a")
+	doGet(t, proxyURL, "/proxy/fhir/Questionnaire")
 
-	req, err := http.NewRequest(http.MethodPut, proxyURL+"/proxy/fhir/Questionnaire/q1", strings.NewReader(`{"resourceType":"Questionnaire"}`))
-	if err != nil {
-		t.Fatal(err)
-	}
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("expected PUT 200, got %d", resp.StatusCode)
+	if status := doWrite(t, http.MethodPut, proxyURL, "/proxy/fhir/Questionnaire/q1",
+		`{"resourceType":"Questionnaire"}`, "Bearer owner"); status != http.StatusOK {
+		t.Fatalf("expected PUT 200, got %d", status)
 	}
 
-	doGet(t, proxyURL, "/proxy/fhir/Questionnaire", "Bearer user-a")
+	doGet(t, proxyURL, "/proxy/fhir/Questionnaire")
 
 	if got := upstream.count("/fhir/Questionnaire"); got != 2 {
 		t.Fatalf("expected GET after PUT to reach upstream, total GETs %d", got)
 	}
-}
-
-// doPost sends body to path and returns the upstream response status.
-func doPost(t *testing.T, proxyURL, path, body string) int {
-	t.Helper()
-	req, err := http.NewRequest(http.MethodPost, proxyURL+path, strings.NewReader(body))
-	if err != nil {
-		t.Fatal(err)
-	}
-	req.Header.Set("Content-Type", "application/fhir+json")
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer resp.Body.Close()
-	_, _ = io.Copy(io.Discard, resp.Body)
-	return resp.StatusCode
 }
 
 const readOnlyBatchBody = `{"resourceType":"Bundle","type":"batch","entry":[` +
@@ -227,14 +238,14 @@ const transactionBatchBody = `{"resourceType":"Bundle","type":"transaction","ent
 
 func TestBackendProxyCache_readOnlyBatchKeepsCache(t *testing.T) {
 	upstream := newCacheTestUpstream(t)
-	proxyURL := newCachedProxyServer(t, upstream)
+	proxyURL := newCachedProxyServer(t, upstream.server.URL)
 
-	doGet(t, proxyURL, "/proxy/fhir/Questionnaire", "Bearer user-a")
-	if status := doPost(t, proxyURL, "/proxy/fhir", readOnlyBatchBody); status != http.StatusOK {
+	doGet(t, proxyURL, "/proxy/fhir/Questionnaire")
+	if status := doWrite(t, http.MethodPost, proxyURL, "/proxy/fhir", readOnlyBatchBody, "Bearer owner"); status != http.StatusOK {
 		t.Fatalf("expected batch POST 200, got %d", status)
 	}
 
-	_, _ = doGet(t, proxyURL, "/proxy/fhir/Questionnaire", "Bearer user-a")
+	doGet(t, proxyURL, "/proxy/fhir/Questionnaire")
 
 	if got := upstream.count("/fhir/Questionnaire"); got != 1 {
 		t.Fatalf("expected read-only batch to keep the cache, total GETs %d", got)
@@ -243,14 +254,14 @@ func TestBackendProxyCache_readOnlyBatchKeepsCache(t *testing.T) {
 
 func TestBackendProxyCache_transactionInvalidatesAll(t *testing.T) {
 	upstream := newCacheTestUpstream(t)
-	proxyURL := newCachedProxyServer(t, upstream)
+	proxyURL := newCachedProxyServer(t, upstream.server.URL)
 
-	doGet(t, proxyURL, "/proxy/fhir/Questionnaire", "Bearer user-a")
-	if status := doPost(t, proxyURL, "/proxy/fhir", transactionBatchBody); status != http.StatusOK {
+	doGet(t, proxyURL, "/proxy/fhir/Questionnaire")
+	if status := doWrite(t, http.MethodPost, proxyURL, "/proxy/fhir", transactionBatchBody, "Bearer owner"); status != http.StatusOK {
 		t.Fatalf("expected transaction POST 200, got %d", status)
 	}
 
-	doGet(t, proxyURL, "/proxy/fhir/Questionnaire", "Bearer user-a")
+	doGet(t, proxyURL, "/proxy/fhir/Questionnaire")
 
 	if got := upstream.count("/fhir/Questionnaire"); got != 2 {
 		t.Fatalf("expected transaction POST to clear the cache, total GETs %d", got)
@@ -270,15 +281,9 @@ func TestBackendProxyCache_batchBodyForwarded(t *testing.T) {
 		_, _ = w.Write([]byte(`{"resourceType":"Bundle","type":"batch-response"}`))
 	}))
 	t.Cleanup(upstream.Close)
+	proxyURL := newCachedProxyServer(t, upstream.URL)
 
-	proxy := NewBackendProxyHandler(BackendProxyOptions{
-		BackendBaseURL: upstream.URL,
-		Cache:          proxycache.New(proxycache.Options{MaxEntries: 100}),
-	})
-	srv := httptest.NewServer(proxy)
-	t.Cleanup(srv.Close)
-
-	if status := doPost(t, srv.URL, "/proxy/fhir", readOnlyBatchBody); status != http.StatusOK {
+	if status := doWrite(t, http.MethodPost, proxyURL, "/proxy/fhir", readOnlyBatchBody, ""); status != http.StatusOK {
 		t.Fatalf("expected batch POST 200, got %d", status)
 	}
 	if received != readOnlyBatchBody {

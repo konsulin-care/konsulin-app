@@ -27,12 +27,16 @@ type BackendProxyOptions struct {
 	CookieSecure            bool
 
 	// Cache is an optional shared response cache for cacheable public catalog
-	// GETs. When nil, every request is forwarded to the backend unchanged.
+	// GETs. Only anonymous requests may read from it or store into it.
 	Cache *proxycache.Cache
 }
 
 var backendProxyClient = &http.Client{Timeout: 30 * time.Second}
 
+// NewBackendProxyHandler proxies /proxy/* to the backend. The optional shared
+// cache serves anonymous public catalog GETs only; any session credential
+// bypasses both cache read and store, because the backend projects Practitioner
+// fields per identity and a cached response must never cross identities.
 func NewBackendProxyHandler(opts BackendProxyOptions) http.HandlerFunc {
 	baseURL := strings.TrimRight(opts.BackendBaseURL, "/")
 
@@ -40,11 +44,8 @@ func NewBackendProxyHandler(opts BackendProxyOptions) http.HandlerFunc {
 		targetURL := buildTargetURL(baseURL, r)
 		backendPath := strings.TrimPrefix(r.URL.Path, "/proxy")
 
-		if opts.Cache != nil {
-			if resourceType, ok := proxycache.Cacheable(r.Method, backendPath, r.URL.RawQuery); ok {
-				serveCacheableGet(w, r, targetURL, backendPath, resourceType, opts)
-				return
-			}
+		if serveAnonymousCacheableGet(w, r, targetURL, backendPath, opts) {
+			return
 		}
 
 		readOnlyBatch := false
