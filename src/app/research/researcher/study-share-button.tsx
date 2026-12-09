@@ -14,6 +14,8 @@ export interface StudyShareButtonProps {
   studyId: string;
   /** Research study title interpolated into the shared text. */
   title?: string;
+  /** Recruitment organization id appended as `org=<id>` to the share link. */
+  recruitmentOrganizationId?: string;
   /** `footer` renders the labelled full-width button, `icon` an icon-only one. */
   variant: 'footer' | 'icon';
 }
@@ -26,12 +28,14 @@ export interface StudyShareButtonProps {
  * never bubble to the surrounding card link. The component is meant to sit
  * above a stretched card overlay, hence the `relative z-10` classes.
  *
- * @param props - Study to share, title, and the visual variant.
+ * @param props - Study to share, title, recruitment organization, and the
+ *   visual variant.
  * @returns The share button element.
  */
 export default function StudyShareButton({
   studyId,
   title,
+  recruitmentOrganizationId,
   variant
 }: Readonly<StudyShareButtonProps>) {
   const t = useTranslations('research');
@@ -39,6 +43,7 @@ export default function StudyShareButton({
   const { handleShare } = useShareStudy({
     studyId,
     isPatient: false,
+    organizationId: recruitmentOrganizationId,
     title,
     nativeShare: isCoarsePointer,
     onCopied: () => toast.success(t('manage.link_copied'))

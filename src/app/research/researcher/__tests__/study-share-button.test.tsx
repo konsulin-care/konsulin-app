@@ -169,4 +169,31 @@ describe('StudyShareButton', () => {
     const button = screen.getByRole('button', { name: 'Share study link' });
     expect(button).toHaveClass('min-h-11', 'min-w-11');
   });
+
+  it('copies a link carrying the recruitment organization id', async () => {
+    stubFinePointer();
+    const clipboardMock = vi.fn(() => Promise.resolve());
+    Object.assign(navigator, {
+      share: undefined,
+      clipboard: { writeText: clipboardMock }
+    });
+
+    render(
+      <StudyShareButton
+        studyId='study-1'
+        title='Sleep'
+        recruitmentOrganizationId='org-1'
+        variant='footer'
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Click to share' }));
+
+    await waitFor(() => {
+      expect(clipboardMock).toHaveBeenCalledWith(
+        "I'm taking part in Sleep on Konsulin. Join me:\nhttps://konsulin.care/study?id=study-1&org=org-1"
+      );
+    });
+    expect(toast.success).toHaveBeenCalledWith('Link copied.');
+  });
 });

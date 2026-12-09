@@ -63,6 +63,20 @@ describe('useShareStudy', () => {
     );
   });
 
+  it('adds the recruitment organization id to the share url', () => {
+    const { result } = renderHook(() =>
+      useShareStudy({
+        studyId: 'study-x',
+        isPatient: false,
+        organizationId: 'org-1'
+      })
+    );
+
+    expect(result.current.shareUrl).toBe(
+      'https://konsulin.care/study?id=study-x&org=org-1'
+    );
+  });
+
   it('shares the full message via the Web Share API', async () => {
     const shareMock = vi.fn(() => Promise.resolve());
     Object.assign(navigator, { share: shareMock });

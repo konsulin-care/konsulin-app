@@ -8,6 +8,8 @@ export interface UseShareStudyParams {
   studyId: string;
   isPatient: boolean;
   fhirId?: string;
+  /** Recruitment organization id appended as `org=<id>` to the share URL. */
+  organizationId?: string;
   /** Research study title interpolated into the shared text. */
   title?: string;
   /**
@@ -22,20 +24,23 @@ export interface UseShareStudyParams {
 /**
  * Study-scoped share handler for the research carousel and completion drawer.
  *
- * Builds `/research?view={studyId}` (plus `ref=p_{fhirId}` for patients) and,
- * when a title is given, the translated `research.share_message` invite
+ * Builds `/study?id={studyId}` (plus `ref=p_{fhirId}` for patients and
+ * `org={organizationId}` when a recruitment organization is given) and, when a
+ * title is given, the translated `research.share_message` invite
  * followed by a newline and the URL. Shares via the native Web Share API when
  * it accepts the payload, with a clipboard fallback that copies the full
  * message and flips a "Copied!" state.
  *
- * @param params - Study to deep-link, attribution, the study title, native
- *   share preference, and the clipboard-copied callback.
+ * @param params - Study to deep-link, attribution, the recruitment
+ *   organization, the study title, native share preference, and the
+ *   clipboard-copied callback.
  * @returns The share URL, the copied flag, and the share handler.
  */
 export function useShareStudy({
   studyId,
   isPatient,
   fhirId,
+  organizationId,
   title,
   nativeShare = true,
   onCopied
@@ -52,7 +57,13 @@ export function useShareStudy({
     setOrigin(window.location.origin);
   }, []);
 
-  const shareUrl = buildShareUrl({ origin, isPatient, fhirId, studyId });
+  const shareUrl = buildShareUrl({
+    origin,
+    isPatient,
+    fhirId,
+    studyId,
+    organizationId
+  });
   const message = title
     ? `${t('share_message', { title })}\n${shareUrl}`
     : shareUrl;
