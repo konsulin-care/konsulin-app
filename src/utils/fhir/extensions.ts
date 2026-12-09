@@ -26,6 +26,8 @@ export const FhirExtensionUrls = {
     'http://konsulin.care/fhir/StructureDefinition/researchWhoCanJoin', //NOSONAR
   researchEthicsStatus:
     'http://konsulin.care/fhir/StructureDefinition/researchEthicsStatus', //NOSONAR
+  researchAssociatedParty:
+    'http://hl7.org/fhir/5.0/StructureDefinition/extension-ResearchStudy.associatedParty', //NOSONAR
   researchSharesFindings:
     'http://konsulin.care/fhir/StructureDefinition/researchSharesFindings', //NOSONAR
   findingParticipantCount:
@@ -56,7 +58,14 @@ export const FhirSystems = {
   researchReferral: 'http://konsulin.care/fhir/CodeSystem/research-referral', //NOSONAR
   researchStudy: 'http://konsulin.care/fhir/CodeSystem/research-study', //NOSONAR
   researchBatch: 'http://konsulin.care/fhir/CodeSystem/research-batch', //NOSONAR
-  researchMilestone: 'http://konsulin.care/fhir/CodeSystem/research-milestone' //NOSONAR
+  researchMilestone: 'http://konsulin.care/fhir/CodeSystem/research-milestone', //NOSONAR
+  researchStudyPartyRole: 'http://hl7.org/fhir/research-study-party-role', //NOSONAR
+  researchCollaboratorOrganization:
+    'http://konsulin.care/fhir/CodeSystem/research-collaborator-organization', //NOSONAR
+  researchCollaboratorPractitionerRole:
+    'http://konsulin.care/fhir/CodeSystem/research-collaborator-practitioner-role', //NOSONAR
+  researchRecruitedByOrganization:
+    'http://konsulin.care/fhir/CodeSystem/research-recruited-by-organization' //NOSONAR
 } as const;
 
 type WithExtension = { extension?: Extension[] };

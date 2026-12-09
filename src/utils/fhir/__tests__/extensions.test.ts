@@ -10,7 +10,7 @@ import {
 type WithExtension = { resourceType?: string; extension?: Extension[] };
 
 describe('FhirExtensionUrls', () => {
-  it('defines the thirteen canonical extension URLs without duplication', () => {
+  it('defines the fourteen canonical extension URLs without duplication', () => {
     expect(new Set(Object.keys(FhirExtensionUrls))).toEqual(
       new Set([
         'fee',
@@ -21,6 +21,7 @@ describe('FhirExtensionUrls', () => {
         'questionnaireEstimatedDuration',
         'questionnaireImage',
         'referralBatch',
+        'researchAssociatedParty',
         'researchEthicsStatus',
         'researchSharesFindings',
         'researchTargetParticipants',
@@ -31,14 +32,14 @@ describe('FhirExtensionUrls', () => {
     const urls = Object.values(FhirExtensionUrls);
     expect(new Set(urls).size).toBe(urls.length);
     for (const url of urls) {
-      expect(url).toContain('konsulin.care/fhir/StructureDefinition/');
+      expect(url).toContain('/StructureDefinition/');
       expect(url.startsWith('http')).toBe(true);
     }
   });
 });
 
 describe('FhirSystems', () => {
-  it('defines the twelve canonical system URLs without duplication', () => {
+  it('defines the sixteen canonical system URLs without duplication', () => {
     expect(new Set(Object.keys(FhirSystems))).toEqual(
       new Set([
         'assessmentContext',
@@ -47,9 +48,13 @@ describe('FhirSystems', () => {
         'nuccTaxonomy',
         'practitionerRole',
         'researchBatch',
+        'researchCollaboratorOrganization',
+        'researchCollaboratorPractitionerRole',
         'researchMilestone',
+        'researchRecruitedByOrganization',
         'researchReferral',
         'researchStudy',
+        'researchStudyPartyRole',
         'snomedSct',
         'ucum',
         'usageContext'
