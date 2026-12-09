@@ -102,6 +102,30 @@ describe('buildResearchTags', () => {
       { system: FhirSystems.researchMilestone, code: STUDY_JOINED_CODE }
     ]);
   });
+
+  it('adds the recruited-by-organization coding only when an organization id is given', () => {
+    const withoutOrg = buildResearchTags({
+      studyId,
+      batchId,
+      completesBatch: false
+    });
+    const withOrg = buildResearchTags({
+      studyId,
+      batchId,
+      completesBatch: false,
+      recruitedByOrganizationId: 'org-1'
+    });
+
+    expect(
+      withoutOrg.some(
+        tag => tag.system === FhirSystems.researchRecruitedByOrganization
+      )
+    ).toBe(false);
+    expect(withOrg).toContainEqual({
+      system: FhirSystems.researchRecruitedByOrganization,
+      code: 'org-1'
+    });
+  });
 });
 
 describe('withResearchTags', () => {
@@ -132,5 +156,38 @@ describe('withResearchTags', () => {
     expect(response.meta?.tag).toBe(originalTag);
     expect(response.meta?.tag).toHaveLength(4);
     expect(result).not.toBe(response);
+  });
+
+  it('replaces an existing recruited-by-organization coding', () => {
+    const response: QuestionnaireResponse = {
+      resourceType: 'QuestionnaireResponse',
+      status: 'completed',
+      meta: {
+        tag: [
+          unrelated,
+          {
+            system: FhirSystems.researchRecruitedByOrganization,
+            code: 'old-org'
+          }
+        ]
+      }
+    };
+
+    const tags = buildResearchTags({
+      studyId,
+      batchId,
+      completesBatch: false,
+      recruitedByOrganizationId: 'org-1'
+    });
+    const result = withResearchTags(response, tags);
+
+    expect(result.meta?.tag).toEqual([unrelated, ...tags]);
+    expect(
+      result.meta?.tag?.filter(
+        tag => tag.system === FhirSystems.researchRecruitedByOrganization
+      )
+    ).toEqual([
+      { system: FhirSystems.researchRecruitedByOrganization, code: 'org-1' }
+    ]);
   });
 });

@@ -16,6 +16,7 @@ import {
   buildResearchTags,
   withResearchTags
 } from '@/utils/fhir/research-tags';
+import { readRecruitmentOrg } from '@/utils/research-recruitment';
 import { BookCheck } from 'lucide-react';
 import Image from 'next/image';
 
@@ -194,7 +195,12 @@ function FhirFormsRenderer(props: FhirFormsRendererProps) {
       studyId: resolvedStudyId,
       batchId: batch.id,
       completesBatch,
-      joinsStudy
+      joinsStudy,
+      recruitedByOrganizationId:
+        typeof window === 'undefined'
+          ? undefined
+          : (readRecruitmentOrg(window.localStorage, resolvedStudyId) ??
+            undefined)
     });
   }, [
     isResearchFlow,
