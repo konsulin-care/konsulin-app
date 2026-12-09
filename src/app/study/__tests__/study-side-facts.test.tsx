@@ -13,6 +13,16 @@ vi.mock('@/app/research/collective-goal', () => ({
   CollectiveGoal: () => <div data-testid='goal' />
 }));
 
+let collaboratorNames: {
+  reference: string;
+  kind: string;
+  name: string | null;
+}[] = [];
+
+vi.mock('@/services/api/study-parties', () => ({
+  useStudyCollaboratorNames: () => ({ data: collaboratorNames })
+}));
+
 const STUDY: ResearchStudy = {
   resourceType: 'ResearchStudy',
   id: 's1',
@@ -38,6 +48,30 @@ describe('StudySideFacts', () => {
     expect(screen.getByTestId('goal')).toBeInTheDocument();
     rerender(<StudySideFacts study={STUDY} isPatient={false} />);
     expect(screen.queryByTestId('goal')).toBeNull();
+  });
+
+  it('lists each collaborator resolved name', () => {
+    collaboratorNames = [
+      {
+        reference: 'Organization/o1',
+        kind: 'organization',
+        name: 'Alpha Lab'
+      },
+      {
+        reference: 'PractitionerRole/r1',
+        kind: 'researcher',
+        name: 'Dr Beta'
+      }
+    ];
+    render(<StudySideFacts study={STUDY} isPatient={false} />);
+    expect(screen.getByText('Alpha Lab')).toBeInTheDocument();
+    expect(screen.getByText('Dr Beta')).toBeInTheDocument();
+  });
+
+  it('renders no collaborators fact without collaborators', () => {
+    collaboratorNames = [];
+    render(<StudySideFacts study={STUDY} isPatient={false} />);
+    expect(screen.queryByText('Collaborators')).toBeNull();
   });
 
   it('falls back to Konsulin and always shows the platform line', () => {

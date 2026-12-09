@@ -252,6 +252,10 @@
     "none_selected": "Belum ada yang dipilih",
     "remove": "Hapus"
   },
+  "study": {
+    "collaborators": "Kolaborator",
+    "unknown_party": "Pihak tidak diketahui"
+  },
   "target_participants_label": "Target peserta",
   "target_participants_placeholder": "mis. 100",
   "target_required": "Isi target minimal 1 peserta",

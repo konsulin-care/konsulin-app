@@ -252,6 +252,10 @@
     "none_selected": "None selected",
     "remove": "Remove"
   },
+  "study": {
+    "collaborators": "Collaborators",
+    "unknown_party": "Unknown party"
+  },
   "target_participants_label": "Target participants",
   "target_participants_placeholder": "e.g. 100",
   "target_required": "Enter a target of at least 1 participant",
