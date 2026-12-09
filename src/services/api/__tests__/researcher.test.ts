@@ -1,3 +1,4 @@
+import { FhirSystems } from '@/utils/fhir/extensions';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { Bundle, PlanDefinition, ResearchStudy } from 'fhir/r4';
@@ -12,7 +13,12 @@ vi.mock('@/services/api', () => ({
   getAPI: vi.fn()
 }));
 
+vi.mock('../researcher-roles', () => ({
+  fetchResearcherRoles: vi.fn()
+}));
+
 import { getAPI } from '@/services/api';
+import { fetchResearcherRoles } from '../researcher-roles';
 
 const mockAxios = { get: vi.fn() };
 
@@ -205,10 +211,16 @@ describe('useResearcherDashboard requests', () => {
     vi.mocked(getAPI).mockResolvedValue(
       mockAxios as unknown as Awaited<ReturnType<typeof getAPI>>
     );
+    vi.mocked(fetchResearcherRoles).mockResolvedValue([]);
     mockAxios.get.mockResolvedValue({ data: makeStudiesBundle([], []) });
   });
 
-  it('queries studies with the lowercase principalinvestigator code', async () => {
+  it('queries studies with the lowercase principalinvestigator code for every role plus the legacy practitioner', async () => {
+    vi.mocked(fetchResearcherRoles).mockResolvedValue([
+      { id: 'role-1', organizationId: 'org-1' },
+      { id: 'role-2' }
+    ]);
+
     renderHook(() => useResearcherDashboard('prac-1'), {
       wrapper: makeWrapper(makeQueryClient())
     });
@@ -218,10 +230,127 @@ describe('useResearcherDashboard requests', () => {
     });
 
     const urls = mockAxios.get.mock.calls.map(call => String(call[0]));
-    const studiesUrl = urls.find(url => url.includes('/fhir/ResearchStudy?'));
+    const studiesUrls = urls.filter(url =>
+      url.includes('/fhir/ResearchStudy?')
+    );
 
-    expect(studiesUrl).toContain('principalinvestigator=Practitioner/prac-1');
-    expect(studiesUrl).not.toContain('principalInvestigator');
+    expect(
+      studiesUrls.some(url =>
+        url.includes(
+          'principalinvestigator=PractitionerRole/role-1,PractitionerRole/role-2,Practitioner/prac-1'
+        )
+      )
+    ).toBe(true);
+    expect(urls.join(' ')).not.toContain('principalInvestigator');
+    for (const url of studiesUrls) {
+      expect(url).toContain('_include=ResearchStudy:protocol');
+      expect(url).toContain('_count=50');
+    }
+  });
+
+  it('queries studies by sponsor and by collaborator tags for the role organization and role ids', async () => {
+    vi.mocked(fetchResearcherRoles).mockResolvedValue([
+      { id: 'role-1', organizationId: 'org-1' },
+      { id: 'role-2' }
+    ]);
+
+    renderHook(() => useResearcherDashboard('prac-1'), {
+      wrapper: makeWrapper(makeQueryClient())
+    });
+
+    await waitFor(() => {
+      expect(mockAxios.get).toHaveBeenCalled();
+    });
+
+    const urls = mockAxios.get.mock.calls.map(call => String(call[0]));
+
+    expect(urls.some(url => url.includes('sponsor=Organization/org-1'))).toBe(
+      true
+    );
+
+    const orgTag = encodeURIComponent(
+      `${FhirSystems.researchCollaboratorOrganization}|org-1`
+    );
+    const roleTagOne = encodeURIComponent(
+      `${FhirSystems.researchCollaboratorPractitionerRole}|role-1`
+    );
+    const roleTagTwo = encodeURIComponent(
+      `${FhirSystems.researchCollaboratorPractitionerRole}|role-2`
+    );
+
+    expect(
+      urls.some(url =>
+        url.includes(`_tag=${orgTag},${roleTagOne},${roleTagTwo}`)
+      )
+    ).toBe(true);
+  });
+
+  it('skips the sponsor and collaborator searches when there are no ids', async () => {
+    renderHook(() => useResearcherDashboard('prac-1'), {
+      wrapper: makeWrapper(makeQueryClient())
+    });
+
+    await waitFor(() => {
+      expect(mockAxios.get).toHaveBeenCalled();
+    });
+
+    const urls = mockAxios.get.mock.calls.map(call => String(call[0]));
+
+    expect(urls.some(url => url.includes('sponsor='))).toBe(false);
+    expect(urls.some(url => url.includes('_tag='))).toBe(false);
+    expect(
+      urls.filter(url => url.includes('/fhir/ResearchStudy?'))
+    ).toHaveLength(1);
+  });
+
+  it('merges the three bundles so a study matched several times appears once with its batches', async () => {
+    vi.mocked(fetchResearcherRoles).mockResolvedValue([
+      { id: 'role-1', organizationId: 'org-1' }
+    ]);
+
+    const study = makeStudy('study-1', [
+      'PlanDefinition/batch-1',
+      'PlanDefinition/batch-2'
+    ]);
+    const batchOne = makePlan('batch-1', '2026-08-01', '2026-08-31');
+    const batchTwo = makePlan('batch-2', '2026-09-01', '2026-09-30');
+
+    mockAxios.get.mockImplementation((url: string) => {
+      if (url.includes('/fhir/QuestionnaireResponse?')) {
+        return Promise.resolve({ data: { total: 3 } });
+      }
+      if (url.includes('principalinvestigator=')) {
+        return Promise.resolve({
+          data: makeStudiesBundle([study], [batchOne])
+        });
+      }
+      if (url.includes('sponsor=')) {
+        return Promise.resolve({
+          data: makeStudiesBundle([study], [batchTwo])
+        });
+      }
+      if (url.includes('_tag=')) {
+        return Promise.resolve({
+          data: makeStudiesBundle([study], [batchOne])
+        });
+      }
+      return Promise.resolve({ data: { total: 3 } });
+    });
+
+    const { result } = renderHook(() => useResearcherDashboard('prac-1'), {
+      wrapper: makeWrapper(makeQueryClient())
+    });
+
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+
+    expect(result.current.data?.studies).toHaveLength(1);
+    expect(result.current.data?.studies[0].study.id).toBe('study-1');
+    expect(
+      result.current.data?.studies[0].batches.map(batch => batch.id)
+    ).toEqual(['batch-1', 'batch-2']);
+    expect(result.current.data?.totalParticipants).toBe(3);
   });
 
   it('counts study-joined responses across the researcher study ids', async () => {

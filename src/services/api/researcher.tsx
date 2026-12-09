@@ -1,5 +1,6 @@
 'use client';
 
+import { FhirSystems } from '@/utils/fhir/extensions';
 import type { ResearchBatch } from '@/utils/fhir/research';
 import { daysUntilBatch, toResearchBatch } from '@/utils/fhir/research';
 import { useQuery } from '@tanstack/react-query';
@@ -7,6 +8,7 @@ import { format } from 'date-fns';
 import type { Bundle, PlanDefinition, ResearchStudy } from 'fhir/r4';
 import { getAPI } from '../api';
 import { studyJoinedCountPath } from './research-counts';
+import { fetchResearcherRoles, type ResearcherRole } from './researcher-roles';
 
 /** A study with its associated batches and computed metadata. */
 export interface ResearchStudyWithBatches {
@@ -112,13 +114,121 @@ function collectStudyIds(bundle: Bundle): string[] {
     .filter(Boolean);
 }
 
+/** Include and page size shared by every dashboard study search. */
+const STUDY_QUERY_SUFFIX = '&_include=ResearchStudy:protocol&_count=50';
+
+/**
+ * Merges several searchset bundles into one bundle.
+ *
+ * Entries are de-duplicated by `${resourceType}/${id}`; the first occurrence
+ * wins so match entries keep precedence over later includes.
+ *
+ * @param bundles - Bundles to merge; undefined entries are ignored.
+ * @returns A single searchset bundle with the merged entries.
+ */
+export function mergeStudyBundles(bundles: Array<Bundle | undefined>): Bundle {
+  const seen = new Set<string>();
+  const entries: NonNullable<Bundle['entry']> = [];
+
+  for (const bundle of bundles) {
+    for (const entry of bundle?.entry ?? []) {
+      const resource = entry.resource;
+      const key = resource?.resourceType
+        ? `${resource.resourceType}/${resource.id ?? ''}`
+        : undefined;
+      if (key && seen.has(key)) continue;
+      if (key) seen.add(key);
+      entries.push(entry);
+    }
+  }
+
+  return { resourceType: 'Bundle', type: 'searchset', entry: entries };
+}
+
+/**
+ * Encodes a `_tag` token as `encodeURIComponent(system|code)`.
+ *
+ * @param system - The tag's code system URL.
+ * @param code - The tag's code (a bare id).
+ * @returns The URL-encoded tag token.
+ */
+function tagToken(system: string, code: string): string {
+  return encodeURIComponent(`${system}|${code}`);
+}
+
+/**
+ * Collects the distinct organization ids carried by the researcher roles.
+ *
+ * @param roles - The caller's researcher roles.
+ * @returns Organization ids in first-seen order.
+ */
+function organizationIdsOf(roles: readonly ResearcherRole[]): string[] {
+  const ids = roles.map(role => role.organizationId).filter(Boolean);
+  return [...new Set(ids)];
+}
+
+/**
+ * Builds the three dashboard study search paths for a researcher.
+ *
+ * Searches without ids are omitted: the sponsor search needs at least one
+ * organization and the collaborator `_tag` search needs at least one tag.
+ *
+ * @param practitionerId - FHIR Practitioner id of the researcher.
+ * @param roles - The caller's active researcher roles.
+ * @returns The search paths to request in parallel.
+ */
+export function researcherStudySearchPaths(
+  practitionerId: string,
+  roles: readonly ResearcherRole[]
+): string[] {
+  const roleIds = roles.map(role => role.id);
+  const organizationIds = organizationIdsOf(roles);
+
+  const investigatorRefs = [
+    ...roleIds.map(id => `PractitionerRole/${id}`),
+    `Practitioner/${practitionerId}`
+  ].join(',');
+
+  const paths = [
+    `/fhir/ResearchStudy?principalinvestigator=${investigatorRefs}${STUDY_QUERY_SUFFIX}`
+  ];
+
+  if (organizationIds.length > 0) {
+    const sponsorRefs = organizationIds
+      .map(id => `Organization/${id}`)
+      .join(',');
+    paths.push(
+      `/fhir/ResearchStudy?sponsor=${sponsorRefs}${STUDY_QUERY_SUFFIX}`
+    );
+  }
+
+  const collaboratorTags = [
+    ...organizationIds.map(id =>
+      tagToken(FhirSystems.researchCollaboratorOrganization, id)
+    ),
+    ...roleIds.map(id =>
+      tagToken(FhirSystems.researchCollaboratorPractitionerRole, id)
+    )
+  ].join(',');
+
+  if (collaboratorTags) {
+    paths.push(
+      `/fhir/ResearchStudy?_tag=${collaboratorTags}${STUDY_QUERY_SUFFIX}`
+    );
+  }
+
+  return paths;
+}
+
 /**
  * Fetches the researcher dashboard data: studies with batches and total
  * participant count.
  *
- * Studies are fetched first; the participant total then comes from the
- * study-joined QuestionnaireResponse count across those study ids. No count
- * request is made when the researcher has no studies.
+ * The caller's researcher roles drive three parallel ResearchStudy searches
+ * (principal investigator, sponsor, collaborator tags) whose bundles are
+ * merged and de-duplicated by id. The participant total then comes from the
+ * study-joined QuestionnaireResponse count across the merged study ids. No
+ * count request is made when the researcher has no studies.
  *
  * @param practitionerId - FHIR Practitioner id of the researcher.
  * @returns React Query result with ResearcherDashboardData.
@@ -134,15 +244,22 @@ export function useResearcherDashboard(practitionerId: string | undefined) {
       }
 
       const API = await getAPI();
+      const roles = await fetchResearcherRoles(API, practitionerId);
 
-      const studiesResponse = await API.get<Bundle>(
-        `/fhir/ResearchStudy?principalinvestigator=Practitioner/${practitionerId}&_include=ResearchStudy:protocol&_count=50`
+      const responses = await Promise.all(
+        researcherStudySearchPaths(practitionerId, roles).map(path =>
+          API.get<Bundle>(path)
+        )
       );
 
-      const studyIds = collectStudyIds(studiesResponse.data);
+      const studiesBundle = mergeStudyBundles(
+        responses.map(response => response.data)
+      );
+
+      const studyIds = collectStudyIds(studiesBundle);
 
       if (studyIds.length === 0) {
-        return parseResearcherDashboardBundle(studiesResponse.data, 0);
+        return parseResearcherDashboardBundle(studiesBundle, 0);
       }
 
       const countResponse = await API.get<Bundle>(
@@ -150,7 +267,7 @@ export function useResearcherDashboard(practitionerId: string | undefined) {
       );
 
       return parseResearcherDashboardBundle(
-        studiesResponse.data,
+        studiesBundle,
         countResponse.data.total ?? 0
       );
     }
