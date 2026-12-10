@@ -4,25 +4,39 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/konsulin-care/konsulin-app/internal/proxycache"
 )
 
-// serveCacheableGet serves a cacheable public catalog GET through the shared
-// cache. It is only reachable for anonymous requests: any session credential
-// bypasses the cache in serveAnonymousCacheableGet, because authenticated
-// responses are identity-dependent (Practitioner fields differ for owners). On a
-// miss it loads the upstream response; only 200 responses are stored. A cached
-// entry is written without any upstream Set-Cookie or token headers.
+// aggregateCountTTL bounds how long an aggregate count entry is served. It
+// matches the 30 minute staleTime the browser keeps for the same queries, so a
+// client never sees a count older than its own cache would allow; writes still
+// invalidate the entry immediately.
+const aggregateCountTTL = 30 * time.Minute
+
+// serveCacheableGet serves a cacheable GET through the shared cache. Public
+// catalog entries are only reachable for anonymous requests, because
+// authenticated responses are identity-dependent (Practitioner fields differ
+// for owners); aggregate counts are served to any session with
+// aggregateCountTTL. On a miss it loads the upstream response; only 200
+// responses are stored. A cached entry is written without any upstream
+// Set-Cookie or token headers.
 func serveCacheableGet(
 	w http.ResponseWriter,
 	r *http.Request,
-	targetURL, backendPath, resourceType string,
+	targetURL, backendPath string,
+	class proxycache.CacheClass,
 	opts BackendProxyOptions,
 ) {
 	key := proxycache.CacheKey(backendPath, r.URL.RawQuery)
+	resourceType, _ := proxycache.Cacheable(r.Method, backendPath, r.URL.RawQuery)
+	ttl := time.Duration(0)
+	if class == proxycache.ClassAggregateCount {
+		ttl = aggregateCountTTL
+	}
 
-	entry, hit, err := opts.Cache.Do(key, func() (proxycache.Entry, string, bool, error) {
+	entry, hit, err := opts.Cache.DoWithTTL(key, ttl, func() (proxycache.Entry, string, bool, error) {
 		return loadCacheEntry(r, targetURL, resourceType, opts)
 	})
 	if err != nil {

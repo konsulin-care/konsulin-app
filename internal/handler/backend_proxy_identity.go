@@ -17,10 +17,11 @@ const defaultAccessCookieName = "sAccessToken"
 // cookie, or the superadmin API-key cookie. See setAuthorizationFromRequest and
 // injectSuperadminKeyFromCookie for how each credential reaches the backend.
 //
-// The shared proxy cache is anonymous-only because the backend projects FHIR
+// Public catalog entries are anonymous-only because the backend projects FHIR
 // data per identity (Practitioner resources are reduced to public fields for
-// non-owners), so a response produced for a session must never be stored in, or
-// served from, the shared cache.
+// non-owners), so such a response must never be stored in, or served from, the
+// shared cache. Aggregate counts are exempt: they carry no resources and no
+// identity, so they are shared with every session.
 //
 // Empty cookie values count as anonymous: the proxy ignores them when it injects
 // credentials, so the backend sees the request as unauthenticated.
@@ -45,23 +46,26 @@ func hasCookieValue(r *http.Request, cookieName string) bool {
 	return err == nil && c.Value != ""
 }
 
-// serveAnonymousCacheableGet serves r from the shared cache when it is a
-// cacheable anonymous GET and reports whether the response was written. Requests
-// with a session identity always fall through to the backend: their responses
-// are identity-dependent (Practitioner projections) and must never be stored in
-// or served from the shared cache.
-func serveAnonymousCacheableGet(w http.ResponseWriter, r *http.Request, targetURL, backendPath string, opts BackendProxyOptions) bool {
+// serveCacheableGetFor serves r from the shared cache when it is cacheable and
+// reports whether the response was written.
+//
+// Aggregate count queries are shared with every session: their payload is a
+// Bundle with a total and no resources. Every other cacheable read stays
+// anonymous-only, because the backend projects catalog data per identity
+// (Practitioner fields differ for owners) and such a response must never be
+// stored in or served from the shared cache.
+func serveCacheableGetFor(w http.ResponseWriter, r *http.Request, targetURL, backendPath string, opts BackendProxyOptions) bool {
 	if opts.Cache == nil {
 		return false
 	}
-	resourceType, cacheable := proxycache.Cacheable(r.Method, backendPath, r.URL.RawQuery)
+	class, cacheable := proxycache.Classify(r.Method, backendPath, r.URL.RawQuery)
 	if !cacheable {
 		return false
 	}
-	if requestHasSessionIdentity(r, opts) {
+	if class != proxycache.ClassAggregateCount && requestHasSessionIdentity(r, opts) {
 		slog.Debug("backend proxy: authenticated request bypasses shared cache", "path", backendPath)
 		return false
 	}
-	serveCacheableGet(w, r, targetURL, backendPath, resourceType, opts)
+	serveCacheableGet(w, r, targetURL, backendPath, class, opts)
 	return true
 }

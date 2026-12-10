@@ -174,3 +174,68 @@ func TestBackendProxyCache_identitiesNeverShareCacheEntries(t *testing.T) {
 		})
 	}
 }
+
+// countPath is an identity-free aggregate count query: the query shape the
+// researcher dashboard fires and the BFF may share across sessions.
+const countPath = "/proxy/fhir/QuestionnaireResponse?_tag=http%3A%2F%2Fkonsulin.care%2Ffhir%2FCodeSystem%2Fresearch-batch%7Cbatch-4&status=completed&_summary=count"
+
+// TestBackendProxyCache_authenticatedCountIsShared verifies an authenticated
+// aggregate count is stored on the first call and served to the next caller,
+// because a count Bundle carries no resources and no identity.
+func TestBackendProxyCache_authenticatedCountIsShared(t *testing.T) {
+	upstream := newCacheTestUpstream(t)
+	proxyURL := newCachedProxyServer(t, upstream.server.URL)
+
+	firstResp, _ := doRequest(t, proxyURL, countPath, "Bearer researcher-a", "")
+	secondResp, _ := doRequest(t, proxyURL, countPath, "Bearer researcher-b", "")
+
+	if got := firstResp.Header.Get("X-Cache"); got != "MISS" {
+		t.Fatalf("expected first count X-Cache MISS, got %q", got)
+	}
+	if got := secondResp.Header.Get("X-Cache"); got != "HIT" {
+		t.Fatalf("expected second count X-Cache HIT across sessions, got %q", got)
+	}
+	if got := upstream.count("/fhir/QuestionnaireResponse"); got != 1 {
+		t.Fatalf("expected one upstream count request, got %d", got)
+	}
+}
+
+// TestBackendProxyCache_authenticatedCatalogStillBypasses verifies the
+// anonymous-only rule still holds for public catalog reads, whose bodies are
+// projected per identity.
+func TestBackendProxyCache_authenticatedCatalogStillBypasses(t *testing.T) {
+	upstream := newCacheTestUpstream(t)
+	proxyURL := newCachedProxyServer(t, upstream.server.URL)
+	const path = "/proxy/fhir/ResearchStudy?_tag=research"
+
+	for i := 0; i < 2; i++ {
+		resp, body := doRequest(t, proxyURL, path, "Bearer researcher", "")
+		if got := resp.Header.Get("X-Cache"); got != "" {
+			t.Errorf("request %d: expected no X-Cache on authenticated catalog read, got %q", i, got)
+		}
+		if body != ownerBody {
+			t.Errorf("request %d: expected owner body, got %q", i, body)
+		}
+	}
+	if got := upstream.count("/fhir/ResearchStudy"); got != 2 {
+		t.Fatalf("expected 2 upstream catalog requests, got %d", got)
+	}
+}
+
+// TestBackendProxyCache_identityCountNotStored verifies a count query carrying
+// an identity param is never cached, so per-person totals cannot leak.
+func TestBackendProxyCache_identityCountNotStored(t *testing.T) {
+	upstream := newCacheTestUpstream(t)
+	proxyURL := newCachedProxyServer(t, upstream.server.URL)
+	const path = "/proxy/fhir/QuestionnaireResponse?_summary=count&subject=Patient%2Fabc"
+
+	for i := 0; i < 2; i++ {
+		resp, _ := doRequest(t, proxyURL, path, "Bearer researcher", "")
+		if got := resp.Header.Get("X-Cache"); got != "" {
+			t.Errorf("request %d: expected no X-Cache for an identity count, got %q", i, got)
+		}
+	}
+	if got := upstream.count("/fhir/QuestionnaireResponse"); got != 2 {
+		t.Fatalf("expected 2 upstream identity count requests, got %d", got)
+	}
+}
