@@ -151,7 +151,7 @@ describe('JoinedStudyCard', () => {
     expect(screen.queryByTestId('joined-card-progress')).toBeNull();
   });
 
-  it('shows the findings row only when the study has findings', () => {
+  it('links the findings row to the learning section when the study has findings', () => {
     renderCard();
     expect(screen.queryByTestId('joined-card-findings')).toBeNull();
 
@@ -167,9 +167,9 @@ describe('JoinedStudyCard', () => {
       })
     });
 
-    expect(
-      screen.getAllByTestId('joined-card-findings').at(-1)
-    ).toHaveTextContent('2 findings to read');
+    const link = screen.getAllByTestId('joined-card-findings').at(-1);
+    expect(link).toHaveAttribute('href', '/research#learning');
+    expect(link).toHaveTextContent('2 findings to read');
   });
 
   it('ends with the share footer button', () => {

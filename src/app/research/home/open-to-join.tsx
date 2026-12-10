@@ -14,6 +14,7 @@ import {
 } from '@/services/api/research-counts';
 import type { StudyProgress } from '@/utils/fhir/research';
 import { researcherStudyStatus } from '@/utils/fhir/researcher-study-status';
+import { readFindings } from '@/utils/fhir/study-findings';
 import { readStudyProfile } from '@/utils/fhir/study-profile';
 import { localDateOf } from '@/utils/local-date';
 import Link from 'next/link';
@@ -145,6 +146,26 @@ function MetaLine({
 }
 
 /**
+ * Findings line of an open-to-join card: how many findings the study has
+ * published, used as a reason to join.
+ *
+ * @param props - Study to read the findings from.
+ * @returns The findings line, or null when the study published none.
+ */
+function FindingsLine({ progress }: Readonly<{ progress: StudyProgress }>) {
+  const t = useTranslations('research');
+  const count = readFindings(progress.study).length;
+  if (count === 0) return null;
+  return (
+    <p data-testid='open-card-findings' className='text-charcoal-600 text-xs'>
+      {t(count === 1 ? 'open_card.findings_one' : 'open_card.findings_other', {
+        count
+      })}
+    </p>
+  );
+}
+
+/**
  * One open-to-join study card: kicker, whole-card title link with chevron,
  * status chip, batch segments, meta line and the unattributed share footer.
  *
@@ -183,6 +204,7 @@ function StudyCard({
       <StudyStatusChip status={status} />
       <BatchSegments batches={progress.batches} today={today} />
       <MetaLine progress={progress} minutes={minutesOf(progress, titleMap)} />
+      <FindingsLine progress={progress} />
       {tookPart === null ? null : (
         <p className='text-charcoal-600 text-xs'>
           {t('open_card.took_part', { count: tookPart })}

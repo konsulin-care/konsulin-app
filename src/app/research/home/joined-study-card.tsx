@@ -13,6 +13,7 @@ import { getNextBatch } from '@/utils/fhir/research-schedule';
 import { readFindings } from '@/utils/fhir/study-findings';
 import { readStudyProfile } from '@/utils/fhir/study-profile';
 import { formatBatchDate } from '@/utils/format-batch-date';
+import Link from 'next/link';
 
 /** Props of the joined study card on the participant home. */
 export interface JoinedStudyCardProps {
@@ -190,19 +191,24 @@ function ProgressRow({ progress }: Readonly<{ progress: StudyProgress }>) {
 }
 
 /**
- * Findings row, rendered only when the study has posted findings.
+ * Findings row linking to the learning section, rendered only when the study
+ * has posted findings.
  *
  * @param props - Study to read the findings from.
- * @returns The findings row, or null when there is nothing to read.
+ * @returns The findings link, or null when there is nothing to read.
  */
 function FindingsRow({ progress }: Readonly<{ progress: StudyProgress }>) {
   const t = useTranslations('research');
   const count = readFindings(progress.study).length;
   if (count === 0) return null;
   return (
-    <p data-testid='joined-card-findings' className={BODY_CLASS}>
+    <Link
+      data-testid='joined-card-findings'
+      href='/research#learning'
+      className={`${BODY_CLASS} font-medium underline underline-offset-4`}
+    >
       {t('joined_card.findings_to_read', { count })}
-    </p>
+    </Link>
   );
 }
 

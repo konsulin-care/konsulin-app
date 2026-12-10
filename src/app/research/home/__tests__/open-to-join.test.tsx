@@ -177,6 +177,34 @@ describe('OpenToJoin', () => {
     expect(screen.queryByRole('link', { name: 'View study' })).toBeNull();
   });
 
+  it('shows the published finding count as a reason to join', () => {
+    const study = KONSULIN_STUDY(1);
+    renderSection({
+      studies: [
+        {
+          ...study,
+          study: {
+            ...study.study,
+            note: [
+              { text: 'Sleep improved.', time: '2026-07-05T10:00:00Z' },
+              { text: 'Mood held steady.', time: '2026-07-06T10:00:00Z' }
+            ]
+          }
+        }
+      ]
+    });
+
+    expect(screen.getByTestId('open-card-findings')).toHaveTextContent(
+      '2 findings to read'
+    );
+  });
+
+  it('shows no findings line when the study published none', () => {
+    renderSection({ studies: [KONSULIN_STUDY(1)] });
+
+    expect(screen.queryByTestId('open-card-findings')).toBeNull();
+  });
+
   it('shows the batch position and time estimate as its meta line', () => {
     renderSection({ studies: [KONSULIN_STUDY(1)] });
 
