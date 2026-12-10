@@ -399,6 +399,8 @@
     "delta_same": "Same as last week",
     "no_responses": "No responses yet",
     "closing_next": "Closing next",
+    "batch_closes": "Batch {index} · closes {date}",
+    "write_finding": "Write finding",
     "days_left": "{count} days left · {title}",
     "days_left_one": "1 day left · {title}",
     "closes_today": "Closes today · {title}",

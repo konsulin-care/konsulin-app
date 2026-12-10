@@ -399,6 +399,8 @@
     "delta_same": "Sama dengan minggu lalu",
     "no_responses": "Belum ada respons",
     "closing_next": "Segera ditutup",
+    "batch_closes": "Batch {index} · tutup {date}",
+    "write_finding": "Tulis temuan",
     "days_left": "{count} hari lagi · {title}",
     "days_left_one": "1 hari lagi · {title}",
     "closes_today": "Tutup hari ini · {title}",

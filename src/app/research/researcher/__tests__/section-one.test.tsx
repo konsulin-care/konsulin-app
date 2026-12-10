@@ -72,7 +72,7 @@ describe('GetStartedCard', () => {
 });
 
 describe('AtAGlance', () => {
-  it('summarizes open batches and findings due, with the first due link', () => {
+  it('keeps the plain-language summary in the DOM as visually hidden text', () => {
     mockUseResponseTrend.mockReturnValue({ thisWeek: 11, lastWeek: 1 });
 
     const studies = [
@@ -93,22 +93,19 @@ describe('AtAGlance', () => {
       />
     );
 
-    expect(screen.getByTestId('glance-summary')).toHaveTextContent(
-      '2 batches open. 1 finding to write.'
-    );
+    const summary = screen.getByTestId('glance-summary');
+    expect(summary).toHaveTextContent('2 batches open. 1 finding to write.');
+    expect(summary).toHaveClass('sr-only');
     expect(screen.getByTestId('glance-this-week')).toHaveTextContent(
       'This week11 responses+10 from last week'
     );
-
-    const link = screen.getByRole('link');
-    expect(link).toHaveAttribute('href', '#study-study-a');
     expect(mockUseResponseTrend).toHaveBeenCalledWith(
       ['study-a', 'study-b'],
       '2026-02-10'
     );
   });
 
-  it('links the findings tile to the oldest study owing a finding', () => {
+  it('shows the owed count, oldest batch and a manage link in the findings cell', () => {
     mockUseResponseTrend.mockReturnValue({ thisWeek: 4, lastWeek: 6 });
 
     const studies = [
@@ -116,7 +113,7 @@ describe('AtAGlance', () => {
         { id: 'a-open', start: '2026-02-01', end: '2026-02-28' }
       ]),
       makeStudy('study-b', [
-        { id: 'b-closed', start: '2026-01-01', end: '2026-01-31' }
+        { id: 'b-closed', start: '2026-01-01', end: '2026-01-15' }
       ]),
       makeStudy('study-c', [
         { id: 'c-closed', start: '2026-01-01', end: '2026-01-31' }
@@ -125,16 +122,23 @@ describe('AtAGlance', () => {
 
     render(<AtAGlance studies={studies} today='2026-02-10' />);
 
-    expect(screen.getByTestId('glance-summary')).toHaveTextContent(
-      '1 batch open. 2 findings to write.'
+    const tile = screen.getByTestId('glance-findings');
+    expect(tile).toHaveTextContent('Findings to write2');
+    expect(tile).toHaveTextContent(
+      `Oldest: Batch 1, closed ${formatBatchDate('2026-01-15', 'id')}`
     );
-    expect(screen.getByTestId('glance-this-week')).toHaveTextContent(
-      '-2 from last week'
+    expect(tile).toHaveClass('bg-accent');
+    expect(within(tile).getByRole('link')).toHaveAttribute(
+      'href',
+      '/research/manage?id=study-b'
     );
-    expect(screen.getByRole('link')).toHaveAttribute('href', '#study-study-b');
+    expect(screen.getByTestId('glance-this-week')).not.toHaveClass('bg-accent');
+    expect(screen.getByTestId('glance-closing-next')).not.toHaveClass(
+      'bg-accent'
+    );
   });
 
-  it('shows the closing date and days left for the soonest open batch', () => {
+  it('shows the days remaining and the batch-close meta line for the soonest open batch', () => {
     mockUseResponseTrend.mockReturnValue({ thisWeek: 2, lastWeek: 2 });
 
     render(
@@ -149,8 +153,9 @@ describe('AtAGlance', () => {
     );
 
     const tile = screen.getByTestId('glance-closing-next');
-    expect(tile).toHaveTextContent(formatBatchDate('2026-02-14', 'id'));
-    expect(tile).toHaveTextContent('4 days left · Study study-a');
+    expect(tile).toHaveTextContent(
+      `Closing next4Batch 1 · closes ${formatBatchDate('2026-02-14', 'id')}`
+    );
   });
 
   it('shows nothing open and the next opening date when no batch is open', () => {
@@ -174,33 +179,7 @@ describe('AtAGlance', () => {
     );
   });
 
-  it('shows the oldest owed batch with an accent fill and a study link', () => {
-    mockUseResponseTrend.mockReturnValue({ thisWeek: 3, lastWeek: 3 });
-
-    const studies = [
-      makeStudy('study-a', [
-        { id: 'a-closed', start: '2026-01-01', end: '2026-01-15' }
-      ]),
-      makeStudy('study-b', [
-        { id: 'b-open', start: '2026-02-01', end: '2026-02-28' }
-      ])
-    ];
-
-    render(<AtAGlance studies={studies} today='2026-02-10' />);
-
-    const tile = screen.getByTestId('glance-findings');
-    expect(tile).toHaveTextContent('1');
-    expect(tile).toHaveTextContent(
-      `Oldest: Batch 1, closed ${formatBatchDate('2026-01-15', 'id')}`
-    );
-    expect(tile).toHaveClass('bg-accent');
-    expect(within(tile).getByRole('link')).toHaveAttribute(
-      'href',
-      '#study-study-a'
-    );
-  });
-
-  it('shows all caught up without an accent fill when nothing is owed', () => {
+  it('shows all caught up without an accent fill or action link when nothing is owed', () => {
     mockUseResponseTrend.mockReturnValue({ thisWeek: 1, lastWeek: 1 });
 
     render(
@@ -217,6 +196,7 @@ describe('AtAGlance', () => {
     const tile = screen.getByTestId('glance-findings');
     expect(tile).toHaveTextContent('All caught up');
     expect(tile).not.toHaveClass('bg-accent');
+    expect(within(tile).queryByRole('link')).not.toBeInTheDocument();
   });
 
   it('shows no responses when both weeks are zero', () => {

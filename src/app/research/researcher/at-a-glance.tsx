@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/i18n';
 import { useLocale } from '@/lib/locale';
 import { useResponseTrend } from '@/services/api/research-counts';
@@ -57,15 +58,39 @@ function trendMessage(
 }
 
 /**
- * Builds the sub-line for the closing-next tile.
+ * Finds the one-based index of the batch that is closing next.
+ *
+ * @param studies - Researcher studies shown on the page.
+ * @param closing - The open batch from `closingNext`.
+ * @returns The batch index, or undefined when the batch cannot be matched.
+ */
+function closingBatchIndex(
+  studies: readonly ResearchStudyWithBatches[],
+  closing: ClosingNext
+): number | undefined {
+  if ('opensOn' in closing) return undefined;
+  const entry = studies.find(
+    study => (study.study.id ?? '') === closing.studyId
+  );
+  if (entry === undefined) return undefined;
+  const index = entry.batches.findIndex(
+    batch => batch.end === closing.closesOn
+  );
+  return index === -1 ? undefined : index + 1;
+}
+
+/**
+ * Builds the meta line for the closing-next tile.
  *
  * @param closing - The open or upcoming batch from `closingNext`.
+ * @param batchIndex - One-based index of the open batch, when known.
  * @param locale - Active UI locale used for dates.
  * @param t - Translation function of the research namespace.
- * @returns The days-left, closes-today or next-opens message.
+ * @returns The batch-closes or next-opens message.
  */
 function closingNextSubline(
   closing: ClosingNext,
+  batchIndex: number | undefined,
   locale: ReturnType<typeof useLocale>,
   t: (key: string, values?: Record<string, string | number>) => string
 ): string {
@@ -74,13 +99,9 @@ function closingNextSubline(
       date: formatBatchDate(closing.opensOn, locale)
     });
   }
-  if (closing.daysLeft === 0) {
-    return t('glance.closes_today', { title: closing.title });
-  }
-  return t(pluralKey('glance.days_left', closing.daysLeft), {
-    count: closing.daysLeft,
-    title: closing.title
-  });
+  const date = formatBatchDate(closing.closesOn, locale);
+  if (batchIndex === undefined) return date;
+  return t('glance.batch_closes', { index: batchIndex, date });
 }
 
 /**
@@ -106,28 +127,29 @@ function findingsSubline(
 }
 
 /**
- * One at-a-glance tile: label, value, optional sub-line and link target.
+ * One quiet metric cell in the at-a-glance strip: label, value and sub-line.
  *
- * @param props - Test id, label, value, sub-line, link target and classes.
- * @returns The tile element.
+ * @param props - Test id, label, value, sub-line and classes.
+ * @returns The metric cell element.
  */
 function Stat({
   testId,
   label,
   value,
   subline,
-  href,
   className
 }: Readonly<{
   testId: string;
   label: string;
   value: ReactNode;
   subline?: ReactNode;
-  href?: string;
   className?: string;
 }>) {
-  const content = (
-    <>
+  return (
+    <div
+      data-testid={testId}
+      className={`flex flex-col gap-1 p-4 ${className ?? ''}`.trim()}
+    >
       <span className='text-muted-foreground text-xs font-bold tracking-wide uppercase'>
         {label}
       </span>
@@ -137,29 +159,15 @@ function Stat({
       {subline === undefined ? null : (
         <span className='text-charcoal-600 text-sm'>{subline}</span>
       )}
-    </>
-  );
-
-  return (
-    <div
-      data-testid={testId}
-      className={`flex flex-col gap-1 ${className ?? ''}`.trim()}
-    >
-      {href === undefined ? (
-        content
-      ) : (
-        <Link href={href} className='flex flex-col gap-1'>
-          {content}
-        </Link>
-      )}
     </div>
   );
 }
 
 /**
- * Researcher home at-a-glance card: a written summary plus the this-week
- * responses, the batch closing next and the findings still to write. The
- * findings tile links to the oldest study waiting for a finding.
+ * Researcher home at-a-glance card: the this-week responses, the batch closing
+ * next and the findings still to write. The findings cell is the only tinted
+ * cell and carries the action that opens the oldest study waiting for a
+ * finding. The written summary stays in the DOM for assistive technology.
  *
  * @param props - Studies and reference date.
  * @returns The at-a-glance card element.
@@ -191,15 +199,14 @@ export default function AtAGlance({
         });
   const noResponses = trend.thisWeek === 0 && trend.lastWeek === 0;
   const oldest = owed.oldest;
+  const batchIndex =
+    closing === null ? undefined : closingBatchIndex(studies, closing);
 
   return (
     <section
       data-testid='at-a-glance'
-      className='border-border bg-card grid grid-cols-1 gap-4 rounded-lg border p-4 sm:grid-cols-3'
+      className='border-border bg-card divide-border grid grid-cols-1 divide-y rounded-lg border sm:grid-cols-3 sm:divide-x sm:divide-y-0'
     >
-      <p data-testid='glance-summary' className='text-foreground sm:col-span-3'>
-        {openSummary} {dueSummary}
-      </p>
       <Stat
         testId='glance-this-week'
         label={t('glance.this_week')}
@@ -222,20 +229,40 @@ export default function AtAGlance({
         value={
           closing === null || 'opensOn' in closing
             ? t('glance.nothing_open')
-            : formatBatchDate(closing.closesOn, locale)
+            : closing.daysLeft
         }
         subline={
-          closing === null ? undefined : closingNextSubline(closing, locale, t)
+          closing === null
+            ? undefined
+            : closingNextSubline(closing, batchIndex, locale, t)
         }
       />
-      <Stat
-        testId='glance-findings'
-        label={t('glance.findings_to_write')}
-        value={owed.count}
-        subline={findingsSubline(owed, locale, t)}
-        href={oldest === undefined ? undefined : `#study-${oldest.studyId}`}
-        className={owed.count > 0 ? 'bg-accent' : undefined}
-      />
+      <div
+        data-testid='glance-findings'
+        className={`flex flex-col gap-2 p-4 ${
+          owed.count > 0 ? 'bg-accent' : ''
+        }`.trim()}
+      >
+        <span className='text-muted-foreground text-xs font-bold tracking-wide uppercase'>
+          {t('glance.findings_to_write')}
+        </span>
+        <span className='text-foreground text-2xl leading-tight font-bold'>
+          {owed.count}
+        </span>
+        <span className='text-charcoal-600 text-sm'>
+          {findingsSubline(owed, locale, t)}
+        </span>
+        {oldest === undefined ? null : (
+          <Button asChild variant='action' className='self-start'>
+            <Link href={`/research/manage?id=${oldest.studyId}`}>
+              {t('glance.write_finding')}
+            </Link>
+          </Button>
+        )}
+      </div>
+      <p data-testid='glance-summary' className='sr-only'>
+        {openSummary} {dueSummary}
+      </p>
     </section>
   );
 }
