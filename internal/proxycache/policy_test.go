@@ -1,6 +1,9 @@
 package proxycache
 
-import "testing"
+import (
+	"net/url"
+	"testing"
+)
 
 func TestCacheKeyCanonical(t *testing.T) {
 	tests := []struct {
@@ -84,6 +87,41 @@ func TestCacheable(t *testing.T) {
 			}
 			if gotType != tc.wantType {
 				t.Fatalf("Cacheable(%q, %q, %q) type = %q, want %q", tc.method, tc.path, tc.rawQuery, gotType, tc.wantType)
+			}
+		})
+	}
+}
+
+func TestClassify(t *testing.T) {
+	tagQuery := "_tag=" + url.QueryEscape("http://konsulin.care/fhir/CodeSystem/research-batch|batch-4") +
+		"&_tag=" + url.QueryEscape("http://konsulin.care/fhir/CodeSystem/research-milestone|batch-complete") +
+		"&status=completed&_summary=count"
+	tests := []struct {
+		name     string
+		method   string
+		path     string
+		rawQuery string
+		want     CacheClass
+		wantOK   bool
+	}{
+		{name: "questionnaire response count with tags", method: "GET", path: "/fhir/QuestionnaireResponse", rawQuery: tagQuery, want: ClassAggregateCount, wantOK: true},
+		{name: "research subject count", method: "GET", path: "/fhir/ResearchSubject", rawQuery: "_summary=count", want: ClassAggregateCount, wantOK: true},
+		{name: "research study with tag", method: "GET", path: "/fhir/ResearchStudy", rawQuery: "_tag=x%7Cy&_include=ResearchStudy%3Aprotocol", want: ClassPublicCatalog, wantOK: true},
+		{name: "questionnaire list", method: "GET", path: "/fhir/Questionnaire", rawQuery: "status=active", want: ClassPublicCatalog, wantOK: true},
+		{name: "count with subject identity", method: "GET", path: "/fhir/QuestionnaireResponse", rawQuery: "_summary=count&subject=Patient%2Fabc"},
+		{name: "count with has identity", method: "GET", path: "/fhir/QuestionnaireResponse", rawQuery: "_summary=count&_has%3AObservation%3Asubject%3Acode=abc"},
+		{name: "questionnaire response without count", method: "GET", path: "/fhir/QuestionnaireResponse", rawQuery: "status=completed"},
+		{name: "post rejected", method: "POST", path: "/fhir/QuestionnaireResponse", rawQuery: "_summary=count"},
+		{name: "practitioner rejected", method: "GET", path: "/fhir/Practitioner"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, ok := Classify(tc.method, tc.path, tc.rawQuery)
+			if ok != tc.wantOK {
+				t.Fatalf("Classify(%q, %q, %q) ok = %v, want %v", tc.method, tc.path, tc.rawQuery, ok, tc.wantOK)
+			}
+			if got != tc.want {
+				t.Fatalf("Classify(%q, %q, %q) class = %v, want %v", tc.method, tc.path, tc.rawQuery, got, tc.want)
 			}
 		})
 	}

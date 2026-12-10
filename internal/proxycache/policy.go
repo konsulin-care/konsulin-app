@@ -68,9 +68,52 @@ func CacheKey(path, rawQuery string) string {
 	return b.String()
 }
 
+// CacheClass tells how a cacheable request may be shared. Public catalog reads
+// are anonymous-only because the backend projects data per identity, while
+// aggregate counts carry no resources and no identity, so they may be shared
+// with any session.
+type CacheClass int
+
+const (
+	// ClassPublicCatalog marks a public catalog resource read.
+	ClassPublicCatalog CacheClass = iota
+	// ClassAggregateCount marks a `_summary=count` aggregate with no identity
+	// filter.
+	ClassAggregateCount
+)
+
+// aggregateCountTypes lists the resource types whose counts are cacheable but
+// whose resources are not.
+var aggregateCountTypes = map[string]struct{}{
+	"QuestionnaireResponse": {},
+	"ResearchSubject":       {},
+}
+
 // Cacheable reports whether a GET request for path and rawQuery may be served
 // from the shared proxy cache, returning the resource type when it may.
 func Cacheable(method, path, rawQuery string) (string, bool) {
+	resourceType, cacheable := cacheableType(method, path, rawQuery)
+	return resourceType, cacheable
+}
+
+// Classify reports whether a GET request for path and rawQuery may be served
+// from the shared proxy cache and which sharing class it belongs to. Aggregate
+// counts (`_summary=count` on QuestionnaireResponse or ResearchSubject) are
+// classed as counts; every other cacheable read is public catalog.
+func Classify(method, path, rawQuery string) (CacheClass, bool) {
+	resourceType, cacheable := cacheableType(method, path, rawQuery)
+	if !cacheable {
+		return ClassPublicCatalog, false
+	}
+	if _, isCount := aggregateCountTypes[resourceType]; isCount {
+		return ClassAggregateCount, true
+	}
+	return ClassPublicCatalog, true
+}
+
+// cacheableType applies the shared cacheability rules and reports the resource
+// type of a cacheable GET.
+func cacheableType(method, path, rawQuery string) (string, bool) {
 	if !strings.EqualFold(method, "GET") {
 		return "", false
 	}
@@ -92,7 +135,7 @@ func Cacheable(method, path, rawQuery string) (string, bool) {
 			return "", false
 		}
 	}
-	if resourceType == "QuestionnaireResponse" || resourceType == "ResearchSubject" {
+	if _, isCount := aggregateCountTypes[resourceType]; isCount {
 		if query.Get("_summary") != "count" {
 			return "", false
 		}
