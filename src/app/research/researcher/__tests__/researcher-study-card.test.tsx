@@ -1,12 +1,16 @@
 import type { ResearchStudyWithBatches } from '@/services/api/researcher';
 import { setResearchTarget } from '@/utils/fhir/research-target';
-import { render, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ResearcherStudyCard from '../researcher-study-card';
 
 const { mockUseStudyCardCounts } = vi.hoisted(() => ({
   mockUseStudyCardCounts: vi.fn()
 }));
+
+type EntriesCallback = (entries: IntersectionObserverEntry[]) => void;
+
+let observedCallback: EntriesCallback | undefined;
 
 vi.mock('@/i18n', async () => {
   const { createUseTranslationsMock } =
@@ -18,9 +22,44 @@ vi.mock('@/services/api/research-counts', () => ({
   useStudyCardCounts: (
     studyId?: string,
     batchId?: string,
-    options?: { includeCompletions?: boolean }
+    options?: { includeCompletions?: boolean; enabled?: boolean }
   ) => mockUseStudyCardCounts(studyId, batchId, options)
 }));
+
+/**
+ * Installs a controllable IntersectionObserver stub.
+ *
+ * @param visibleOnObserve - Whether observing reports an intersecting entry.
+ */
+function stubIntersectionObserver(visibleOnObserve: boolean): void {
+  observedCallback = undefined;
+  class MockIntersectionObserver {
+    observe = vi.fn((target: Element) => {
+      if (visibleOnObserve) {
+        observedCallback?.([
+          { isIntersecting: true, target } as IntersectionObserverEntry
+        ]);
+      }
+    });
+    unobserve = vi.fn();
+    disconnect = vi.fn();
+    constructor(callback: EntriesCallback) {
+      observedCallback = callback;
+    }
+  }
+
+  vi.stubGlobal(
+    'IntersectionObserver',
+    MockIntersectionObserver as unknown as typeof IntersectionObserver
+  );
+}
+
+/** Reports the card as visible to the registered intersection observer. */
+function reportVisible(): void {
+  act(() => {
+    observedCallback?.([{ isIntersecting: true } as IntersectionObserverEntry]);
+  });
+}
 
 /**
  * Builds a study with two batches and a participant target.
@@ -92,6 +131,7 @@ function makeThreeBatchStudy(): ResearchStudyWithBatches {
 describe('ResearcherStudyCard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    stubIntersectionObserver(true);
     mockUseStudyCardCounts.mockImplementation((_studyId, batchId) =>
       batchId
         ? {
@@ -107,6 +147,10 @@ describe('ResearcherStudyCard', () => {
             isPending: false
           }
     );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('renders pulsing skeletons instead of zeros while the card batch is pending', () => {
@@ -182,7 +226,8 @@ describe('ResearcherStudyCard', () => {
       'Findings 0 of 0'
     );
     expect(mockUseStudyCardCounts).toHaveBeenCalledWith('study-1', undefined, {
-      includeCompletions: false
+      includeCompletions: false,
+      enabled: true
     });
   });
 
@@ -193,17 +238,23 @@ describe('ResearcherStudyCard', () => {
     expect(screen.getByText('9 responses')).toBeInTheDocument();
     expect(screen.queryByTestId('participant-progress-scope')).toBeNull();
     expect(mockUseStudyCardCounts).toHaveBeenCalledWith('study-1', 'batch-2', {
-      includeCompletions: true
+      includeCompletions: true,
+      enabled: true
     });
   });
 
   it('issues one batch request per card carrying all three count entries', () => {
     render(<ResearcherStudyCard study={makeStudy()} today='2026-02-10' />);
 
-    expect(mockUseStudyCardCounts).toHaveBeenCalledTimes(1);
-    expect(mockUseStudyCardCounts).toHaveBeenCalledWith('study-1', 'batch-2', {
-      includeCompletions: true
-    });
+    const enabledCalls = mockUseStudyCardCounts.mock.calls.filter(
+      ([, , options]) => options?.enabled === true
+    );
+    expect(enabledCalls).toHaveLength(1);
+    expect(enabledCalls[0]).toEqual([
+      'study-1',
+      'batch-2',
+      { includeCompletions: true, enabled: true }
+    ]);
   });
 
   it('renders the response, completion and participant counts from that batch', () => {
@@ -218,7 +269,8 @@ describe('ResearcherStudyCard', () => {
     render(<ResearcherStudyCard study={makeStudy()} today='2025-12-01' />);
 
     expect(mockUseStudyCardCounts).toHaveBeenCalledWith('study-1', undefined, {
-      includeCompletions: false
+      includeCompletions: false,
+      enabled: true
     });
     expect(screen.queryByTestId('completions-row')).not.toBeInTheDocument();
   });
@@ -230,7 +282,8 @@ describe('ResearcherStudyCard', () => {
     expect(screen.getByText('9 responses')).toBeInTheDocument();
     expect(screen.queryByTestId('participant-progress-scope')).toBeNull();
     expect(mockUseStudyCardCounts).toHaveBeenCalledWith('study-1', 'batch-2', {
-      includeCompletions: true
+      includeCompletions: true,
+      enabled: true
     });
   });
 
@@ -239,7 +292,8 @@ describe('ResearcherStudyCard', () => {
 
     expect(screen.getByText('42 of 100 participants')).toBeInTheDocument();
     expect(mockUseStudyCardCounts).toHaveBeenCalledWith('study-1', 'batch-2', {
-      includeCompletions: true
+      includeCompletions: true,
+      enabled: true
     });
   });
 
@@ -261,7 +315,8 @@ describe('ResearcherStudyCard', () => {
       '7 finished'
     );
     expect(mockUseStudyCardCounts).toHaveBeenCalledWith('study-1', 'batch-3', {
-      includeCompletions: true
+      includeCompletions: true,
+      enabled: true
     });
   });
 
@@ -269,7 +324,8 @@ describe('ResearcherStudyCard', () => {
     render(<ResearcherStudyCard study={makeStudy()} today='2025-12-01' />);
 
     expect(mockUseStudyCardCounts).toHaveBeenCalledWith('study-1', undefined, {
-      includeCompletions: false
+      includeCompletions: false,
+      enabled: true
     });
     expect(screen.getByTestId('responses-row')).toHaveTextContent(
       '0 responses'
@@ -284,5 +340,44 @@ describe('ResearcherStudyCard', () => {
     const share = screen.getByRole('button', { name: 'Click to share' });
 
     expect(section.lastElementChild).toBe(share);
+  });
+
+  it('keeps the count bundle unrequested until the card reports itself visible', () => {
+    stubIntersectionObserver(false);
+    render(<ResearcherStudyCard study={makeStudy()} today='2026-02-10' />);
+
+    expect(mockUseStudyCardCounts).toHaveBeenCalledWith('study-1', 'batch-2', {
+      includeCompletions: true,
+      enabled: false
+    });
+
+    reportVisible();
+
+    expect(mockUseStudyCardCounts).toHaveBeenLastCalledWith(
+      'study-1',
+      'batch-2',
+      { includeCompletions: true, enabled: true }
+    );
+  });
+
+  it('renders counts restored from the persisted cache while never visible', () => {
+    stubIntersectionObserver(false);
+    mockUseStudyCardCounts.mockReturnValue({
+      responses: 9,
+      completions: 7,
+      participants: 42,
+      isPending: false
+    });
+
+    render(<ResearcherStudyCard study={makeStudy()} today='2026-02-10' />);
+
+    expect(mockUseStudyCardCounts).toHaveBeenCalledWith('study-1', 'batch-2', {
+      includeCompletions: true,
+      enabled: false
+    });
+    expect(screen.getByText('42 of 100 participants')).toBeInTheDocument();
+    expect(screen.getByText('9 responses')).toBeInTheDocument();
+    expect(screen.getByText('7 finished')).toBeInTheDocument();
+    expect(screen.queryByTestId('responses-skeleton')).not.toBeInTheDocument();
   });
 });

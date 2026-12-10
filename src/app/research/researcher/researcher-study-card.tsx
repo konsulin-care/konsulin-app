@@ -6,6 +6,7 @@ import ParticipantProgress from '@/app/research/researcher/participant-progress'
 import StudyShareButton from '@/app/research/researcher/study-share-button';
 import { StudyStatusChip } from '@/app/research/researcher/study-status-chip';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useInView } from '@/hooks/useInView';
 import { useTranslations } from '@/i18n';
 import { useLocale } from '@/lib/locale';
 import { useStudyCardCounts } from '@/services/api/research-counts';
@@ -120,13 +121,16 @@ export default function ResearcherStudyCard({
   const startedBatches = study.batches.filter(b => b.start <= reference);
   const focusStarted = startedBatches.some(b => b.id === focusBatch?.id);
 
+  const { ref: cardRef, isInView } = useInView<HTMLElement>();
   const { responses, completions, participants, isPending } =
     useStudyCardCounts(studyId, focusBatch?.id, {
-      includeCompletions: focusStarted
+      includeCompletions: focusStarted,
+      enabled: isInView
     });
 
   return (
     <section
+      ref={cardRef}
       data-testid='researcher-study-card'
       id={`study-${studyId}`}
       className={CARD_CLASS}
