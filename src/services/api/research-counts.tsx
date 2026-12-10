@@ -1,14 +1,27 @@
+/* eslint-disable max-lines -- count hooks share one cache snapshot policy; splitting them is out of scope here */
+import {
+  getRetryDelayMs,
+  isNetworkError,
+  isRateLimited,
+  MAX_RETRY_COUNT
+} from '@/lib/api-retry';
+import { getStatus } from '@/lib/connectivity';
+import type { RequestPriority } from '@/lib/request-limiter';
 import { FhirSystems } from '@/utils/fhir/extensions';
 import { toCanonicalQuestionnaireUrl } from '@/utils/fhir/questionnaire-url';
 import {
   BATCH_COMPLETE_CODE,
   STUDY_JOINED_CODE
 } from '@/utils/fhir/research-tags';
-import { useQuery } from '@tanstack/react-query';
+import {
+  useQuery,
+  useQueryClient,
+  type QueryClient
+} from '@tanstack/react-query';
 import type { Bundle } from 'fhir/r4';
 import { useMemo } from 'react';
 import { getAPI } from '../api';
-import { fetchCountBatch, type CountRequest } from './research-count-batch';
+import type { CountRequest, CountTotal } from './research-count-batch';
 
 /** Minimum visible completion total to avoid re-identifying individuals. */
 export const COMPLETION_COUNT_FLOOR = 5;
@@ -65,6 +78,105 @@ function tagToken(system: string, code: string): string {
   return encodeURIComponent(`${system}|${code}`);
 }
 
+/** True when the browser reports itself offline; skips bundle requests. */
+function isOffline(): boolean {
+  if (getStatus() === 'offline') return true;
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
+/**
+ * Packs count queries into one read-only FHIR batch bundle.
+ *
+ * @param requests - Count queries to send in request order.
+ * @returns A `type: 'batch'` bundle with one GET entry per query.
+ */
+function buildCountBatch(requests: readonly CountRequest[]): Bundle {
+  return {
+    resourceType: 'Bundle',
+    type: 'batch',
+    entry: requests.map(request => ({
+      request: { method: 'GET', url: request.url }
+    }))
+  };
+}
+
+/** Reads an entry's searchset total, treating a missing total as zero. */
+function readTotal(resource: unknown): number {
+  if (typeof resource !== 'object' || resource === null) return 0;
+  const total = (resource as { total?: unknown }).total;
+  return typeof total === 'number' && Number.isFinite(total) ? total : 0;
+}
+
+/**
+ * Fetches count queries in one batch at an explicit limiter priority.
+ * Per-entry failures are reported as absent (`total: null`) instead of thrown.
+ *
+ * @param requests - Count queries to send, in the order totals are wanted.
+ * @param priority - Limiter queue the batch is admitted to.
+ * @returns One `{ key, total }` per request; `total` is null when absent.
+ */
+async function fetchCountBundle(
+  requests: readonly CountRequest[],
+  priority: RequestPriority
+): Promise<CountTotal[]> {
+  if (requests.length === 0) return [];
+
+  const API = await getAPI();
+  const { data } = await API.post<Bundle>('/fhir', buildCountBatch(requests), {
+    priority
+  });
+  const entries = data.entry ?? [];
+
+  if (entries.length !== requests.length) {
+    throw new Error(
+      `Count batch entry count mismatch: expected ${requests.length}, received ${entries.length}`
+    );
+  }
+
+  return requests.map((request, index) => {
+    const entry = entries[index];
+    if (entry.response?.status !== '200') {
+      return { key: request.key, total: null };
+    }
+    return { key: request.key, total: readTotal(entry.resource) };
+  });
+}
+
+/**
+ * Decides whether a failed count bundle is worth retrying.
+ *
+ * @param failureCount - Retries already attempted.
+ * @param error - The failure from the batch request.
+ * @returns True when another attempt should run.
+ */
+function shouldRetryCountBundle(failureCount: number, error: unknown): boolean {
+  if (failureCount >= MAX_RETRY_COUNT || isOffline()) return false;
+  if (isNetworkError(error) || isRateLimited(error)) return true;
+  const status = (error as { response?: { status?: unknown } }).response
+    ?.status;
+  return typeof status === 'number' && status >= 500;
+}
+
+/** Shared retry policy giving the count bundles their own backoff. */
+const COUNT_BUNDLE_RETRY = {
+  retry: shouldRetryCountBundle,
+  retryDelay: (attempt: number) => getRetryDelayMs(attempt)
+};
+
+/**
+ * Returns the snapshot already hydrated into the query cache, if any.
+ *
+ * @param queryClient - Client hydrating the persisted snapshot.
+ * @param queryKey - Key of the count query.
+ * @returns The cached totals, or undefined when none were restored.
+ */
+function readSnapshot<T>(
+  queryClient: QueryClient,
+  queryKey: readonly unknown[]
+): T | undefined {
+  return queryClient.getQueryData<T>(queryKey);
+}
+
 /** Shifts an ISO `YYYY-MM-DD` date by a number of UTC days. */
 function shiftIsoDate(isoDate: string, days: number): string {
   const date = new Date(`${isoDate}T00:00:00Z`);
@@ -73,8 +185,7 @@ function shiftIsoDate(isoDate: string, days: number): string {
 }
 
 /**
- * Fetches completed responses and completions for a research batch via count
- * queries tagged with the batch (completions also the milestone).
+ * Fetches completed responses and completions for a research batch.
  *
  * @param batchId - Research batch id, or undefined to skip both queries.
  * @returns Counts for responses and completions, zero while pending.
@@ -121,10 +232,7 @@ export function useBatchCounts(batchId: string | undefined): BatchCounts {
 
 /**
  * Fetches completed response totals for the last two weeks across studies.
- *
- * Joins the study tag tokens into a single `_tag` OR list and bounds each
- * count query by authored dates, then sends both counts as entries of one
- * read-only FHIR batch request.
+ * Sends both counts as entries of one read-only FHIR batch request.
  *
  * @param studyIds - Research study ids; an empty list disables the query.
  * @param today - Today's date in `YYYY-MM-DD` form.
@@ -159,16 +267,29 @@ export function useResponseTrend(
     ];
   }, [enabled, lastWeekStart, tagList, weekStart]);
 
+  const queryClient = useQueryClient();
+  const queryKey = ['response-trend', tagList, weekStart] as const;
+
   const query = useQuery({
-    queryKey: ['response-trend', tagList, weekStart],
+    queryKey,
     enabled,
     staleTime: COUNT_STALE_TIME,
+    ...COUNT_BUNDLE_RETRY,
     queryFn: async (): Promise<ResponseTrendTotals> => {
-      const totals = await fetchCountBatch(requests);
-      return {
-        thisWeek: totals.find(entry => entry.key === 'this-week')?.total ?? 0,
-        lastWeek: totals.find(entry => entry.key === 'last-week')?.total ?? 0
-      };
+      const snapshot = readSnapshot<ResponseTrendTotals>(queryClient, queryKey);
+      if (isOffline()) {
+        return snapshot ?? { thisWeek: 0, lastWeek: 0 };
+      }
+      try {
+        const totals = await fetchCountBundle(requests, 'interactive');
+        return {
+          thisWeek: totals.find(entry => entry.key === 'this-week')?.total ?? 0,
+          lastWeek: totals.find(entry => entry.key === 'last-week')?.total ?? 0
+        };
+      } catch (error) {
+        if (isOffline() && snapshot) return snapshot;
+        throw error;
+      }
     }
   });
 
@@ -196,9 +317,6 @@ export function withKAnonymityFloor(
 /**
  * Builds the count path for participants who completed at least one batch.
  *
- * Joins the study tag tokens into one `_tag` OR list and requires the
- * study-joined milestone, completed status and a summary count.
- *
  * @param studyIds - Research study ids to include.
  * @returns The QuestionnaireResponse `_summary=count` request path.
  */
@@ -212,8 +330,6 @@ export function studyJoinedCountPath(studyIds: readonly string[]): string {
 
 /**
  * Fetches the participant count for a single study.
- *
- * Counts people who completed at least one batch, readable by guests.
  *
  * @param studyId - ResearchStudy id, or undefined to skip the query.
  * @param options - Optional query flags; `enabled: false` suppresses the request.
@@ -238,11 +354,6 @@ export function useStudyParticipantCount(
 
 /**
  * Fetches the three counts a researcher study card shows in one batch.
- *
- * Packs the focus-batch response count, its completion count and the study
- * participant count into a single read-only FHIR batch request, so a card
- * costs one round trip. The completion entry is omitted while the focus
- * batch has not started, and per-entry failures degrade to zero.
  *
  * @param studyId - ResearchStudy id for the participant count.
  * @param batchId - Focus batch id, or undefined when no batch started.
@@ -283,19 +394,43 @@ export function useStudyCardCounts(
     return list;
   }, [batchId, includeCompletions, studyId]);
 
+  const queryClient = useQueryClient();
+  const queryKey = [
+    'study-card-counts',
+    studyId,
+    batchId,
+    includeCompletions
+  ] as const;
+
   const query = useQuery({
-    queryKey: ['study-card-counts', studyId, batchId, includeCompletions],
+    queryKey,
     enabled,
     staleTime: COUNT_STALE_TIME,
+    ...COUNT_BUNDLE_RETRY,
     queryFn: async (): Promise<StudyCardCountTotals> => {
-      const totals = await fetchCountBatch(requests);
-      const totalOf = (key: string): number =>
-        totals.find(entry => entry.key === key)?.total ?? 0;
-      return {
-        responses: totalOf('responses'),
-        completions: totalOf('completions'),
-        participants: totalOf('participants')
+      const empty: StudyCardCountTotals = {
+        responses: 0,
+        completions: 0,
+        participants: 0
       };
+      const snapshot = readSnapshot<StudyCardCountTotals>(
+        queryClient,
+        queryKey
+      );
+      if (isOffline()) return snapshot ?? empty;
+      try {
+        const totals = await fetchCountBundle(requests, 'background');
+        const totalOf = (key: string): number =>
+          totals.find(entry => entry.key === key)?.total ?? 0;
+        return {
+          responses: totalOf('responses'),
+          completions: totalOf('completions'),
+          participants: totalOf('participants')
+        };
+      } catch (error) {
+        if (isOffline() && snapshot) return snapshot;
+        throw error;
+      }
     }
   });
 
@@ -312,10 +447,6 @@ export type PerQuestionnaireCounts = Map<string, number>;
 
 /**
  * Fetches completion counts per questionnaire for researcher view.
- *
- * Issues one `_summary=count&questionnaire=<canonical>` request per
- * questionnaire in parallel and returns a map of questionnaire id to count.
- * Results are cached for 30 minutes.
  *
  * @param questionnaireIds - Bare questionnaire ids in the batch.
  * @returns React Query result with a Map of questionnaire id to count.

@@ -206,6 +206,51 @@ describe('api request interceptor — background priority', () => {
 
     expect(acquireMock).toHaveBeenCalledWith('interactive');
   });
+
+  it('lets an explicit background priority override the URL heuristic', async () => {
+    const release = vi.fn();
+    acquireMock.mockImplementation(() => Promise.resolve(release));
+
+    const api = await getAPI({ proxy: true });
+    await api.request({
+      method: 'POST',
+      url: '/fhir',
+      data: { resourceType: 'Bundle', type: 'batch' },
+      priority: 'background',
+      adapter: config =>
+        Promise.resolve({
+          data: {},
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config
+        })
+    });
+
+    expect(acquireMock).toHaveBeenCalledWith('background');
+  });
+
+  it('lets an explicit interactive priority override the count heuristic', async () => {
+    const release = vi.fn();
+    acquireMock.mockImplementation(() => Promise.resolve(release));
+
+    const api = await getAPI({ proxy: true });
+    await api.request({
+      method: 'GET',
+      url: '/fhir/QuestionnaireResponse?_tag=x&_summary=count',
+      priority: 'interactive',
+      adapter: config =>
+        Promise.resolve({
+          data: {},
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config
+        })
+    });
+
+    expect(acquireMock).toHaveBeenCalledWith('interactive');
+  });
 });
 
 describe('api response interceptor — rate limit cooldown', () => {

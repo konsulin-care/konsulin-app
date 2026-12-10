@@ -17,6 +17,13 @@ import { toast } from 'react-toastify';
 import { ApiError, parseAxiosError } from './api-error';
 import type { RoleProfile } from './role-profiles';
 
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    /** Explicit limiter queue; overrides the URL-based priority heuristic. */
+    priority?: RequestPriority;
+  }
+}
+
 export interface UserProfile {
   userId: string;
   role_name?: string;
@@ -141,14 +148,23 @@ function retryAfterPauseMs(headers: unknown): number {
 const BACKGROUND_URL_MARKER = '_summary=count';
 
 /**
- * Decides the limiter queue for a request from its URL: aggregate count
- * queries are background, everything else is interactive.
+ * Decides the limiter queue for a request. An explicit `priority` on the
+ * request config wins; otherwise aggregate count queries are background and
+ * everything else is interactive.
  *
- * @param url - Request URL, relative to the instance base.
+ * @param config - Request config carrying the URL and optional priority.
  * @returns The priority queue the request joins.
  */
-function priorityOf(url: string | undefined): RequestPriority {
-  return url?.includes(BACKGROUND_URL_MARKER) ? 'background' : 'interactive';
+function priorityOf(config: {
+  url?: string;
+  priority?: RequestPriority;
+}): RequestPriority {
+  if (config.priority === 'background' || config.priority === 'interactive') {
+    return config.priority;
+  }
+  return config.url?.includes(BACKGROUND_URL_MARKER)
+    ? 'background'
+    : 'interactive';
 }
 
 /**
@@ -162,7 +178,7 @@ function priorityOf(url: string | undefined): RequestPriority {
 function setupLimiterInterceptors(instance: AxiosInstance) {
   instance.interceptors.request.use(async config => {
     const limited = config as LimitedConfig;
-    limited._releaseSlot = await requestLimiter.acquire(priorityOf(config.url));
+    limited._releaseSlot = await requestLimiter.acquire(priorityOf(config));
     return limited;
   });
 

@@ -10,6 +10,7 @@ import {
   useBatchCounts,
   usePerQuestionnaireCounts,
   useResponseTrend,
+  useStudyCardCounts,
   useStudyParticipantCount,
   withKAnonymityFloor
 } from '../research-counts';
@@ -18,6 +19,11 @@ vi.mock('@/services/api', () => ({
   getAPI: vi.fn()
 }));
 
+vi.mock('@/lib/connectivity', () => ({
+  getStatus: vi.fn(() => 'stable')
+}));
+
+import { getStatus } from '@/lib/connectivity';
 import { getAPI } from '@/services/api';
 
 const mockAxios = { get: vi.fn(), post: vi.fn() };
@@ -297,6 +303,7 @@ describe('useBatchCounts', () => {
 describe('useResponseTrend', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(getStatus).mockReturnValue('stable');
     vi.mocked(getAPI).mockResolvedValue(
       mockAxios as unknown as Awaited<ReturnType<typeof getAPI>>
     );
@@ -320,9 +327,10 @@ describe('useResponseTrend', () => {
 
     const tags = [studyTag('study-1'), studyTag('study-2')].join(',');
     expect(mockAxios.post).toHaveBeenCalledTimes(1);
-    const [path, bundle] = vi.mocked(mockAxios.post).mock.calls[0] as [
+    const [path, bundle, config] = vi.mocked(mockAxios.post).mock.calls[0] as [
       string,
-      Bundle
+      Bundle,
+      { priority?: string }
     ];
     expect(path).toBe('/fhir');
     expect(bundle).toMatchObject({ resourceType: 'Bundle', type: 'batch' });
@@ -330,7 +338,30 @@ describe('useResponseTrend', () => {
       `/fhir/QuestionnaireResponse?_tag=${tags}&status=completed&authored=ge2026-02-08&_summary=count`,
       `/fhir/QuestionnaireResponse?_tag=${tags}&status=completed&authored=ge2026-02-01&authored=lt2026-02-08&_summary=count`
     ]);
+    expect(config).toMatchObject({ priority: 'interactive' });
     expect(mockAxios.get).not.toHaveBeenCalled();
+  });
+
+  it('serves the persisted snapshot instead of posting while offline', async () => {
+    vi.mocked(getStatus).mockReturnValue('offline');
+    const queryClient = makeQueryClient();
+    queryClient.setQueryData(
+      ['response-trend', studyTag('study-1'), '2026-02-08'],
+      { thisWeek: 6, lastWeek: 4 },
+      { updatedAt: 0 }
+    );
+
+    const { result } = renderHook(
+      () => useResponseTrend(['study-1'], '2026-02-14'),
+      { wrapper: makeWrapper(queryClient) }
+    );
+
+    await waitFor(() => {
+      expect(getStatus).toHaveBeenCalled();
+    });
+    expect(result.current.thisWeek).toBe(6);
+    expect(result.current.lastWeek).toBe(4);
+    expect(mockAxios.post).not.toHaveBeenCalled();
   });
 
   it('exposes a pending flag while the batch is in flight', async () => {
@@ -369,6 +400,89 @@ describe('useResponseTrend', () => {
       lastWeek: 0,
       isPending: false
     });
+    expect(mockAxios.post).not.toHaveBeenCalled();
+  });
+});
+
+describe('useStudyCardCounts', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getStatus).mockReturnValue('stable');
+    vi.mocked(getAPI).mockResolvedValue(
+      mockAxios as unknown as Awaited<ReturnType<typeof getAPI>>
+    );
+  });
+
+  it('posts the card counts in one batch at background priority', async () => {
+    mockAxios.post.mockResolvedValue({ data: makeBatchResponse([12, 4, 7]) });
+
+    const { result } = renderHook(
+      () => useStudyCardCounts('study-1', 'batch-1'),
+      { wrapper: makeWrapper(makeQueryClient()) }
+    );
+
+    await waitFor(() => {
+      expect(result.current).toEqual({
+        responses: 12,
+        completions: 4,
+        participants: 7,
+        isPending: false
+      });
+    });
+
+    expect(mockAxios.post).toHaveBeenCalledTimes(1);
+    const [path, bundle, config] = vi.mocked(mockAxios.post).mock.calls[0] as [
+      string,
+      Bundle,
+      { priority?: string }
+    ];
+    expect(path).toBe('/fhir');
+    expect(bundle).toMatchObject({ resourceType: 'Bundle', type: 'batch' });
+    expect(bundle.entry).toHaveLength(3);
+    expect(config).toMatchObject({ priority: 'background' });
+  });
+
+  it('retries a failed count bundle with backoff', async () => {
+    mockAxios.post
+      .mockRejectedValueOnce(
+        Object.assign(new Error('network down'), { code: 'ERR_NETWORK' })
+      )
+      .mockResolvedValueOnce({ data: makeBatchResponse([12, 4, 7]) });
+
+    const { result } = renderHook(
+      () => useStudyCardCounts('study-1', 'batch-1'),
+      { wrapper: makeWrapper(makeQueryClient()) }
+    );
+
+    await waitFor(
+      () => {
+        expect(result.current.responses).toBe(12);
+      },
+      { timeout: 3000 }
+    );
+    expect(mockAxios.post).toHaveBeenCalledTimes(2);
+  });
+
+  it('serves the persisted snapshot when the browser is offline', async () => {
+    vi.mocked(getStatus).mockReturnValue('offline');
+    const queryClient = makeQueryClient();
+    queryClient.setQueryData(
+      ['study-card-counts', 'study-1', 'batch-1', true],
+      { responses: 8, completions: 5, participants: 11 },
+      { updatedAt: 0 }
+    );
+
+    const { result } = renderHook(
+      () => useStudyCardCounts('study-1', 'batch-1'),
+      { wrapper: makeWrapper(queryClient) }
+    );
+
+    await waitFor(() => {
+      expect(getStatus).toHaveBeenCalled();
+    });
+    expect(result.current.responses).toBe(8);
+    expect(result.current.completions).toBe(5);
+    expect(result.current.participants).toBe(11);
     expect(mockAxios.post).not.toHaveBeenCalled();
   });
 });
