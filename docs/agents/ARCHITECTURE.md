@@ -64,26 +64,26 @@ clinic admins keep the dashboard home.
 
 # Key Decisions
 
-| Decision                         | ADR                                           |
-| -------------------------------- | --------------------------------------------- |
-| Responsive app shell             | `@docs/ADR/031-responsive-app-shell.md`       |
-| Research home + action bar       | `@docs/ADR/032-research-home-shell.md`        |
-| Study metadata mapping           | `@docs/ADR/033-study-metadata.md`             |
-| Primary action button per screen | `@docs/ADR/034-primary-action-button.md`      |
-| Researcher manage page           | `@docs/ADR/036-researcher-manage-page.md`     |
-| Batch mapped findings            | `@docs/ADR/038-batch-mapped-findings.md`      |
-| Research response tags           | `@docs/ADR/039-research-response-tags.md`     |
-| Hidden scrollbars                | `@docs/ADR/037-hidden-scrollbars.md`          |
-| Design token system              | `@docs/ADR/026-design-token-system.md`        |
-| Client cache persistence         | `@docs/ADR/028-client-cache-persistence.md`   |
-| BFF shared cache                 | `@docs/ADR/030-bff-shared-cache.md`           |
-| Read-only batch cache            | `@docs/ADR/035-read-only-batch-cache.md`      |
-| Interpretation engine            | `@docs/ADR/029-interpretation-engine.md`      |
-| Client-side data layer           | `@docs/ADR/013-client-side-data-layer.md`     |
-| Runtime configuration (env vars) | `@docs/ADR/012-runtime-configuration.md`      |
-| Anonymous session consolidation  | `@docs/ADR/016-anon-session-consolidation.md` |
-| Go BFF + Next.js static frontend | `@docs/ADR/015-go-bff-static-nextjs.md`       |
-| Role context switching           | `@docs/ADR/008-role-context-switching.md`     |
+| Decision                         | ADR                                                                           |
+| -------------------------------- | ----------------------------------------------------------------------------- |
+| Responsive app shell             | `@docs/ADR/031-responsive-app-shell.md`                                       |
+| Research home + action bar       | `@docs/ADR/032-research-home-shell.md`                                        |
+| Study metadata mapping           | `@docs/ADR/033-study-metadata.md`                                             |
+| Primary action button per screen | `@docs/ADR/034-primary-action-button.md`                                      |
+| Researcher manage page           | `@docs/ADR/036-researcher-manage-page.md`                                     |
+| Batch mapped findings            | `@docs/ADR/038-batch-mapped-findings.md`                                      |
+| Research response tags           | `@docs/ADR/039-research-response-tags.md`                                     |
+| Hidden scrollbars                | `@docs/ADR/037-hidden-scrollbars.md`                                          |
+| Design token system              | `@docs/ADR/026-design-token-system.md`                                        |
+| Client cache persistence         | `@docs/ADR/028-client-cache-persistence.md`                                   |
+| BFF cache (catalog + counts)     | `@docs/ADR/030-bff-shared-cache.md`, `@docs/ADR/040-aggregate-count-cache.md` |
+| Read-only batch cache            | `@docs/ADR/035-read-only-batch-cache.md`                                      |
+| Interpretation engine            | `@docs/ADR/029-interpretation-engine.md`                                      |
+| Client-side data layer           | `@docs/ADR/013-client-side-data-layer.md`                                     |
+| Runtime configuration (env vars) | `@docs/ADR/012-runtime-configuration.md`                                      |
+| Anonymous session consolidation  | `@docs/ADR/016-anon-session-consolidation.md`                                 |
+| Go BFF + Next.js static frontend | `@docs/ADR/015-go-bff-static-nextjs.md`                                       |
+| Role context switching           | `@docs/ADR/008-role-context-switching.md`                                     |
 
 # Data Flow
 

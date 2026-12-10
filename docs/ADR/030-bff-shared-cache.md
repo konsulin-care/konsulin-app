@@ -21,6 +21,10 @@ FHIR request, so it can serve these reads without touching the backend.
 Add a 24-hour in-memory cache in the BFF for GET requests that every role,
 including Guest, may read.
 
+> Superseded in part by `@docs/ADR/040-aggregate-count-cache.md`: identity-free
+> `_summary=count` queries are now served to authenticated sessions too, with a
+> 30-minute TTL. Every other rule below still holds.
+
 **Key**
 
 - The key is the request path plus the sorted query string.

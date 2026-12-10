@@ -7,6 +7,11 @@ date: 2026-08-14
 
 # Context
 
+> Superseded in part by `@docs/ADR/040-aggregate-count-cache.md`: the client
+> limiter now admits 5 requests per second with 3 in flight, background priority
+> for `_summary=count` requests, and a shared 429 cooldown. The single-scoped-query
+> rule and the 429-aware retry below still hold.
+
 The report page issued one `QuestionnaireResponse` search per questionnaire
 in the study (N parallel GETs), on top of the research-progress response
 search and the titles query. For a 5-questionnaire study this fired ~7 FHIR
