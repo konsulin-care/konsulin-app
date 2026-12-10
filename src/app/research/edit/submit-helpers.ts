@@ -1,3 +1,5 @@
+import { postStudyTransaction } from '@/app/research/organization-transaction';
+import type { StudyPartiesFormValues } from '@/app/research/study-parties-schema';
 import enToast from '@/messages/en/toast.json';
 import { getAPI } from '@/services/api';
 import { extractQuestionnaireId } from '@/utils/fhir/research';
@@ -10,7 +12,12 @@ import {
 import type { StudyProfileInput } from '@/utils/fhir/study-profile';
 import { applyStudyProfile } from '@/utils/fhir/study-profile';
 import type { QueryClient } from '@tanstack/react-query';
-import type { PlanDefinition, Reference, ResearchStudy } from 'fhir/r4';
+import type {
+  BundleEntry,
+  PlanDefinition,
+  Reference,
+  ResearchStudy
+} from 'fhir/r4';
 import { useRouter } from 'next/navigation';
 
 import { applyStudyParties } from '../study-parties-schema';
@@ -271,11 +278,7 @@ export function isBatchModified(
 /** Result of building plan entries for a transaction bundle. */
 export interface BuildPlanEntriesResult {
   /** Transaction entries for new or modified PlanDefinitions. */
-  entries: Array<{
-    fullUrl?: string;
-    resource: Record<string, unknown>;
-    request: { method: string; url: string };
-  }>;
+  entries: Array<BundleEntry<PlanDefinition>>;
   newPlanTempIds: Map<number, string>;
 }
 
@@ -341,9 +344,6 @@ export function buildPlanEntries(
   return { entries, newPlanTempIds };
 }
 
-/**
- * Submits the edit form as a FHIR transaction bundle.
- */
 /** Parameters for submitting an edit to an existing research study. */
 interface SubmitEditStudyParams {
   study: ResearchStudy;
@@ -358,9 +358,7 @@ interface SubmitEditStudyParams {
 }
 
 /** Toast messages keyed by translation key; avoids variable-key indexing. */
-const TOAST_MESSAGES = new Map<string, string>(
-  Object.entries(enToast as Record<string, string>)
-);
+const TOAST_MESSAGES = new Map(Object.entries(enToast));
 
 /** Resolves a toast key against the built-in English messages. */
 function defaultToast(key: string): string {
@@ -381,18 +379,30 @@ export async function submitEditStudy({
 }: SubmitEditStudyParams) {
   try {
     const API = await getAPI();
-    const { entries: planEntries, newPlanTempIds } = buildPlanEntries(
-      data,
-      planIds,
-      lockedBatchIndices,
-      planDefinitions
-    );
-    const studyEntry = buildStudyEntry(study, planIds, newPlanTempIds, data);
-    const entries = [studyEntry, ...planEntries];
-    await API.post('/fhir', {
-      resourceType: 'Bundle',
-      type: 'transaction',
-      entry: entries
+    const parties: StudyPartiesFormValues = {
+      principalInvestigatorRoleId: data.principalInvestigatorRoleId ?? '',
+      contactEmail: data.contactEmail ?? '',
+      sponsorOrganizationId: data.sponsorOrganizationId,
+      collaboratorRoleIds: data.collaboratorRoleIds ?? [],
+      collaboratorOrganizationIds: data.collaboratorOrganizationIds ?? [],
+      newOrganizations: data.newOrganizations ?? []
+    };
+    await postStudyTransaction(API, parties, resolved => {
+      const values: FormData = { ...data, ...resolved };
+      const { entries: planEntries, newPlanTempIds } = buildPlanEntries(
+        values,
+        planIds,
+        lockedBatchIndices,
+        planDefinitions
+      );
+      const studyEntry = buildStudyEntry(
+        study,
+        planIds,
+        newPlanTempIds,
+        values
+      );
+      const entries: BundleEntry[] = [studyEntry, ...planEntries];
+      return entries;
     });
     toast.success((tToast ?? defaultToast)('study_update_success'));
     await queryClient.invalidateQueries({ queryKey: ['researcher-dashboard'] });

@@ -112,6 +112,7 @@ export function mapToFormData(
     ethicsReference: metadata.ethicsReference,
     sharesFindings: metadata.sharesFindings ?? false,
     ...partiesFromStudy(study),
+    newOrganizations: [],
     batches: planDefinitions
       .toSorted((a, b) =>
         (a.effectivePeriod?.start ?? '').localeCompare(

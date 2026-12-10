@@ -1,9 +1,16 @@
 import { FhirExtensionUrls, FhirSystems } from '@/utils/fhir/extensions';
 import { getStudyCollaborators } from '@/utils/fhir/study-collaborators';
-import type { PlanDefinition, ResearchStudy } from 'fhir/r4';
-import { describe, expect, it, vi } from 'vitest';
+import type { Bundle, PlanDefinition, ResearchStudy } from 'fhir/r4';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { mapToFormData } from '../form-defaults';
 import type { FormData } from '../research-form';
-import { buildPlanEntries, buildStudyEntry } from '../submit-helpers';
+import {
+  buildPlanEntries,
+  buildStudyEntry,
+  submitEditStudy
+} from '../submit-helpers';
+
+const { mockPost } = vi.hoisted(() => ({ mockPost: vi.fn() }));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() })
@@ -14,8 +21,13 @@ vi.mock('react-toastify', () => ({
 }));
 
 vi.mock('@/services/api', () => ({
-  getAPI: () => Promise.resolve({ post: vi.fn() })
+  getAPI: () => Promise.resolve({ post: mockPost, get: vi.fn() })
 }));
+
+beforeEach(() => {
+  mockPost.mockReset();
+  mockPost.mockResolvedValue({ data: {} });
+});
 
 function makeStudy(overrides?: Partial<ResearchStudy>): ResearchStudy {
   return {
@@ -94,9 +106,7 @@ describe('buildPlanEntries', () => {
       method: 'PUT',
       url: 'PlanDefinition/plan-1'
     });
-    expect((result.entries[0].resource as Record<string, unknown>).id).toBe(
-      'plan-1'
-    );
+    expect(result.entries[0].resource?.id).toBe('plan-1');
     expect(result.newPlanTempIds.size).toBe(0);
   });
 
@@ -535,5 +545,84 @@ describe('buildStudyEntry', () => {
       start: '2026-01-01',
       end: '2026-09-30'
     });
+  });
+});
+
+describe('submitEditStudy', () => {
+  it('posts one transaction with organization, plan and study entries', async () => {
+    const organization = { key: 'new:org-1', name: 'New Organization' };
+    const data: FormData = {
+      title: 'Study',
+      description: 'Desc',
+      sponsorOrganizationId: organization.key,
+      collaboratorOrganizationIds: [organization.key],
+      collaboratorRoleIds: [],
+      newOrganizations: [organization],
+      batches: [makeBatch()]
+    };
+    const push = vi.fn();
+
+    await submitEditStudy({
+      study: makeStudy({ protocol: [] }),
+      planIds: [undefined],
+      lockedBatchIndices: [],
+      planDefinitions: [],
+      data,
+      router: { push } as unknown as ReturnType<
+        typeof import('next/navigation').useRouter
+      >,
+      queryClient: {
+        invalidateQueries: vi.fn().mockResolvedValue(undefined)
+      } as unknown as import('@tanstack/react-query').QueryClient
+    });
+
+    expect(mockPost).toHaveBeenCalledTimes(1);
+    const [path, bundle] = mockPost.mock.calls[0] as [string, Bundle];
+    expect(path).toBe('/fhir');
+    expect(bundle.type).toBe('transaction');
+
+    const entries = bundle.entry ?? [];
+    const organizationEntry = entries.find(
+      entry => entry.resource?.resourceType === 'Organization'
+    );
+    expect(organizationEntry?.request).toEqual({
+      method: 'POST',
+      url: 'Organization'
+    });
+    const organizationUrn = organizationEntry?.fullUrl;
+    expect(organizationUrn).toMatch(/^urn:uuid:/);
+
+    const planEntry = entries.find(
+      entry => entry.resource?.resourceType === 'PlanDefinition'
+    );
+    expect(planEntry?.request).toEqual({
+      method: 'POST',
+      url: 'PlanDefinition'
+    });
+
+    const studyEntry = entries.find(
+      entry => entry.resource?.resourceType === 'ResearchStudy'
+    );
+    expect(studyEntry?.request).toEqual({
+      method: 'PUT',
+      url: 'ResearchStudy/study-1'
+    });
+    const studyResource = studyEntry?.resource as ResearchStudy;
+    expect(studyResource.sponsor).toEqual({ reference: organizationUrn });
+    expect(getStudyCollaborators(studyResource)).toEqual([
+      { reference: organizationUrn }
+    ]);
+    expect(push).toHaveBeenCalledWith('/research');
+  });
+});
+
+describe('mapToFormData', () => {
+  it('returns an empty newOrganizations list for a stored study', () => {
+    const result = mapToFormData(
+      makeStudy({ sponsor: { reference: 'Organization/org-1' } }),
+      [makePlan()]
+    );
+
+    expect(result.newOrganizations).toEqual([]);
   });
 });
