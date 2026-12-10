@@ -12,6 +12,7 @@ import {
   useResponseTrend,
   useStudyCardCounts,
   useStudyParticipantCount,
+  useStudyResponseCount,
   withKAnonymityFloor
 } from '../research-counts';
 
@@ -231,6 +232,69 @@ describe('useStudyParticipantCount', () => {
   it('does not query when enabled is false', () => {
     const { result } = renderHook(
       () => useStudyParticipantCount('study-1', { enabled: false }),
+      { wrapper: makeWrapper(makeQueryClient()) }
+    );
+
+    expect(result.current.isPending).toBe(true);
+    expect(mockAxios.get).not.toHaveBeenCalled();
+  });
+});
+
+describe('useStudyResponseCount', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getAPI).mockResolvedValue(
+      mockAxios as unknown as Awaited<ReturnType<typeof getAPI>>
+    );
+  });
+
+  it('returns the completed response total from one study-tagged count request', async () => {
+    mockAxios.get.mockResolvedValue({ data: { total: 23 } });
+
+    const { result } = renderHook(() => useStudyResponseCount('study-1'), {
+      wrapper: makeWrapper(makeQueryClient())
+    });
+
+    await waitFor(() => {
+      expect(result.current.data).toBe(23);
+    });
+
+    expect(mockAxios.get).toHaveBeenCalledTimes(1);
+    expect(mockAxios.get).toHaveBeenCalledWith(
+      `/fhir/QuestionnaireResponse?_tag=${studyTag('study-1')}&status=completed&_summary=count`
+    );
+  });
+
+  it('uses a 30-minute staleTime', async () => {
+    mockAxios.get.mockResolvedValue({ data: { total: 23 } });
+
+    const queryClient = makeQueryClient();
+    const { result } = renderHook(() => useStudyResponseCount('study-1'), {
+      wrapper: makeWrapper(queryClient)
+    });
+
+    await waitFor(() => {
+      expect(result.current.data).toBe(23);
+    });
+
+    const query = queryClient
+      .getQueryCache()
+      .find({ queryKey: ['study-response-count', 'study-1'] });
+    expect(query?.observers[0]?.options.staleTime).toBe(THIRTY_MINUTES);
+  });
+
+  it('does not query when studyId is undefined', () => {
+    const { result } = renderHook(() => useStudyResponseCount(undefined), {
+      wrapper: makeWrapper(makeQueryClient())
+    });
+
+    expect(result.current.isPending).toBe(true);
+    expect(mockAxios.get).not.toHaveBeenCalled();
+  });
+
+  it('does not query when enabled is false', () => {
+    const { result } = renderHook(
+      () => useStudyResponseCount('study-1', { enabled: false }),
       { wrapper: makeWrapper(makeQueryClient()) }
     );
 

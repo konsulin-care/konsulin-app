@@ -369,6 +369,33 @@ export function useStudyParticipantCount(
 }
 
 /**
+ * Fetches the completed response count for a single study.
+ *
+ * @param studyId - ResearchStudy id, or undefined to skip the query.
+ * @param options - Optional query flags; `enabled: false` suppresses the request.
+ * @returns React Query result whose data is the completed response total.
+ */
+export function useStudyResponseCount(
+  studyId: string | undefined,
+  options?: { enabled?: boolean }
+) {
+  return useQuery({
+    queryKey: ['study-response-count', studyId],
+    enabled: Boolean(studyId) && (options?.enabled ?? true),
+    staleTime: COUNT_STALE_TIME,
+    queryFn: async (): Promise<number> => {
+      if (!studyId) return 0;
+      const API = await getAPI();
+      const studyTag = tagToken(FhirSystems.researchStudy, studyId);
+      const { data } = await API.get<Bundle>(
+        `/fhir/QuestionnaireResponse?_tag=${studyTag}&status=completed&_summary=count`
+      );
+      return data.total ?? 0;
+    }
+  });
+}
+
+/**
  * Fetches the three counts a researcher study card shows in one batch.
  *
  * @param studyId - ResearchStudy id for the participant count.
