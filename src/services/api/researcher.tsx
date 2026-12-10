@@ -229,15 +229,22 @@ export function researcherStudySearchPaths(
  * (principal investigator, sponsor, collaborator tags) whose bundles are
  * merged and de-duplicated by id. The participant total then comes from the
  * study-joined QuestionnaireResponse count across the merged study ids. No
- * count request is made when the researcher has no studies.
+ * count request is made when the researcher has no studies or when the caller
+ * opts out of the total, since per-study counts already populate the cards.
  *
  * @param practitionerId - FHIR Practitioner id of the researcher.
+ * @param options - Optional flags; `includeParticipantTotal: false` skips the
+ *   aggregate study-joined count and reports `totalParticipants` as 0.
  * @returns React Query result with ResearcherDashboardData.
  */
-export function useResearcherDashboard(practitionerId: string | undefined) {
+export function useResearcherDashboard(
+  practitionerId: string | undefined,
+  options?: { includeParticipantTotal?: boolean }
+) {
   const queryClient = useQueryClient();
+  const includeParticipantTotal = options?.includeParticipantTotal ?? true;
   return useQuery({
-    queryKey: ['researcher-dashboard', practitionerId],
+    queryKey: ['researcher-dashboard', practitionerId, includeParticipantTotal],
     enabled: Boolean(practitionerId),
     staleTime: 5 * 60_000,
     queryFn: async (): Promise<ResearcherDashboardData> => {
@@ -265,6 +272,14 @@ export function useResearcherDashboard(practitionerId: string | undefined) {
         return {
           ...empty,
           studies: await hydrateStudies(queryClient, API, empty.studies)
+        };
+      }
+
+      if (!includeParticipantTotal) {
+        const withoutTotal = parseResearcherDashboardBundle(studiesBundle, 0);
+        return {
+          ...withoutTotal,
+          studies: await hydrateStudies(queryClient, API, withoutTotal.studies)
         };
       }
 

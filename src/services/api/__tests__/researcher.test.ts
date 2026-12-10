@@ -460,6 +460,36 @@ describe('useResearcherDashboard requests', () => {
     expect(result.current.data?.totalParticipants).toBe(7);
   });
 
+  it('skips the joined count request when the participant total is disabled', async () => {
+    mockAxios.get.mockImplementation((url: string) => {
+      if (url.includes('/fhir/ResearchStudy?')) {
+        return Promise.resolve({
+          data: makeStudiesBundle(
+            [makeStudy('study-1'), makeStudy('study-2')],
+            []
+          )
+        });
+      }
+      return Promise.resolve({ data: { total: 7 } });
+    });
+
+    const { result } = renderHook(
+      () =>
+        useResearcherDashboard('prac-1', { includeParticipantTotal: false }),
+      { wrapper: makeWrapper(makeQueryClient()) }
+    );
+
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+
+    const urls = mockAxios.get.mock.calls.map(call => String(call[0]));
+    expect(urls.some(url => url.includes('/fhir/QuestionnaireResponse?'))).toBe(
+      false
+    );
+    expect(result.current.data?.totalParticipants).toBe(0);
+  });
+
   it('skips the count request and returns 0 when there are no studies', async () => {
     const { result } = renderHook(() => useResearcherDashboard('prac-1'), {
       wrapper: makeWrapper(makeQueryClient())

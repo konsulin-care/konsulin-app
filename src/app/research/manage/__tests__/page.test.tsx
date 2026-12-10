@@ -6,23 +6,30 @@ import type { Extension } from 'fhir/r4';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ManagePage from '../page';
 
-const { mockAuth, mockStudyId, mockPush, mockDashboard, mockRoles } =
-  vi.hoisted(() => ({
-    mockAuth: {
-      current: null as null | {
-        state: { userInfo?: { fhirId?: string; role_name?: string } };
-        isLoading: boolean;
-      }
-    },
-    mockStudyId: { current: 'study-1' },
-    mockPush: vi.fn(),
-    mockDashboard: {
-      current: { data: undefined as unknown, isLoading: false }
-    },
-    mockRoles: {
-      current: [] as Array<{ id: string; organizationId?: string }>
+const {
+  mockAuth,
+  mockStudyId,
+  mockPush,
+  mockDashboard,
+  mockDashboardArgs,
+  mockRoles
+} = vi.hoisted(() => ({
+  mockAuth: {
+    current: null as null | {
+      state: { userInfo?: { fhirId?: string; role_name?: string } };
+      isLoading: boolean;
     }
-  }));
+  },
+  mockStudyId: { current: 'study-1' },
+  mockPush: vi.fn(),
+  mockDashboard: {
+    current: { data: undefined as unknown, isLoading: false }
+  },
+  mockDashboardArgs: { current: [] as unknown[] },
+  mockRoles: {
+    current: [] as Array<{ id: string; organizationId?: string }>
+  }
+}));
 
 vi.mock('@/context/auth/authContext', async () => {
   const { researcherAuthMock } =
@@ -43,7 +50,10 @@ vi.mock('next/navigation', async () => {
 });
 
 vi.mock('@/services/api/researcher', () => ({
-  useResearcherDashboard: () => mockDashboard.current
+  useResearcherDashboard: (id?: string, options?: unknown) => {
+    mockDashboardArgs.current = [id, options];
+    return mockDashboard.current;
+  }
 }));
 
 vi.mock('@/services/api/researcher-roles', () => ({
@@ -150,10 +160,21 @@ describe('Manage Page', () => {
     mockStudyId.current = 'study-1';
     mockPush.mockClear();
     mockRoles.current = [];
+    mockDashboardArgs.current = [];
     mockDashboard.current = {
       data: { studies: [makeEntry('study-1'), makeEntry('study-2')] },
       isLoading: false
     };
+  });
+
+  it('requests the dashboard without the joined participant count', async () => {
+    renderWithQuery(<ManagePage />);
+
+    await screen.findByTestId('manage-study-view');
+
+    expect(mockDashboardArgs.current[1]).toEqual({
+      includeParticipantTotal: false
+    });
   });
 
   it('redirects non-researchers to the home page', async () => {

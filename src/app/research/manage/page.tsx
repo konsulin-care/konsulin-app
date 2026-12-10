@@ -70,7 +70,8 @@ export default function ManagePage() {
   const fhirId = authState?.userInfo?.fhirId;
 
   const { data, isLoading: isDashboardLoading } = useResearcherDashboard(
-    isResearcher ? fhirId : undefined
+    isResearcher ? fhirId : undefined,
+    { includeParticipantTotal: false }
   );
   const { data: researcherRoles = [] } = useResearcherRoles(fhirId);
 

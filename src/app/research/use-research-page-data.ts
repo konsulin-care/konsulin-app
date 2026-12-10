@@ -56,7 +56,9 @@ export function useResearchPageData(activeStudyId: string | null) {
   const { data: progress, isLoading } = useResearchProgress();
   const studies = useMemo(() => progress?.studies ?? EMPTY_STUDIES, [progress]);
   const { data: researcherData, isLoading: researcherLoading } =
-    useResearcherDashboard(isResearcher ? fhirId : undefined);
+    useResearcherDashboard(isResearcher ? fhirId : undefined, {
+      includeParticipantTotal: false
+    });
   const researcherStudies = useMemo(
     () => researcherData?.studies ?? EMPTY_RESEARCHER_STUDIES,
     [researcherData]
