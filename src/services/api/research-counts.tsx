@@ -4,7 +4,7 @@ import {
   BATCH_COMPLETE_CODE,
   STUDY_JOINED_CODE
 } from '@/utils/fhir/research-tags';
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import type { Bundle } from 'fhir/r4';
 import { useMemo } from 'react';
 import { getAPI } from '../api';
@@ -141,42 +141,6 @@ export function useResponseTrend(
     thisWeek: thisWeekQuery.data ?? 0,
     lastWeek: lastWeekQuery.data ?? 0
   };
-}
-
-/**
- * Fetches the completion total for each batch, in input order.
- *
- * Runs one batch-complete milestone count query per batch via useQueries and
- * returns the totals aligned with the input list (zero while pending).
- *
- * @param batchIds - Research batch ids to count completions for.
- * @returns One completion total per batch id, in input order.
- */
-export function useBatchCompletions(batchIds: string[]): number[] {
-  const milestoneTag = tagToken(
-    FhirSystems.researchMilestone,
-    BATCH_COMPLETE_CODE
-  );
-
-  const results = useQueries({
-    queries: batchIds.map(batchId => {
-      const batchTag = tagToken(FhirSystems.researchBatch, batchId);
-      return {
-        queryKey: ['batch-completions', batchId],
-        enabled: Boolean(batchId),
-        staleTime: COUNT_STALE_TIME,
-        queryFn: async (): Promise<number> => {
-          const API = await getAPI();
-          const { data } = await API.get<Bundle>(
-            `/fhir/QuestionnaireResponse?_tag=${batchTag}&_tag=${milestoneTag}&status=completed&_summary=count`
-          );
-          return data.total ?? 0;
-        }
-      };
-    })
-  });
-
-  return results.map(result => result.data ?? 0);
 }
 
 /**

@@ -6,7 +6,6 @@ import * as researchCounts from '../research-counts';
 import {
   COMPLETION_COUNT_FLOOR,
   studyJoinedCountPath,
-  useBatchCompletions,
   useBatchCounts,
   usePerQuestionnaireCounts,
   useResponseTrend,
@@ -64,6 +63,10 @@ describe('research-counts exports', () => {
 
   it('no longer exports useBatchParticipantCount', () => {
     expect(researchCounts).not.toHaveProperty('useBatchParticipantCount');
+  });
+
+  it('no longer exports useBatchCompletions', () => {
+    expect(researchCounts).not.toHaveProperty('useBatchCompletions');
   });
 });
 
@@ -316,38 +319,5 @@ describe('useResponseTrend', () => {
 
     expect(result.current).toEqual({ thisWeek: 0, lastWeek: 0 });
     expect(mockAxios.get).not.toHaveBeenCalled();
-  });
-});
-
-describe('useBatchCompletions', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(getAPI).mockResolvedValue(
-      mockAxios as unknown as Awaited<ReturnType<typeof getAPI>>
-    );
-  });
-
-  it('returns one milestone total per batch in input order', async () => {
-    mockAxios.get.mockImplementation((url: string) =>
-      Promise.resolve({
-        data: { total: url.includes(batchTag('batch-1')) ? 3 : 8 }
-      })
-    );
-
-    const { result } = renderHook(
-      () => useBatchCompletions(['batch-1', 'batch-2']),
-      { wrapper: makeWrapper(makeQueryClient()) }
-    );
-
-    await waitFor(() => {
-      expect(result.current).toEqual([3, 8]);
-    });
-
-    expect(mockAxios.get).toHaveBeenCalledWith(
-      `/fhir/QuestionnaireResponse?_tag=${batchTag('batch-1')}&_tag=${milestoneTag}&status=completed&_summary=count`
-    );
-    expect(mockAxios.get).toHaveBeenCalledWith(
-      `/fhir/QuestionnaireResponse?_tag=${batchTag('batch-2')}&_tag=${milestoneTag}&status=completed&_summary=count`
-    );
   });
 });
