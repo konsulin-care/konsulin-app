@@ -5,9 +5,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useTranslations } from '@/i18n';
 import type { FindingsFeedItem } from '@/utils/fhir/findings-feed';
 import { useState } from 'react';
-import ReactMarkdown from 'react-markdown';
+import FindingCard from './finding-card';
 
-/** Number of findings shown before the show-more button. */
+/** Number of finding threads shown before the show-more button. */
 const VISIBLE_LIMIT = 3;
 
 /** Props of the participant home findings section. */
@@ -20,75 +20,117 @@ export interface FindingsSectionProps {
   isError?: boolean;
 }
 
+/** One thread of findings: its newest post plus the older posts behind it. */
+interface FindingThread {
+  /** Stable key for the thread. */
+  key: string;
+  /** Newest post, rendered as the thread card. */
+  latest: FindingsFeedItem;
+  /** Older posts, newest first, revealed by the disclosure. */
+  earlier: FindingsFeedItem[];
+  /** True when the thread belongs to a study the viewer has not joined. */
+  locked: boolean;
+}
+
 /**
- * Blurred placeholder shown in place of a finding the viewer cannot read,
- * plus the hint to join the study. The real text never enters the DOM.
+ * Comparator ordering findings newest first.
  *
- * @returns The locked finding body.
+ * @param a - First finding.
+ * @param b - Second finding.
+ * @returns Negative when a is newer than b.
  */
-function LockedText() {
-  const t = useTranslations('research');
+function newestFirst(a: FindingsFeedItem, b: FindingsFeedItem): number {
+  return Date.parse(b.time) - Date.parse(a.time);
+}
+
+/**
+ * Groups feed items into one thread per thread id, newest post first.
+ *
+ * @param items - Feed items in display order.
+ * @returns Threads in the order their newest post appears in the feed.
+ */
+function groupThreads(items: readonly FindingsFeedItem[]): FindingThread[] {
+  const groups = new Map<string, FindingsFeedItem[]>();
+
+  for (const item of items) {
+    const key = item.threadId ?? `${item.studyId}:${item.time}`;
+    const posts = groups.get(key);
+    if (posts) posts.push(item);
+    else groups.set(key, [item]);
+  }
+
+  return [...groups].map(([key, posts]) => {
+    const sorted = posts.toSorted(newestFirst);
+    const latest = sorted[0];
+    return {
+      key,
+      latest,
+      earlier: sorted.slice(1),
+      locked: latest.locked === true
+    };
+  });
+}
+
+/**
+ * One thread card: the newest post in the finding card grammar, plus a
+ * disclosure that reveals the older posts of the same thread.
+ *
+ * @param props - Thread to render.
+ * @returns The thread list item.
+ */
+function ThreadCard({ thread }: Readonly<{ thread: FindingThread }>) {
+  const [open, setOpen] = useState(false);
+  const count = thread.earlier.length;
 
   return (
-    <div className='flex flex-col gap-2'>
-      <div
-        data-testid='findings-locked'
-        aria-hidden='true'
-        className='flex flex-col gap-1 blur-sm select-none'
-      >
-        <Skeleton className='h-4 w-4/5 rounded' />
-        <Skeleton className='h-4 w-3/5 rounded' />
-      </div>
-      <p className='text-charcoal-700 text-sm'>{t('findings.locked')}</p>
-    </div>
+    <li data-testid='findings-thread'>
+      <FindingCard item={thread.latest} />
+      {count === 0 ? null : (
+        <div className='pl-4'>
+          <Button
+            type='button'
+            variant='link'
+            data-testid='findings-earlier-toggle'
+            aria-expanded={open}
+            className='min-h-11'
+            onClick={() => setOpen(value => !value)}
+          >
+            {open ? 'Hide earlier updates' : `Earlier updates (${count})`}
+          </Button>
+          {open ? (
+            <div
+              data-testid='findings-earlier-posts'
+              className='flex flex-col gap-3'
+            >
+              {thread.earlier.map(post => (
+                <FindingCard key={`${post.time}-${post.text}`} item={post} />
+              ))}
+            </div>
+          ) : null}
+        </div>
+      )}
+    </li>
   );
 }
 
 /**
- * Renders one finding with its source line.
+ * One findings shelf: its threads in a list.
  *
- * @param props - Feed item to render.
- * @returns The finding list item.
+ * @param props - Shelf test id and threads to render.
+ * @returns The shelf list, or null when it has no threads.
  */
-function FindingCard({ item }: Readonly<{ item: FindingsFeedItem }>) {
-  const t = useTranslations('research');
-  const group = item.groupName ?? t('side_facts.run_by_fallback');
-  const source =
-    item.participantCount === undefined
-      ? t('findings.source_no_count', { study: item.studyTitle, group })
-      : t('findings.source', {
-          study: item.studyTitle,
-          group,
-          count: item.participantCount
-        });
+function Shelf({
+  testId,
+  threads
+}: Readonly<{ testId: string; threads: readonly FindingThread[] }>) {
+  if (threads.length === 0) return null;
 
   return (
-    <li
-      data-testid='findings-item'
-      className='border-border flex flex-col gap-1 border-b py-3 last:border-b-0'
-    >
-      {item.batchIndex === undefined ? null : (
-        <span
-          data-testid='findings-batch'
-          className='text-muted-foreground text-xs'
-        >
-          {t('findings.batch_label', { index: item.batchIndex })}
-        </span>
-      )}
-      {item.locked ? (
-        <LockedText />
-      ) : (
-        <div data-testid='findings-text' className='text-charcoal-700 text-sm'>
-          <ReactMarkdown>{item.text}</ReactMarkdown>
-        </div>
-      )}
-      <p
-        data-testid='findings-source'
-        className='text-muted-foreground text-xs'
-      >
-        {source}
-      </p>
-    </li>
+    <ul data-testid={testId} className='flex flex-col gap-3'>
+      {threads.map(thread => (
+        <ThreadCard key={thread.key} thread={thread} />
+      ))}
+    </ul>
   );
 }
 
@@ -127,9 +169,10 @@ function FindingsEmpty() {
 }
 
 /**
- * Participant home findings section: what the research team learned, in
- * everyday language. Three findings show first and Show more reveals the
- * rest. The heading comes from the page.
+ * Participant home findings section: joined threads first, then threads the
+ * viewer can unlock by joining. Each thread shows its newest post with an
+ * earlier-updates disclosure, and Show more reveals the rest of the threads.
+ * The heading comes from the page.
  *
  * @param props - Feed items and loading/error state.
  * @returns The section element.
@@ -157,8 +200,15 @@ export default function FindingsSection({
   }
   if (items.length === 0) return <FindingsEmpty />;
 
-  const visible = expanded ? items : items.slice(0, VISIBLE_LIMIT);
-  const remaining = items.length - visible.length;
+  const threads = groupThreads(items);
+  const ordered = [
+    ...threads.filter(thread => !thread.locked),
+    ...threads.filter(thread => thread.locked)
+  ];
+  const visible = expanded ? ordered : ordered.slice(0, VISIBLE_LIMIT);
+  const joined = visible.filter(thread => !thread.locked);
+  const unlock = visible.filter(thread => thread.locked);
+  const remaining = ordered.length - visible.length;
 
   return (
     <section
@@ -166,11 +216,8 @@ export default function FindingsSection({
       aria-label={t('overview.get_back_findings')}
       className='flex flex-col gap-2'
     >
-      <ul className='flex flex-col'>
-        {visible.map(item => (
-          <FindingCard key={`${item.studyId}-${item.time}`} item={item} />
-        ))}
-      </ul>
+      <Shelf testId='findings-shelf-joined' threads={joined} />
+      <Shelf testId='findings-shelf-locked' threads={unlock} />
       {remaining > 0 ? (
         <Button
           type='button'
