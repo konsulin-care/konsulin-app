@@ -10,12 +10,14 @@ const {
   mockDispatch,
   mockPush,
   mockUseBatchCounts,
-  mockUseStudyParticipantCount
+  mockUseStudyParticipantCount,
+  mockUseStudyResponseCount
 } = vi.hoisted(() => ({
   mockDispatch: vi.fn(),
   mockPush: vi.fn(),
   mockUseBatchCounts: vi.fn(),
-  mockUseStudyParticipantCount: vi.fn()
+  mockUseStudyParticipantCount: vi.fn(),
+  mockUseStudyResponseCount: vi.fn()
 }));
 
 vi.mock('@/i18n', async () => {
@@ -52,8 +54,23 @@ vi.mock('@/context/fabContext', () => ({
 vi.mock('@/services/api/research-counts', () => ({
   useBatchCounts: (batchId?: string) => mockUseBatchCounts(batchId),
   useStudyParticipantCount: (studyId?: string) =>
-    mockUseStudyParticipantCount(studyId)
+    mockUseStudyParticipantCount(studyId),
+  useStudyResponseCount: (studyId?: string) =>
+    mockUseStudyResponseCount(studyId)
 }));
+
+vi.mock('@/services/api/questionnaire-info', () => ({
+  useQuestionnaireTitles: () => ({ data: new Map() })
+}));
+
+vi.mock('@/services/api/practitioner-photos', () => ({
+  usePractitionerPhotos: () => ({ data: {} })
+}));
+
+vi.mock('next/image', async () => {
+  const { createNextImageMock } = await import('@/__tests__/mocks/next-image');
+  return createNextImageMock();
+});
 
 vi.mock('@/services/api/research-findings', () => {
   class TestStudyConflictError extends Error {}
@@ -109,6 +126,7 @@ describe('ManageStudyView', () => {
     mockPush.mockClear();
     mockUseBatchCounts.mockReturnValue({ data: 7, isLoading: false });
     mockUseStudyParticipantCount.mockReturnValue({ data: 12 });
+    mockUseStudyResponseCount.mockReturnValue({ data: 10 });
   });
 
   it('dispatches the update primary with an export secondary', () => {
