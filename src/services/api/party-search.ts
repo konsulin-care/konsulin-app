@@ -29,6 +29,9 @@ export interface ResearcherSearchResult {
 /** Minimum trimmed query length before a search is issued. */
 const MIN_QUERY_LENGTH = 2;
 
+/** FHIR identifier system carrying the ROR id of an Organization. */
+export const ROR_SYSTEM = 'https://ror.org';
+
 /**
  * Extract the bare id from a FHIR reference such as `Organization/org-1`.
  *
@@ -68,6 +71,53 @@ export async function searchOrganizations(
         resource?.resourceType === 'Organization' && Boolean(resource.id)
     )
     .map(resource => ({ id: resource.id, name: resource.name ?? '' }));
+}
+
+/**
+ * Extract the ROR id from an Organization's identifiers.
+ *
+ * @param organization - The returned Organization.
+ * @returns The identifier value for the ROR system, or undefined.
+ */
+function rorIdOf(organization: Organization): string | undefined {
+  return organization.identifier?.find(
+    identifier => identifier.system === ROR_SYSTEM
+  )?.value;
+}
+
+/**
+ * Look up stored Organizations by their ROR ids in one request.
+ *
+ * The identifiers are sent comma-joined, which Blaze treats as an OR match.
+ * Returns an empty map without a request when the id list is empty.
+ *
+ * @param API - The authenticated FHIR client.
+ * @param rorIds - ROR suffixes to resolve.
+ * @returns ROR id to stored Organization id and name.
+ */
+export async function findOrganizationsByRorIds(
+  API: AxiosInstance,
+  rorIds: string[]
+): Promise<Map<string, OrganizationSearchResult>> {
+  const result = new Map<string, OrganizationSearchResult>();
+  if (rorIds.length === 0) return result;
+
+  const identifiers = rorIds
+    .map(id => encodeURIComponent(`${ROR_SYSTEM}|${id}`))
+    .join(',');
+  const response = await API.get<Bundle<Organization>>(
+    `/fhir/Organization?identifier=${identifiers}&_count=${rorIds.length}`
+  );
+
+  for (const entry of response.data.entry ?? []) {
+    const resource = entry.resource;
+    if (resource?.resourceType !== 'Organization' || !resource.id) continue;
+    const rorId = rorIdOf(resource);
+    if (!rorId) continue;
+    result.set(rorId, { id: resource.id, name: resource.name ?? '' });
+  }
+
+  return result;
 }
 
 /**
