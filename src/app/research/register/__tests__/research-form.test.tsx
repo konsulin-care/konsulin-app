@@ -7,7 +7,7 @@ import {
   getWhoCanJoin
 } from '@/utils/fhir/study-metadata';
 import { screen } from '@testing-library/react';
-import type { ResearchStudy } from 'fhir/r4';
+import type { Bundle, PlanDefinition, ResearchStudy } from 'fhir/r4';
 import { useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -67,23 +67,44 @@ const mockField = {
 };
 
 /**
- * Build a post mock resolving a plan id for PlanDefinition and a study id
- * otherwise; it stays non-async because it never awaits.
- * @returns the mocked post function
+ * Build a transaction API mock: a post that accepts the bundle and a get
+ * returning no stored organizations.
+ * @returns the mocked API and its post mock
  */
-function mockPost() {
-  return vi.fn<
-    (
-      url: string,
-      body: Record<string, unknown>
-    ) => Promise<{ data: { id: string } }>
-  >((url: string) =>
-    Promise.resolve(
-      url === '/fhir/PlanDefinition'
-        ? { data: { id: 'plan-1' } }
-        : { data: { id: 'study-1' } }
-    )
+function mockAPI() {
+  const post = vi.fn<
+    (path: string, body: Bundle) => Promise<{ data: unknown }>
+  >(() => Promise.resolve({ data: {} }));
+  const get = vi.fn(() =>
+    Promise.resolve({
+      data: { resourceType: 'Bundle', type: 'searchset', entry: [] }
+    })
   );
+  return {
+    API: { post, get } as unknown as Parameters<typeof submitStudy>[0],
+    post
+  };
+}
+
+/**
+ * Read the transaction bundle of the first post call.
+ * @param post - the API post mock
+ * @returns the posted Bundle
+ */
+function postedBundle(post: ReturnType<typeof mockAPI>['post']): Bundle {
+  return post.mock.calls[0][1] as unknown as Bundle;
+}
+
+/**
+ * Read the ResearchStudy entry of a transaction bundle.
+ * @param bundle - the posted Bundle
+ * @returns the ResearchStudy resource
+ */
+function postedStudy(bundle: Bundle): ResearchStudy {
+  const entry = (bundle.entry ?? []).find(
+    item => item.resource?.resourceType === 'ResearchStudy'
+  );
+  return entry?.resource as unknown as ResearchStudy;
 }
 
 describe('register defaults', () => {
@@ -360,41 +381,31 @@ describe('submitStudy', () => {
     }
   ];
 
-  it('creates PlanDefinitions concurrently with index-derived titles and preserves batch order', async () => {
-    let inFlight = 0;
-    let maxInFlight = 0;
-    let planCallCount = 0;
-
-    const post = vi.fn<
-      (
-        url: string,
-        body: Record<string, unknown>
-      ) => Promise<{ data: { id: string } }>
-    >(async (url: string) => {
-      if (url === '/fhir/PlanDefinition') {
-        planCallCount += 1;
-        const callIndex = planCallCount;
-        inFlight += 1;
-        maxInFlight = Math.max(maxInFlight, inFlight);
-        // Later calls resolve earlier: only index-mapped results keep batch order
-        await new Promise(resolve => setTimeout(resolve, (4 - callIndex) * 5));
-        inFlight -= 1;
-        return { data: { id: `plan-${callIndex}` } };
-      }
-      return { data: { id: 'study-1' } };
-    });
-
-    const API = { post } as unknown as Parameters<typeof submitStudy>[0];
+  it('posts one transaction with plan, organization and study entries', async () => {
+    const { API, post } = mockAPI();
     const router = {
       push: vi.fn()
     } as unknown as Parameters<typeof submitStudy>[1]['router'];
+    const storageKey = 'research-form-test-user';
+    localStorage.setItem(storageKey, 'stale data');
     const data: FormData = {
       title: 'My Study',
       description: 'Study description',
+      targetParticipants: 120,
+      principalInvestigatorRoleId: 'role-1',
+      contactEmail: 'dr.sari@example.org',
+      sponsorOrganizationId: 'ror:05xyzab34',
+      collaboratorRoleIds: [],
+      collaboratorOrganizationIds: [],
+      newOrganizations: [
+        {
+          key: 'ror:05xyzab34',
+          name: 'Pending Institute',
+          rorId: '05xyzab34'
+        }
+      ],
       batches
     };
-    const storageKey = 'research-form-test-user';
-    localStorage.setItem(storageKey, 'stale data');
 
     await submitStudy(API, {
       data,
@@ -403,31 +414,50 @@ describe('submitStudy', () => {
       tToast: key => key
     });
 
-    // All PlanDefinition POSTs are issued before any resolves (Promise.all)
-    expect(maxInFlight).toBeGreaterThan(1);
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(post.mock.calls[0][0]).toBe('/fhir');
+    const bundle = postedBundle(post);
+    expect(bundle).toMatchObject({
+      resourceType: 'Bundle',
+      type: 'transaction'
+    });
 
-    const planPosts = post.mock.calls.filter(
-      ([url]) => url === '/fhir/PlanDefinition'
+    const entries = bundle.entry ?? [];
+    const orgEntries = entries.filter(
+      entry => entry.resource?.resourceType === 'Organization'
     );
-    expect(planPosts).toHaveLength(3);
-    expect(planPosts.map(([, body]) => body.title as string)).toEqual([
-      'Batch 1',
-      'Batch 2',
-      'Batch 3'
-    ]);
+    expect(orgEntries).toHaveLength(1);
+    expect(orgEntries[0].fullUrl).toMatch(/^urn:uuid:/);
+    expect(orgEntries[0].request).toEqual({
+      method: 'POST',
+      url: 'Organization',
+      ifNoneExist: 'identifier=https://ror.org|05xyzab34'
+    });
 
-    const studyPosts = post.mock.calls.filter(
-      ([url]) => url === '/fhir/ResearchStudy'
+    const planEntries = entries.filter(
+      entry => entry.resource?.resourceType === 'PlanDefinition'
     );
-    expect(studyPosts).toHaveLength(1);
-    const studyBody = studyPosts[0][1];
+    expect(planEntries).toHaveLength(3);
     expect(
-      (studyBody.protocol as Array<{ reference: string }>).map(p => p.reference)
-    ).toEqual([
-      'PlanDefinition/plan-1',
-      'PlanDefinition/plan-2',
-      'PlanDefinition/plan-3'
-    ]);
+      planEntries.map(entry => (entry.resource as PlanDefinition).title)
+    ).toEqual(['Batch 1', 'Batch 2', 'Batch 3']);
+    for (const entry of planEntries) {
+      expect(entry.fullUrl).toMatch(/^urn:uuid:/);
+      expect(entry.request).toEqual({ method: 'POST', url: 'PlanDefinition' });
+    }
+
+    const studyEntry = entries.find(
+      entry => entry.resource?.resourceType === 'ResearchStudy'
+    );
+    expect(studyEntry?.request).toEqual({
+      method: 'POST',
+      url: 'ResearchStudy'
+    });
+    const study = postedStudy(bundle);
+    expect(study.protocol?.map(ref => ref.reference)).toEqual(
+      planEntries.map(entry => entry.fullUrl)
+    );
+    expect(study.sponsor).toEqual({ reference: orgEntries[0].fullUrl });
 
     expect(localStorage.getItem(storageKey)).toBeNull();
     expect(toast.success).toHaveBeenCalledWith('research_create_success');
@@ -435,8 +465,7 @@ describe('submitStudy', () => {
   });
 
   it('posts a ResearchStudy with the target participants extension', async () => {
-    const post = mockPost();
-    const API = { post } as unknown as Parameters<typeof submitStudy>[0];
+    const { API, post } = mockAPI();
     const router = {
       push: vi.fn()
     } as unknown as Parameters<typeof submitStudy>[1]['router'];
@@ -460,13 +489,9 @@ describe('submitStudy', () => {
       tToast: key => key
     });
 
-    const studyPosts = post.mock.calls.filter(
-      ([url]) => url === '/fhir/ResearchStudy'
-    );
-    expect(studyPosts).toHaveLength(1);
-    const studyBody = studyPosts[0][1];
+    const study = postedStudy(postedBundle(post));
     const extension = (
-      studyBody.extension as Array<{
+      study.extension as Array<{
         url: string;
         valuePositiveInt?: number;
       }>
@@ -479,8 +504,7 @@ describe('submitStudy', () => {
   });
 
   it('posts the metadata and study parties without display fields', async () => {
-    const post = mockPost();
-    const API = { post } as unknown as Parameters<typeof submitStudy>[0];
+    const { API, post } = mockAPI();
     const router = {
       push: vi.fn()
     } as unknown as Parameters<typeof submitStudy>[1]['router'];
@@ -509,12 +533,7 @@ describe('submitStudy', () => {
       tToast: key => key
     });
 
-    const studyPosts = post.mock.calls.filter(
-      ([url]) => url === '/fhir/ResearchStudy'
-    );
-    expect(studyPosts).toHaveLength(1);
-    const body = studyPosts[0][1];
-    const study = body as unknown as ResearchStudy;
+    const study = postedStudy(postedBundle(post));
 
     expect(study.objective?.[0]?.name).toBe('Does sleep help?');
     expect(study.principalInvestigator).toEqual({
@@ -551,8 +570,7 @@ describe('submitStudy', () => {
   });
 
   it('posts no sponsor when no sponsor is selected', async () => {
-    const post = mockPost();
-    const API = { post } as unknown as Parameters<typeof submitStudy>[0];
+    const { API, post } = mockAPI();
     const router = {
       push: vi.fn()
     } as unknown as Parameters<typeof submitStudy>[1]['router'];
@@ -579,10 +597,7 @@ describe('submitStudy', () => {
       tToast: key => key
     });
 
-    const studyPosts = post.mock.calls.filter(
-      ([url]) => url === '/fhir/ResearchStudy'
-    );
-    expect(studyPosts).toHaveLength(1);
-    expect(studyPosts[0][1].sponsor).toBeUndefined();
+    const study = postedStudy(postedBundle(post));
+    expect(study.sponsor).toBeUndefined();
   });
 });

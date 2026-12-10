@@ -1,7 +1,9 @@
+import { postStudyTransaction } from '@/app/research/organization-transaction';
+import type { StudyPartiesFormValues } from '@/app/research/study-parties-schema';
 import { getAPI } from '@/services/api';
 import { setResearchTarget } from '@/utils/fhir/research-target';
 import { applyStudyProfile } from '@/utils/fhir/study-profile';
-import type { ResearchStudy } from 'fhir/r4';
+import type { BundleEntry, PlanDefinition, ResearchStudy } from 'fhir/r4';
 import type { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 import { applyStudyParties } from '../study-parties-schema';
@@ -15,44 +17,53 @@ export interface SubmitStudyOptions {
   tToast: (key: string) => string;
 }
 
+/** PlanDefinition transaction entries with their urn:uuid references. */
+interface PlanEntries {
+  /** POST entries for every batch, in batch order. */
+  entries: Array<BundleEntry<PlanDefinition>>;
+  /** Protocol references pointing at the urn:uuid fullUrls. */
+  protocol: NonNullable<ResearchStudy['protocol']>;
+}
+
 /**
- * Create one PlanDefinition per batch, keeping batch order in the result.
- * @param API - API client
+ * Build one PlanDefinition POST entry per batch, keeping batch order.
  * @param batches - batch form data
- * @returns PlanDefinition ids in batch order
+ * @returns the plan entries and the protocol references for the study
  */
-function createPlanDefinitions(
-  API: Awaited<ReturnType<typeof getAPI>>,
-  batches: FormData['batches']
-): Promise<(string | undefined)[]> {
-  return Promise.all(
-    batches.map(async (batch, index) => {
-      const res: { data: { id?: string } } = await API.post(
-        '/fhir/PlanDefinition',
-        {
-          resourceType: 'PlanDefinition',
-          title: `Batch ${index + 1}`,
-          status: 'active',
-          effectivePeriod: { start: batch.startDate, end: batch.endDate },
-          action: batch.questionnaireIds.map(qId => ({
-            definitionCanonical: `Questionnaire/${qId}`
-          }))
-        }
-      );
-      return res.data.id;
-    })
-  );
+function buildPlanEntries(batches: FormData['batches']): PlanEntries {
+  const entries = batches.map<BundleEntry<PlanDefinition>>((batch, index) => {
+    const tempId = crypto.randomUUID();
+    return {
+      fullUrl: `urn:uuid:${tempId}`,
+      resource: {
+        resourceType: 'PlanDefinition',
+        title: `Batch ${index + 1}`,
+        status: 'active',
+        effectivePeriod: { start: batch.startDate, end: batch.endDate },
+        action: batch.questionnaireIds.map(qId => ({
+          definitionCanonical: `Questionnaire/${qId}`
+        }))
+      },
+      request: { method: 'POST', url: 'PlanDefinition' }
+    };
+  });
+  return {
+    entries,
+    protocol: entries.flatMap(entry =>
+      entry.fullUrl ? [{ reference: entry.fullUrl }] : []
+    )
+  };
 }
 
 /**
  * Build the ResearchStudy resource for the submitted form.
  * @param data - form values
- * @param planIds - created PlanDefinition ids in batch order
+ * @param protocol - protocol references to the plan urn:uuids
  * @returns the ResearchStudy, with the target extension when a target is set
  */
 function buildStudy(
   data: FormData,
-  planIds: (string | undefined)[]
+  protocol: NonNullable<ResearchStudy['protocol']>
 ): ResearchStudy {
   const starts = data.batches
     .map(b => b.startDate)
@@ -66,9 +77,7 @@ function buildStudy(
     title: data.title,
     description: data.description,
     status: 'active',
-    protocol: planIds
-      .filter(id => id !== undefined)
-      .map(id => ({ reference: `PlanDefinition/${id}` })),
+    protocol,
     period: { start: starts[0], end: ends.at(-1) }
   };
   return data.targetParticipants === undefined
@@ -80,9 +89,14 @@ function buildStudy(
  * Apply the metadata and study parties of the form to a new study.
  * @param study - the base ResearchStudy
  * @param data - form values
+ * @param parties - party values with pending organizations resolved
  * @returns the study with profile and parties applied
  */
-function applyFormProfile(study: ResearchStudy, data: FormData): ResearchStudy {
+function applyFormProfile(
+  study: ResearchStudy,
+  data: FormData,
+  parties: StudyPartiesFormValues
+): ResearchStudy {
   const profiled = applyStudyProfile(study, {
     question: data.researchQuestion ?? '',
     whoCanJoin: data.whoCanJoin?.trim() || undefined,
@@ -90,17 +104,32 @@ function applyFormProfile(study: ResearchStudy, data: FormData): ResearchStudy {
     ethicsReference: data.ethicsReference?.trim() || undefined,
     sharesFindings: data.sharesFindings ?? false
   });
-  return applyStudyParties(profiled, {
+  return applyStudyParties(profiled, parties);
+}
+
+/**
+ * Build the study party values, including pending organizations.
+ * @param data - form values
+ * @returns the party values passed to the transaction resolver
+ */
+function buildParties(data: FormData): StudyPartiesFormValues {
+  return {
     principalInvestigatorRoleId: data.principalInvestigatorRoleId ?? '',
     contactEmail: data.contactEmail ?? '',
     sponsorOrganizationId: data.sponsorOrganizationId,
     collaboratorRoleIds: data.collaboratorRoleIds ?? [],
-    collaboratorOrganizationIds: data.collaboratorOrganizationIds ?? []
-  });
+    collaboratorOrganizationIds: data.collaboratorOrganizationIds ?? [],
+    newOrganizations: data.newOrganizations ?? []
+  };
 }
 
 /**
- * POST a new research study to the API.
+ * POST a new research study as one FHIR transaction.
+ *
+ * PlanDefinitions and the ResearchStudy are POSTed with urn:uuid fullUrls so
+ * the study protocol can reference the plans; pending organizations are
+ * created in the same transaction by `postStudyTransaction`.
+ *
  * @param API - API client
  * @param options - form data, router and toast translator
  * @returns nothing; clears the draft, toasts success and routes home
@@ -110,10 +139,16 @@ export const submitStudy = async (
   options: SubmitStudyOptions
 ) => {
   const { data, storageKey, router, tToast } = options;
-  const planIds = await createPlanDefinitions(API, data.batches);
-  const study = applyFormProfile(buildStudy(data, planIds), data);
 
-  await API.post('/fhir/ResearchStudy', study);
+  await postStudyTransaction(API, buildParties(data), resolved => {
+    const { entries, protocol } = buildPlanEntries(data.batches);
+    const study = applyFormProfile(buildStudy(data, protocol), data, resolved);
+    const studyEntry: BundleEntry<ResearchStudy> = {
+      resource: study,
+      request: { method: 'POST', url: 'ResearchStudy' }
+    };
+    return [...entries, studyEntry];
+  });
 
   localStorage.removeItem(storageKey);
   toast.success(tToast('research_create_success'));

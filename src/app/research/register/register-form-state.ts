@@ -32,6 +32,7 @@ export const EMPTY_FORM: FormData = {
   sponsorOrganizationId: undefined,
   collaboratorRoleIds: [],
   collaboratorOrganizationIds: [],
+  newOrganizations: [],
   batches: [{ startDate: '', endDate: '', questionnaireIds: [] }]
 };
 
