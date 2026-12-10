@@ -54,7 +54,7 @@ function dehydratedKeys(client: QueryClient): string[] {
 describe('query persistence allowlist', () => {
   it('exposes the 24 hour max age and a cache buster', () => {
     expect(PERSIST_MAX_AGE).toBe(24 * 60 * 60 * 1000);
-    expect(CACHE_BUSTER).toBe('v3');
+    expect(CACHE_BUSTER).toBe('v4');
   });
 
   it('accepts the five allowlisted key shapes', () => {
@@ -80,6 +80,13 @@ describe('query persistence allowlist', () => {
       true
     );
     expect(isPersistedQueryKey(['researcher-dashboard', 'prac-1'])).toBe(true);
+  });
+
+  it('accepts the two count bundle key roots', () => {
+    expect(isPersistedQueryKey(['glance-counts', 'prac-1'])).toBe(true);
+    expect(isPersistedQueryKey(['card-counts', 'study-1', 'batch-1'])).toBe(
+      true
+    );
   });
 
   it('rejects the bare research key and other shapes', () => {
