@@ -57,6 +57,50 @@ function trendMessage(
   return t('glance.delta_down', { count: delta });
 }
 
+/** Direction of the this-week response count against last week. */
+type TrendDelta = 'up' | 'down' | 'same';
+
+/** Arrow glyph shown for each trend direction. */
+const DELTA_GLYPH: Record<TrendDelta, string> = {
+  up: '\u2191',
+  down: '\u2193',
+  same: '\u2192'
+};
+
+/**
+ * Compares this week's responses with last week's.
+ *
+ * @param thisWeek - Responses this week.
+ * @param lastWeek - Responses the previous week.
+ * @returns The trend direction.
+ */
+function trendDelta(thisWeek: number, lastWeek: number): TrendDelta {
+  if (thisWeek === lastWeek) return 'same';
+  return thisWeek > lastWeek ? 'up' : 'down';
+}
+
+/**
+ * Directional marker next to the this-week count.
+ *
+ * @param props - The trend direction.
+ * @returns The marker element.
+ */
+function DeltaMarker({ delta }: Readonly<{ delta: TrendDelta }>) {
+  const t = useTranslations('research');
+  const label = t(`glance.delta_marker_${delta}`);
+  return (
+    <span
+      data-testid='glance-delta'
+      data-delta={delta}
+      role='img'
+      aria-label={label}
+      className='ml-1 inline-block align-middle text-base'
+    >
+      <span aria-hidden='true'>{DELTA_GLYPH[delta]}</span>
+    </span>
+  );
+}
+
 /**
  * Finds the one-based index of the batch that is closing next.
  *
@@ -137,13 +181,17 @@ function Stat({
   label,
   value,
   subline,
-  className
+  className,
+  muted,
+  delta
 }: Readonly<{
   testId: string;
   label: string;
   value: ReactNode;
   subline?: ReactNode;
   className?: string;
+  muted?: boolean;
+  delta?: TrendDelta;
 }>) {
   return (
     <div
@@ -153,8 +201,16 @@ function Stat({
       <span className='text-muted-foreground text-xs font-bold tracking-wide uppercase'>
         {label}
       </span>
-      <span className='text-foreground text-2xl leading-tight font-bold'>
+      <span
+        data-testid={`${testId}-value`}
+        className={
+          muted
+            ? 'text-muted-foreground text-2xl leading-tight'
+            : 'text-foreground text-2xl leading-tight font-bold'
+        }
+      >
         {value}
+        {delta === undefined ? null : <DeltaMarker delta={delta} />}
       </span>
       {subline === undefined ? null : (
         <span className='text-charcoal-600 text-sm'>{subline}</span>
@@ -198,6 +254,8 @@ export default function AtAGlance({
           count: owed.count
         });
   const noResponses = trend.thisWeek === 0 && trend.lastWeek === 0;
+  const delta = trendDelta(trend.thisWeek, trend.lastWeek);
+  const hasOpenBatch = closing !== null && !('opensOn' in closing);
   const oldest = owed.oldest;
   const batchIndex =
     closing === null ? undefined : closingBatchIndex(studies, closing);
@@ -217,6 +275,8 @@ export default function AtAGlance({
                 count: trend.thisWeek
               })
         }
+        muted={noResponses}
+        delta={noResponses ? undefined : delta}
         subline={
           noResponses
             ? undefined
@@ -227,10 +287,11 @@ export default function AtAGlance({
         testId='glance-closing-next'
         label={t('glance.closing_next')}
         value={
-          closing === null || 'opensOn' in closing
-            ? t('glance.nothing_open')
-            : closing.daysLeft
+          hasOpenBatch && closing !== null
+            ? closing.daysLeft
+            : t('glance.nothing_open')
         }
+        muted={!hasOpenBatch}
         subline={
           closing === null
             ? undefined
@@ -239,8 +300,9 @@ export default function AtAGlance({
       />
       <div
         data-testid='glance-findings'
+        data-status={owed.count > 0 ? 'due' : 'clear'}
         className={`flex flex-col gap-2 p-4 ${
-          owed.count > 0 ? 'bg-accent' : ''
+          owed.count > 0 ? 'bg-accent ring-turquoise-deep ring-2' : ''
         }`.trim()}
       >
         <span className='text-muted-foreground text-xs font-bold tracking-wide uppercase'>

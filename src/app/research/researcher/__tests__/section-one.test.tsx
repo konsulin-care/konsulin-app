@@ -96,8 +96,11 @@ describe('AtAGlance', () => {
     const summary = screen.getByTestId('glance-summary');
     expect(summary).toHaveTextContent('2 batches open. 1 finding to write.');
     expect(summary).toHaveClass('sr-only');
-    expect(screen.getByTestId('glance-this-week')).toHaveTextContent(
-      'This week11 responses+10 from last week'
+    const thisWeek = screen.getByTestId('glance-this-week');
+    expect(thisWeek).toHaveTextContent('This week11 responses');
+    expect(within(thisWeek).getByTestId('glance-delta')).toHaveAttribute(
+      'data-delta',
+      'up'
     );
     expect(mockUseResponseTrend).toHaveBeenCalledWith(
       ['study-a', 'study-b'],
@@ -127,7 +130,9 @@ describe('AtAGlance', () => {
     expect(tile).toHaveTextContent(
       `Oldest: Batch 1, closed ${formatBatchDate('2026-01-15', 'id')}`
     );
+    expect(tile).toHaveAttribute('data-status', 'due');
     expect(tile).toHaveClass('bg-accent');
+    expect(tile).toHaveClass('ring-2');
     expect(within(tile).getByRole('link')).toHaveAttribute(
       'href',
       '/research/manage?id=study-b'
@@ -195,8 +200,61 @@ describe('AtAGlance', () => {
 
     const tile = screen.getByTestId('glance-findings');
     expect(tile).toHaveTextContent('All caught up');
+    expect(tile).toHaveAttribute('data-status', 'clear');
     expect(tile).not.toHaveClass('bg-accent');
     expect(within(tile).queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('shows a down or unchanged delta marker to match this week against last week', () => {
+    mockUseResponseTrend.mockReturnValue({ thisWeek: 4, lastWeek: 6 });
+
+    const studies = [
+      makeStudy('study-a', [
+        { id: 'a-open', start: '2026-02-01', end: '2026-02-28' }
+      ])
+    ];
+
+    const { rerender } = render(
+      <AtAGlance studies={studies} today='2026-02-10' />
+    );
+
+    expect(screen.getByTestId('glance-delta')).toHaveAttribute(
+      'data-delta',
+      'down'
+    );
+
+    mockUseResponseTrend.mockReturnValue({ thisWeek: 4, lastWeek: 4 });
+    rerender(<AtAGlance studies={studies} today='2026-02-10' />);
+
+    expect(screen.getByTestId('glance-delta')).toHaveAttribute(
+      'data-delta',
+      'same'
+    );
+  });
+
+  it('renders muted values when no responses or no open batch', () => {
+    mockUseResponseTrend.mockReturnValue({ thisWeek: 0, lastWeek: 0 });
+
+    render(
+      <AtAGlance
+        studies={[
+          makeStudy('study-a', [
+            { id: 'a-upcoming', start: '2026-03-01', end: '2026-03-20' }
+          ])
+        ]}
+        today='2026-02-10'
+      />
+    );
+
+    const thisWeekValue = screen.getByTestId('glance-this-week-value');
+    expect(thisWeekValue).toHaveTextContent('No responses yet');
+    expect(thisWeekValue).toHaveClass('text-muted-foreground');
+    expect(thisWeekValue).not.toHaveClass('font-bold');
+
+    const closingValue = screen.getByTestId('glance-closing-next-value');
+    expect(closingValue).toHaveTextContent('Nothing open');
+    expect(closingValue).toHaveClass('text-muted-foreground');
+    expect(closingValue).not.toHaveClass('font-bold');
   });
 
   it('shows no responses when both weeks are zero', () => {
