@@ -4,9 +4,8 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ResearcherStudyCard from '../researcher-study-card';
 
-const { mockUseBatchCounts, mockUseStudyParticipantCount } = vi.hoisted(() => ({
-  mockUseBatchCounts: vi.fn(),
-  mockUseStudyParticipantCount: vi.fn()
+const { mockUseStudyCardCounts } = vi.hoisted(() => ({
+  mockUseStudyCardCounts: vi.fn()
 }));
 
 vi.mock('@/i18n', async () => {
@@ -16,9 +15,11 @@ vi.mock('@/i18n', async () => {
 });
 
 vi.mock('@/services/api/research-counts', () => ({
-  useBatchCounts: (batchId?: string) => mockUseBatchCounts(batchId),
-  useStudyParticipantCount: (studyId?: string) =>
-    mockUseStudyParticipantCount(studyId)
+  useStudyCardCounts: (
+    studyId?: string,
+    batchId?: string,
+    options?: { includeCompletions?: boolean }
+  ) => mockUseStudyCardCounts(studyId, batchId, options)
 }));
 
 /**
@@ -90,12 +91,22 @@ function makeThreeBatchStudy(): ResearchStudyWithBatches {
 
 describe('ResearcherStudyCard', () => {
   beforeEach(() => {
-    mockUseBatchCounts.mockImplementation((batchId?: string) =>
+    vi.clearAllMocks();
+    mockUseStudyCardCounts.mockImplementation((_studyId, batchId) =>
       batchId
-        ? { responses: 9, completions: 7 }
-        : { responses: 0, completions: 0 }
+        ? {
+            responses: 9,
+            completions: 7,
+            participants: 42,
+            isPending: false
+          }
+        : {
+            responses: 0,
+            completions: 0,
+            participants: 42,
+            isPending: false
+          }
     );
-    mockUseStudyParticipantCount.mockReturnValue({ data: 42 });
   });
 
   it('links the title to the manage page and renders no Manage study button', () => {
@@ -141,7 +152,9 @@ describe('ResearcherStudyCard', () => {
     expect(screen.getByTestId('findings-row')).toHaveTextContent(
       'Findings 0 of 0'
     );
-    expect(mockUseBatchCounts).toHaveBeenCalledWith(undefined);
+    expect(mockUseStudyCardCounts).toHaveBeenCalledWith('study-1', undefined, {
+      includeCompletions: false
+    });
   });
 
   it('passes the study-wide joined count to progress and shows responses', () => {
@@ -150,15 +163,55 @@ describe('ResearcherStudyCard', () => {
     expect(screen.getByText('42 of 100 participants')).toBeInTheDocument();
     expect(screen.getByText('9 responses')).toBeInTheDocument();
     expect(screen.queryByTestId('participant-progress-scope')).toBeNull();
-    expect(mockUseStudyParticipantCount).toHaveBeenCalledWith('study-1');
-    expect(mockUseBatchCounts).toHaveBeenCalledWith('batch-2');
+    expect(mockUseStudyCardCounts).toHaveBeenCalledWith('study-1', 'batch-2', {
+      includeCompletions: true
+    });
+  });
+
+  it('issues one batch request per card carrying all three count entries', () => {
+    render(<ResearcherStudyCard study={makeStudy()} today='2026-02-10' />);
+
+    expect(mockUseStudyCardCounts).toHaveBeenCalledTimes(1);
+    expect(mockUseStudyCardCounts).toHaveBeenCalledWith('study-1', 'batch-2', {
+      includeCompletions: true
+    });
+  });
+
+  it('renders the response, completion and participant counts from that batch', () => {
+    render(<ResearcherStudyCard study={makeStudy()} today='2026-02-10' />);
+
+    expect(screen.getByText('42 of 100 participants')).toBeInTheDocument();
+    expect(screen.getByText('9 responses')).toBeInTheDocument();
+    expect(screen.getByText('7 finished')).toBeInTheDocument();
+  });
+
+  it('omits the completion entry when the focus batch has not started', () => {
+    render(<ResearcherStudyCard study={makeStudy()} today='2025-12-01' />);
+
+    expect(mockUseStudyCardCounts).toHaveBeenCalledWith('study-1', undefined, {
+      includeCompletions: false
+    });
+    expect(screen.queryByTestId('completions-row')).not.toBeInTheDocument();
+  });
+
+  it('passes the study-wide joined count to progress and shows responses', () => {
+    render(<ResearcherStudyCard study={makeStudy()} today='2026-02-10' />);
+
+    expect(screen.getByText('42 of 100 participants')).toBeInTheDocument();
+    expect(screen.getByText('9 responses')).toBeInTheDocument();
+    expect(screen.queryByTestId('participant-progress-scope')).toBeNull();
+    expect(mockUseStudyCardCounts).toHaveBeenCalledWith('study-1', 'batch-2', {
+      includeCompletions: true
+    });
   });
 
   it('falls back to the latest started batch for responses when no batch is open', () => {
     render(<ResearcherStudyCard study={makeStudy()} today='2027-02-10' />);
 
     expect(screen.getByText('42 of 100 participants')).toBeInTheDocument();
-    expect(mockUseBatchCounts).toHaveBeenCalledWith('batch-2');
+    expect(mockUseStudyCardCounts).toHaveBeenCalledWith('study-1', 'batch-2', {
+      includeCompletions: true
+    });
   });
 
   it('renders no finished-trend row for a study with several started batches', () => {
@@ -178,13 +231,17 @@ describe('ResearcherStudyCard', () => {
     expect(screen.getByTestId('completions-row')).toHaveTextContent(
       '7 finished'
     );
-    expect(mockUseBatchCounts).toHaveBeenCalledWith('batch-3');
+    expect(mockUseStudyCardCounts).toHaveBeenCalledWith('study-1', 'batch-3', {
+      includeCompletions: true
+    });
   });
 
   it('renders the responses line with zero and no completions line when no batch started', () => {
     render(<ResearcherStudyCard study={makeStudy()} today='2025-12-01' />);
 
-    expect(mockUseBatchCounts).toHaveBeenCalledWith(undefined);
+    expect(mockUseStudyCardCounts).toHaveBeenCalledWith('study-1', undefined, {
+      includeCompletions: false
+    });
     expect(screen.getByTestId('responses-row')).toHaveTextContent(
       '0 responses'
     );

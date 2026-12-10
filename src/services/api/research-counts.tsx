@@ -22,6 +22,30 @@ export interface BatchCounts {
   completions: number;
 }
 
+/** Counts shown on one researcher study card, from one batch request. */
+export interface StudyCardCounts {
+  responses: number;
+  completions: number;
+  participants: number;
+  /** True while the card batch is still in flight. */
+  isPending: boolean;
+}
+
+/** Options controlling the per-card count batch. */
+export interface StudyCardCountOptions {
+  /** False suppresses the request entirely. */
+  enabled?: boolean;
+  /** False omits the completion entry (the focus batch has not started). */
+  includeCompletions?: boolean;
+}
+
+/** Counts returned by the card batch, without the pending flag. */
+interface StudyCardCountTotals {
+  responses: number;
+  completions: number;
+  participants: number;
+}
+
 /** Completed response totals for the current and previous week. */
 export interface ResponseTrend {
   thisWeek: number;
@@ -210,6 +234,77 @@ export function useStudyParticipantCount(
       return data.total ?? 0;
     }
   });
+}
+
+/**
+ * Fetches the three counts a researcher study card shows in one batch.
+ *
+ * Packs the focus-batch response count, its completion count and the study
+ * participant count into a single read-only FHIR batch request, so a card
+ * costs one round trip. The completion entry is omitted while the focus
+ * batch has not started, and per-entry failures degrade to zero.
+ *
+ * @param studyId - ResearchStudy id for the participant count.
+ * @param batchId - Focus batch id, or undefined when no batch started.
+ * @param options - Optional enabled and completion-entry flags.
+ * @returns The three counts plus the pending flag, zero while pending.
+ */
+export function useStudyCardCounts(
+  studyId: string | undefined,
+  batchId: string | undefined,
+  options?: StudyCardCountOptions
+): StudyCardCounts {
+  const includeCompletions =
+    Boolean(batchId) && (options?.includeCompletions ?? true);
+  const enabled = Boolean(studyId || batchId) && (options?.enabled ?? true);
+
+  const requests = useMemo<CountRequest[]>(() => {
+    const list: CountRequest[] = [];
+    if (batchId) {
+      const batchTag = tagToken(FhirSystems.researchBatch, batchId);
+      list.push({
+        key: 'responses',
+        url: `/fhir/QuestionnaireResponse?_tag=${batchTag}&status=completed&_summary=count`
+      });
+      if (includeCompletions) {
+        const milestoneTag = tagToken(
+          FhirSystems.researchMilestone,
+          BATCH_COMPLETE_CODE
+        );
+        list.push({
+          key: 'completions',
+          url: `/fhir/QuestionnaireResponse?_tag=${batchTag}&_tag=${milestoneTag}&status=completed&_summary=count`
+        });
+      }
+    }
+    if (studyId) {
+      list.push({ key: 'participants', url: studyJoinedCountPath([studyId]) });
+    }
+    return list;
+  }, [batchId, includeCompletions, studyId]);
+
+  const query = useQuery({
+    queryKey: ['study-card-counts', studyId, batchId, includeCompletions],
+    enabled,
+    staleTime: COUNT_STALE_TIME,
+    queryFn: async (): Promise<StudyCardCountTotals> => {
+      const totals = await fetchCountBatch(requests);
+      const totalOf = (key: string): number =>
+        totals.find(entry => entry.key === key)?.total ?? 0;
+      return {
+        responses: totalOf('responses'),
+        completions: totalOf('completions'),
+        participants: totalOf('participants')
+      };
+    }
+  });
+
+  return {
+    responses: query.data?.responses ?? 0,
+    completions: query.data?.completions ?? 0,
+    participants: query.data?.participants ?? 0,
+    isPending: enabled && query.isPending
+  };
 }
 
 /** Per-questionnaire completion counts map. */

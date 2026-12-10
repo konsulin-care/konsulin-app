@@ -7,10 +7,7 @@ import StudyShareButton from '@/app/research/researcher/study-share-button';
 import { StudyStatusChip } from '@/app/research/researcher/study-status-chip';
 import { useTranslations } from '@/i18n';
 import { useLocale } from '@/lib/locale';
-import {
-  useBatchCounts,
-  useStudyParticipantCount
-} from '@/services/api/research-counts';
+import { useStudyCardCounts } from '@/services/api/research-counts';
 import type { ResearchStudyWithBatches } from '@/services/api/researcher';
 import { getResearchTarget } from '@/utils/fhir/research-target';
 import type { StudyBatchLine } from '@/utils/fhir/researcher-card-summary';
@@ -122,8 +119,11 @@ export default function ResearcherStudyCard({
   const startedBatches = study.batches.filter(b => b.start <= reference);
   const focusStarted = startedBatches.some(b => b.id === focusBatch?.id);
 
-  const { responses, completions } = useBatchCounts(focusBatch?.id);
-  const count = useStudyParticipantCount(studyId).data ?? 0;
+  const { responses, completions, participants } = useStudyCardCounts(
+    studyId,
+    focusBatch?.id,
+    { includeCompletions: focusStarted }
+  );
 
   return (
     <section
@@ -147,7 +147,7 @@ export default function ResearcherStudyCard({
         {batchLineText(summary.batchLine, locale, t)}
       </p>
       <div data-testid='participant-row'>
-        <ParticipantProgress count={count} target={target} />
+        <ParticipantProgress count={participants} target={target} />
       </div>
       <p data-testid='responses-row' className={BODY_CLASS}>
         {t('researcher_card.responses', { count: responses })}

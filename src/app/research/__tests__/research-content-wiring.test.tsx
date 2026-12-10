@@ -26,6 +26,12 @@ vi.mock('@/services/api/research-counts', async importOriginal => {
     await importOriginal<typeof import('@/services/api/research-counts')>();
   return {
     ...actual,
+    useStudyCardCounts: () => ({
+      responses: 0,
+      completions: 0,
+      participants: 0,
+      isPending: false
+    }),
     useBatchCounts: () => ({ responses: 0, completions: 0 })
   };
 });

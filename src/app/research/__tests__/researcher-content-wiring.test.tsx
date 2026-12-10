@@ -18,6 +18,12 @@ vi.mock('@/services/api/researcher', () => ({
 }));
 
 vi.mock('@/services/api/research-counts', () => ({
+  useStudyCardCounts: () => ({
+    responses: 0,
+    completions: 0,
+    participants: 12,
+    isPending: false
+  }),
   useBatchCounts: () => ({ responses: 0, completions: 0 }),
   useStudyParticipantCount: () => ({ data: 12 }),
   useResponseTrend: () => ({ thisWeek: 0, lastWeek: 0 })
