@@ -11,7 +11,9 @@ backend proxy.
   migrated.
 - `contact[]` = `ContactDetail` with `telecom: [{ system: 'email', value }]`.
   Deliberate snapshot, edited only by the PI. Empty email means no contact.
-- `sponsor` = `Organization/<id>`.
+- `sponsor` = `Organization/<id>`. Organizations are picked ROR-first, see
+  `@docs/agents/research-organizations.md`. A ROR org carries
+  `identifier` = `https://ror.org|<suffix>`.
 - Collaborators = repeated extension
   `FhirExtensionUrls.researchAssociatedParty`, one per party. Sub-extensions:
   `role` = `{ coding: [{ system: FhirSystems.researchStudyPartyRole,
@@ -83,6 +85,9 @@ Do not use `_filter`: Blaze silently ignores it.
 - `_filter` is silently ignored. Use standard params.
 - A PUT without `meta` drops all tags. Always spread the stored study.
 - `$meta-add` is unsupported.
+- A transaction whose `ifNoneExist` conditional create MATCHES makes other
+  entries referencing that `urn:uuid` fail with code `conflict`. Conditional
+  references are not resolved. See `@docs/agents/research-organizations.md`.
 
 ## Environment migration
 
