@@ -1,16 +1,16 @@
 import type { ResearchStudyWithBatches } from '@/services/api/researcher';
 import type { ResearchBatch } from '@/utils/fhir/research';
-import type { StudyFinding } from '@/utils/fhir/study-findings';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import BatchFindingComposer from '../batch-finding-composer';
 
-const { mockUseBatchCounts, mockMutate, mockUsePostFinding, mockToastSuccess } =
+const { mockMutate, mockUsePostFinding, mockToastSuccess, mockOnDone } =
   vi.hoisted(() => ({
-    mockUseBatchCounts: vi.fn(),
     mockMutate: vi.fn(),
     mockUsePostFinding: vi.fn(),
-    mockToastSuccess: vi.fn()
+    mockToastSuccess: vi.fn(),
+    mockOnDone: vi.fn()
   }));
 
 vi.mock('@/i18n', async () => {
@@ -23,10 +23,6 @@ vi.mock('react-toastify', () => ({
   toast: { success: mockToastSuccess }
 }));
 
-vi.mock('@/services/api/research-counts', () => ({
-  useBatchCounts: (batchId?: string) => mockUseBatchCounts(batchId)
-}));
-
 vi.mock('@/services/api/research-findings', () => {
   class TestStudyConflictError extends Error {}
   return {
@@ -34,6 +30,13 @@ vi.mock('@/services/api/research-findings', () => {
     usePostFinding: () => mockUsePostFinding()
   };
 });
+
+const FIRST_BATCH: ResearchBatch = {
+  id: 'batch-1',
+  start: '2026-01-01',
+  end: '2026-01-31',
+  questionnaireIds: ['phq2']
+};
 
 const BATCH: ResearchBatch = {
   id: 'batch-2',
@@ -59,85 +62,107 @@ function makeStudy(): ResearchStudyWithBatches {
         display: 'Dr. Ani'
       }
     },
-    batches: [BATCH],
+    batches: [FIRST_BATCH, BATCH],
     currentBatch: BATCH,
     daysRemaining: 21
   };
 }
 
 /**
- * Renders the composer with the shared fixtures.
+ * Renders the composer with controlled open state and the shared fixtures.
  *
- * @param finding - Existing finding of the batch, when there is one.
+ * @param initialOpen - Whether the composer starts expanded.
+ * @param completions - Completion count handed to the composer.
  * @returns The render result.
  */
-function renderComposer(finding?: StudyFinding) {
-  return render(
-    <BatchFindingComposer
-      study={makeStudy()}
-      batch={BATCH}
-      finding={finding}
-      onDone={vi.fn()}
-    />
-  );
+function renderComposer(initialOpen = false, completions = 5) {
+  /**
+   * Keeps the composer open state in React so the controlled props behave
+   * like the timeline that owns the single open composer.
+   *
+   * @returns The composer element.
+   */
+  function Harness() {
+    const [open, setOpen] = useState(initialOpen);
+    return (
+      <BatchFindingComposer
+        study={makeStudy()}
+        batch={BATCH}
+        open={open}
+        onOpenChange={setOpen}
+        completions={completions}
+        onDone={mockOnDone}
+      />
+    );
+  }
+  return render(<Harness />);
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockUseBatchCounts.mockReturnValue({ responses: 7, completions: 5 });
   mockUsePostFinding.mockReturnValue({ mutate: mockMutate, isPending: false });
 });
 
 describe('BatchFindingComposer', () => {
-  it('shows the word counter as the researcher types', () => {
+  it('renders a collapsed prompt row that expands into the composer when activated', () => {
     renderComposer();
-    expect(screen.getByText('0/100 words')).toBeInTheDocument();
+
+    expect(screen.queryByRole('textbox')).toBeNull();
+    const prompt = screen.getByRole('button', {
+      name: /Post an update for this batch/
+    });
+    expect(prompt).toHaveTextContent('Batch 2');
+
+    fireEvent.click(prompt);
+
+    expect(screen.getByRole('textbox')).toBeInTheDocument();
+    expect(
+      screen.getByText('Markdown works: **bold**, lists and links.')
+    ).toBeInTheDocument();
+  });
+
+  it('shows the remaining word budget and disables Post while the draft is empty or over the limit', () => {
+    renderComposer(true);
+    const post = screen.getByRole('button', { name: 'Post' });
+    expect(screen.getByText('100 words left')).toBeInTheDocument();
+    expect(post).toBeDisabled();
 
     fireEvent.change(screen.getByRole('textbox'), {
-      target: { value: '  Sleep improved for most people  ' }
+      target: { value: 'Sleep improved for most people' }
     });
-
-    expect(screen.getByText('5/100 words')).toBeInTheDocument();
-  });
-
-  it('prefills the existing finding text', () => {
-    renderComposer({
-      text: 'Anxiety dropped in the second batch.',
-      time: '2026-03-01T10:00:00Z',
-      edited: false
-    });
-
-    expect(screen.getByRole('textbox')).toHaveValue(
-      'Anxiety dropped in the second batch.'
-    );
-    expect(screen.getByText('6/100 words')).toBeInTheDocument();
-  });
-
-  it('disables save for empty text and for text over 100 words', () => {
-    renderComposer();
-    const save = screen.getByRole('button', { name: 'Save finding' });
-    expect(save).toBeDisabled();
+    expect(screen.getByText('95 words left')).toBeInTheDocument();
+    expect(post).toBeEnabled();
 
     fireEvent.change(screen.getByRole('textbox'), {
       target: { value: 'word '.repeat(100).trim() }
     });
-    expect(screen.getByText('100/100 words')).toBeInTheDocument();
-    expect(save).toBeEnabled();
+    expect(screen.getByText('0 words left')).toBeInTheDocument();
+    expect(post).toBeEnabled();
 
     fireEvent.change(screen.getByRole('textbox'), {
       target: { value: 'word '.repeat(101).trim() }
     });
-    expect(screen.getByText('101/100 words')).toBeInTheDocument();
-    expect(save).toBeDisabled();
+    expect(screen.getByText('0 words left')).toBeInTheDocument();
+    expect(post).toBeDisabled();
   });
 
-  it('posts the text with the batch id and its completions', () => {
-    renderComposer();
-    fireEvent.change(screen.getByRole('textbox'), {
+  it('posts an append-mode finding on Cmd or Ctrl plus Enter and keeps the draft when Esc collapses the composer', () => {
+    renderComposer(true);
+    const textarea = screen.getByRole('textbox');
+    fireEvent.change(textarea, {
       target: { value: 'Sleep improved for most people.' }
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Save finding' }));
 
+    fireEvent.keyDown(textarea, { key: 'Escape' });
+
+    expect(screen.queryByRole('textbox')).toBeNull();
+    fireEvent.click(
+      screen.getByRole('button', { name: /Post an update for this batch/ })
+    );
+    const reopened = screen.getByRole('textbox');
+    expect(reopened).toHaveValue('Sleep improved for most people.');
+
+    fireEvent.keyDown(reopened, { key: 'Enter', ctrlKey: true });
     expect(mockMutate).toHaveBeenCalledWith(
       expect.objectContaining({
         studyId: 'study-1',
@@ -145,8 +170,16 @@ describe('BatchFindingComposer', () => {
         text: 'Sleep improved for most people.',
         authorReference: 'Practitioner/p1',
         authorDisplay: 'Dr. Ani',
-        participantCount: 5
+        participantCount: 5,
+        mode: 'append'
       }),
+      expect.anything()
+    );
+
+    mockMutate.mockClear();
+    fireEvent.keyDown(reopened, { key: 'Enter', metaKey: true });
+    expect(mockMutate).toHaveBeenCalledWith(
+      expect.objectContaining({ mode: 'append' }),
       expect.anything()
     );
   });
