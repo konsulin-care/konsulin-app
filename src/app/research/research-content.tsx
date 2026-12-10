@@ -1,6 +1,7 @@
 'use client';
 
 import type { OverviewStatus } from '@/app/study/study-overview';
+import { useTranslations } from '@/i18n';
 import type { ResearchStudyWithBatches } from '@/services/api/researcher';
 import type { StudyProgress } from '@/utils/fhir/research';
 import type { WaitingResponse } from '@/utils/fhir/research-schedule';
@@ -98,7 +99,7 @@ function homeSectionOrder(home: HomeReturn): HomeSection[] {
   if (home.joinedIds.length > 0) {
     return ['up-next', 'your-studies', 'open-to-join', 'learning'];
   }
-  return home.findings.length > 0
+  return home.findings.some(item => item.locked)
     ? ['open-to-join', 'learning']
     : ['open-to-join'];
 }
@@ -133,6 +134,8 @@ function HomeSectionBlock({
   findingsToRead,
   onStart
 }: Readonly<HomeSectionBlockProps>) {
+  const t = useTranslations('research');
+
   if (kind === 'your-studies') {
     return <JoinedStudies home={home} number={number} />;
   }
@@ -157,6 +160,12 @@ function HomeSectionBlock({
     return (
       <section data-testid='learning-block' className='flex flex-col gap-3'>
         <HomeSectionHeading kind='learning' number={number} />
+        <p
+          data-testid='learning-subtitle'
+          className='text-charcoal-700 text-sm leading-relaxed'
+        >
+          {t('home_intro.learning_subtitle')}
+        </p>
         <FindingsSection
           items={home.findings}
           isLoading={home.isLoading}

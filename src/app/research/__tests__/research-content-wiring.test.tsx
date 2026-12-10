@@ -101,7 +101,8 @@ const FINDING = {
   studyId: 'research',
   studyTitle: 'Konsulin Mental Health Survey',
   text: 'Half of the participants slept better.',
-  time: '2026-08-01T00:00:00.000Z'
+  time: '2026-08-01T00:00:00.000Z',
+  locked: true
 };
 
 /**
@@ -206,7 +207,7 @@ describe('ResearchContent first-run home', () => {
     expect(screen.queryByTestId('findings-empty')).toBeNull();
   });
 
-  it('numbers learning second when the findings feed has items', () => {
+  it('renders open-to-join first and learning second for locked findings', () => {
     renderParticipant(makeFirstRunHome({ findings: [FINDING] }));
 
     const headers = screen.getAllByTestId(/section-header-/);
@@ -214,8 +215,24 @@ describe('ResearchContent first-run home', () => {
       'section-header-1',
       'section-header-2'
     ]);
+    expect(screen.getByTestId('open-to-join-block')).toBeInTheDocument();
+    expect(screen.getByTestId('learning-block')).toBeInTheDocument();
+    expect(screen.getByTestId('section-header-1')).toHaveTextContent(
+      'Open to join'
+    );
     expect(screen.getByTestId('section-header-2')).toHaveTextContent(
       'What we are learning'
+    );
+  });
+
+  it('renders the learning heading and its plain-language subtitle', () => {
+    renderParticipant(makeFirstRunHome({ findings: [FINDING] }));
+
+    expect(screen.getByTestId('section-header-2')).toHaveTextContent(
+      'What we are learning'
+    );
+    expect(screen.getByTestId('learning-subtitle')).toHaveTextContent(
+      'Plain-language updates from the research team, based on people who took part.'
     );
   });
 });
