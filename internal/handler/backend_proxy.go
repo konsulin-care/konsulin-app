@@ -44,7 +44,7 @@ func NewBackendProxyHandler(opts BackendProxyOptions) http.HandlerFunc {
 		targetURL := buildTargetURL(baseURL, r)
 		backendPath := strings.TrimPrefix(r.URL.Path, "/proxy")
 
-		if serveAnonymousCacheableGet(w, r, targetURL, backendPath, opts) {
+		if serveCacheableGetFor(w, r, targetURL, backendPath, opts) {
 			return
 		}
 
