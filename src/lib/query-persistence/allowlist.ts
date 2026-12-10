@@ -4,7 +4,7 @@ import type { Query } from '@tanstack/react-query';
 export const PERSIST_MAX_AGE = 24 * 60 * 60 * 1000;
 
 /** Cache buster string; bumping it discards previously persisted state. */
-export const CACHE_BUSTER = 'v2';
+export const CACHE_BUSTER = 'v3';
 
 /**
  * Query key roots whose successful queries may be persisted.
@@ -17,7 +17,10 @@ const PERSISTED_KEY_ROOTS: ReadonlySet<string> = new Set([
   'study-participant-count',
   'per-questionnaire-counts',
   'questionnaire-titles',
-  'report-responses'
+  'report-responses',
+  'batch-counts',
+  'response-trend',
+  'researcher-dashboard'
 ]);
 
 /**
@@ -25,8 +28,9 @@ const PERSISTED_KEY_ROOTS: ReadonlySet<string> = new Set([
  *
  * Allowed shapes are `['study-participant-count', ...]`,
  * `['per-questionnaire-counts', ...]`, `['questionnaire-titles', ...]`,
- * `['report-responses', ...]`, and `['research', kind, id, mode]` (exactly
- * four entries).
+ * `['report-responses', ...]`, `['batch-counts', ...]`,
+ * `['response-trend', ...]`, `['researcher-dashboard', ...]`, and
+ * `['research', kind, id, mode]` (exactly four entries).
  *
  * @param key - The query key to inspect.
  * @returns True when the key is allowlisted.

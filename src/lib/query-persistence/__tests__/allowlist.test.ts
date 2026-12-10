@@ -54,8 +54,7 @@ function dehydratedKeys(client: QueryClient): string[] {
 describe('query persistence allowlist', () => {
   it('exposes the 24 hour max age and a cache buster', () => {
     expect(PERSIST_MAX_AGE).toBe(24 * 60 * 60 * 1000);
-    expect(typeof CACHE_BUSTER).toBe('string');
-    expect(CACHE_BUSTER.length).toBeGreaterThan(0);
+    expect(CACHE_BUSTER).toBe('v3');
   });
 
   it('accepts the five allowlisted key shapes', () => {
@@ -70,6 +69,17 @@ describe('query persistence allowlist', () => {
     expect(isPersistedQueryKey(['research', 'patient', 'id', 'batch'])).toBe(
       true
     );
+  });
+
+  it('accepts the aggregate count key shapes', () => {
+    expect(isPersistedQueryKey(['batch-counts', 'responses', 'b1'])).toBe(true);
+    expect(isPersistedQueryKey(['batch-counts', 'completions', 'b1'])).toBe(
+      true
+    );
+    expect(isPersistedQueryKey(['response-trend', 'this-week', 'tags'])).toBe(
+      true
+    );
+    expect(isPersistedQueryKey(['researcher-dashboard', 'prac-1'])).toBe(true);
   });
 
   it('rejects the bare research key and other shapes', () => {
