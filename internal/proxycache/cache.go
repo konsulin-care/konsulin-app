@@ -36,6 +36,9 @@ type record struct {
 	entry Entry
 
 	resourceType string
+
+	// ttl overrides the cache-wide TTL for this entry when positive.
+	ttl time.Duration
 }
 
 type call struct {
@@ -100,6 +103,14 @@ func (c *Cache) Set(key, resourceType string, e Entry) {
 // share one load; the entry is stored only when cacheable and err is nil. The
 // returned hit is true when the entry came from the cache rather than the load.
 func (c *Cache) Do(key string, load func() (Entry, string, bool, error)) (Entry, bool, error) {
+	return c.DoWithTTL(key, 0, load)
+}
+
+// DoWithTTL behaves like Do but stores the loaded entry with its own TTL when
+// ttl is positive, instead of the cache-wide TTL. A non-positive ttl falls back
+// to the cache-wide TTL. Callers that join an in-flight load for the same key
+// share the initiating caller's TTL.
+func (c *Cache) DoWithTTL(key string, ttl time.Duration, load func() (Entry, string, bool, error)) (Entry, bool, error) {
 	c.mu.Lock()
 	if e, ok := c.getLocked(key); ok {
 		c.mu.Unlock()
@@ -122,7 +133,7 @@ func (c *Cache) Do(key string, load func() (Entry, string, bool, error)) (Entry,
 	c.mu.Lock()
 	delete(c.inflight, key)
 	if err == nil && cacheable {
-		c.setLocked(key, resourceType, entry)
+		c.setLockedWithTTL(key, resourceType, entry, ttl)
 		cl.cached = true
 	}
 	cl.entry = entry
@@ -150,7 +161,7 @@ func (c *Cache) getLocked(key string) (Entry, bool) {
 	if !ok {
 		return Entry{}, false
 	}
-	if c.expired(rec.entry) {
+	if c.expired(rec) {
 		c.removeLocked(key)
 		return Entry{}, false
 	}
@@ -158,6 +169,10 @@ func (c *Cache) getLocked(key string) (Entry, bool) {
 }
 
 func (c *Cache) setLocked(key, resourceType string, e Entry) {
+	c.setLockedWithTTL(key, resourceType, e, 0)
+}
+
+func (c *Cache) setLockedWithTTL(key, resourceType string, e Entry, ttl time.Duration) {
 	if c.opts.MaxEntryBytes > 0 && len(e.Body) > c.opts.MaxEntryBytes {
 		return
 	}
@@ -166,7 +181,7 @@ func (c *Cache) setLocked(key, resourceType string, e Entry) {
 		delete(c.entries, key)
 		c.removeFromOrder(key)
 	}
-	c.entries[key] = &record{entry: e, resourceType: resourceType}
+	c.entries[key] = &record{entry: e, resourceType: resourceType, ttl: ttl}
 	c.order = append(c.order, key)
 	c.totalBytes += len(e.Body)
 	c.evictLocked()
@@ -202,9 +217,13 @@ func (c *Cache) removeFromOrder(key string) {
 	}
 }
 
-func (c *Cache) expired(e Entry) bool {
-	if c.opts.TTL <= 0 {
+func (c *Cache) expired(rec *record) bool {
+	ttl := c.opts.TTL
+	if rec.ttl > 0 {
+		ttl = rec.ttl
+	}
+	if ttl <= 0 {
 		return false
 	}
-	return c.now().Sub(e.StoredAt) >= c.opts.TTL
+	return c.now().Sub(rec.entry.StoredAt) >= ttl
 }

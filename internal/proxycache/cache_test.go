@@ -244,3 +244,52 @@ func TestDoServesCacheOnSecondCall(t *testing.T) {
 		t.Fatalf("expected loader invoked once, got %d", got)
 	}
 }
+
+func TestDoWithTTLExpiresAtGivenTTL(t *testing.T) {
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	c := New(Options{TTL: time.Hour, MaxEntries: 10, Now: func() time.Time { return now }})
+	loads := 0
+	load := func() (Entry, string, bool, error) {
+		loads++
+		return Entry{Status: 200, Body: []byte("total")}, "QuestionnaireResponse", true, nil
+	}
+
+	if _, hit, err := c.DoWithTTL("counts", 50*time.Millisecond, load); err != nil || hit {
+		t.Fatalf("first call hit = %v, err = %v; want miss", hit, err)
+	}
+
+	now = now.Add(30 * time.Millisecond)
+	if _, hit, _ := c.DoWithTTL("counts", 50*time.Millisecond, load); !hit {
+		t.Fatal("entry within the given TTL should be a hit")
+	}
+
+	now = now.Add(25 * time.Millisecond)
+	if _, hit, _ := c.DoWithTTL("counts", 50*time.Millisecond, load); hit {
+		t.Fatal("entry past the given TTL should be a miss")
+	}
+	if loads != 2 {
+		t.Fatalf("loads = %d, want 2", loads)
+	}
+}
+
+func TestDoWithTTLZeroUsesCacheTTL(t *testing.T) {
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	c := New(Options{TTL: time.Hour, MaxEntries: 10, Now: func() time.Time { return now }})
+	load := func() (Entry, string, bool, error) {
+		return Entry{Status: 200, Body: []byte("total")}, "QuestionnaireResponse", true, nil
+	}
+
+	if _, hit, err := c.DoWithTTL("counts", 0, load); err != nil || hit {
+		t.Fatalf("first call hit = %v, err = %v; want miss", hit, err)
+	}
+
+	now = now.Add(59 * time.Minute)
+	if _, hit, _ := c.DoWithTTL("counts", 0, load); !hit {
+		t.Fatal("entry inside the cache TTL should be a hit")
+	}
+
+	now = now.Add(2 * time.Minute)
+	if _, hit, _ := c.DoWithTTL("counts", 0, load); hit {
+		t.Fatal("entry past the cache TTL should be a miss")
+	}
+}
