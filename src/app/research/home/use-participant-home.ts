@@ -16,6 +16,7 @@ import { COMPLETION_COUNT_FLOOR } from '@/services/api/research-counts';
 import { readConsentFlag } from '@/utils/consent';
 import {
   buildFindingsFeed,
+  countThreads,
   type FindingsFeedItem
 } from '@/utils/fhir/findings-feed';
 import {
@@ -58,6 +59,10 @@ export interface ParticipantHomeData {
   totals: GivenTotals;
   statuses: ReadonlyMap<string, StudyStatusResult>;
   findings: FindingsFeedItem[];
+  /** Distinct finding threads the participant can read in joined studies. */
+  findingsToRead?: number;
+  /** Published finding thread count per study id, for the study cards. */
+  publishedFindingCounts?: ReadonlyMap<string, number>;
   guestBanner: GuestBannerTarget | null;
   titleMap: ReadonlyMap<string, QuestionnaireInfo>;
   isLoading: boolean;
@@ -68,16 +73,7 @@ export interface ParticipantHomeData {
   today: string;
 }
 
-/**
- * Ids of the studies the participant joined: consented ids for patients, or
- * consent-flagged study ids for guests.
- *
- * @param studies - Studies with their progress.
- * @param consentedIds - Study ids consented on the server.
- * @param isPatient - Whether the participant is a patient.
- * @param storage - Storage holding guest consent flags; defaults to localStorage.
- * @returns The joined study ids.
- */
+/** Joined study ids: server consents for patients, consent flags for guests. */
 function joinedStudyIds(
   studies: readonly StudyProgress[],
   consentedIds: readonly string[],
@@ -164,10 +160,8 @@ function statusesOf(
   const statuses = new Map<string, StudyStatusResult>();
   for (const progress of joined) {
     const current = progress.currentBatch;
-    const waiting = new Set<string>();
-    if (current?.questionnaireIds.some(id => waitingIds.has(id))) {
-      waiting.add(current.id);
-    }
+    const isWaiting = current?.questionnaireIds.some(id => waitingIds.has(id));
+    const waiting = new Set(isWaiting && current ? [current.id] : []);
     const participatedBatchIds = progress.history
       .filter(entry => entry.participated)
       .map(entry => entry.batchId);
@@ -209,20 +203,12 @@ function guestBannerOf(
   return newest;
 }
 
-/**
- * Questionnaire ids of every batch plus the queued waiting ids.
- *
- * @param studies - Studies with their batches.
- * @param waitingIds - Questionnaire ids of queued submissions.
- * @returns De-duplicated questionnaire ids.
- */
+/** De-duplicated questionnaire ids of every batch plus queued waiting ids. */
 function titleIdsOf(
   studies: readonly StudyProgress[],
   waitingIds: readonly string[]
 ): string[] {
-  const ids = studies.flatMap(study =>
-    study.batches.flatMap(batch => batch.questionnaireIds)
-  );
+  const ids = studies.flatMap(s => s.batches.flatMap(b => b.questionnaireIds));
   return [...new Set([...ids, ...waitingIds])];
 }
 
@@ -246,18 +232,9 @@ export function useParticipantHome(): ParticipantHomeData {
     [studies, consentedIds, isPatient]
   );
   const joinedSet = useMemo(() => new Set(joinedIds), [joinedIds]);
-  const scopedStudies = useMemo(
-    () => studies.filter(study => joinedSet.has(study.study.id ?? '')),
-    [studies, joinedSet]
-  );
-  const catalogue = useMemo(
-    () => sortCatalogue(studies, konsulinOrganizationId),
-    [studies, konsulinOrganizationId]
-  );
-  const shelves = useMemo(
-    () => shelvesOf(catalogue, joinedSet, konsulinOrganizationId),
-    [catalogue, joinedSet, konsulinOrganizationId]
-  );
+  const scopedStudies = studies.filter(s => joinedSet.has(s.study.id ?? ''));
+  const catalogue = sortCatalogue(studies, konsulinOrganizationId);
+  const shelves = shelvesOf(catalogue, joinedSet, konsulinOrganizationId);
   const waitingIds = useMemo(
     () =>
       waiting
@@ -266,10 +243,7 @@ export function useParticipantHome(): ParticipantHomeData {
     [waiting]
   );
   const waitingSet = useMemo(() => new Set(waitingIds), [waitingIds]);
-  const titleIds = useMemo(
-    () => titleIdsOf(studies, waitingIds),
-    [studies, waitingIds]
-  );
+  const titleIds = titleIdsOf(studies, waitingIds);
   const {
     data: titleMap = EMPTY_QUESTIONNAIRE_INFO_MAP,
     isPending: titlesPending
@@ -294,10 +268,7 @@ export function useParticipantHome(): ParticipantHomeData {
       ),
     [scopedStudies, progress, titleMap]
   );
-  const statuses = useMemo(
-    () => statusesOf(scopedStudies, waitingSet, today),
-    [scopedStudies, waitingSet, today]
-  );
+  const statuses = statusesOf(scopedStudies, waitingSet, today);
   const findings = useMemo(
     () =>
       buildFindingsFeed({
@@ -310,6 +281,16 @@ export function useParticipantHome(): ParticipantHomeData {
         )
       }),
     [studies, joinedIds, konsulinOrganizationId]
+  );
+  const findingsToRead = countThreads(
+    findings.filter(item => joinedSet.has(item.studyId))
+  );
+  const publishedFindingCounts = new Map(
+    studies.map(study => {
+      const studyId = study.study.id ?? '';
+      const items = findings.filter(item => item.studyId === studyId);
+      return [studyId, countThreads(items)] as const;
+    })
   );
   const guestBanner = useMemo(
     () => guestBannerOf(waiting, studies, !isPatient),
@@ -325,6 +306,8 @@ export function useParticipantHome(): ParticipantHomeData {
     totals,
     statuses,
     findings,
+    findingsToRead,
+    publishedFindingCounts,
     guestBanner,
     titleMap,
     isLoading,

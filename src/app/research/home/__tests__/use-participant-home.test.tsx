@@ -1,5 +1,6 @@
 import { useAuth } from '@/context/auth/authContext';
 import type { QuestionnaireInfo } from '@/services/api/questionnaire-info';
+import { FhirExtensionUrls } from '@/utils/fhir/extensions';
 import type { ResearchProgress, StudyProgress } from '@/utils/fhir/research';
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -41,7 +42,7 @@ function makeProgress(
     end: string;
     questionnaires: string[];
     sponsor?: { display: string; reference: string };
-    notes?: { text: string; time: string }[];
+    notes?: { text: string; time: string; batchId?: string }[];
   }
 ): StudyProgress {
   const batch = {
@@ -58,7 +59,24 @@ function makeProgress(
       title,
       ...(options.sponsor ? { sponsor: options.sponsor } : {}),
       ...(options.notes
-        ? { note: options.notes.map(note => ({ ...note })) }
+        ? {
+            note: options.notes.map(note => ({
+              text: note.text,
+              time: note.time,
+              ...(note.batchId
+                ? {
+                    extension: [
+                      {
+                        url: FhirExtensionUrls.findingBatch,
+                        valueReference: {
+                          reference: `PlanDefinition/${note.batchId}`
+                        }
+                      }
+                    ]
+                  }
+                : {})
+            }))
+          }
         : {})
     },
     batches: [batch],
@@ -179,6 +197,41 @@ describe('useParticipantHome', () => {
     expect(
       result.current.shelves.others.map(study => study.study.title)
     ).toEqual(['Other early', 'Other late']);
+  });
+
+  it('counts finding threads of joined studies instead of posts', () => {
+    const joined = makeProgress('joined', 'Joined study', {
+      end: '2999-12-31',
+      questionnaires: ['phq2'],
+      notes: [
+        {
+          text: 'Joined first post',
+          time: '2024-01-03T00:00:00Z',
+          batchId: 'joined-batch-1'
+        },
+        {
+          text: 'Joined second post',
+          time: '2024-01-02T00:00:00Z',
+          batchId: 'joined-batch-1'
+        },
+        { text: 'Legacy joined post', time: '2024-01-01T00:00:00Z' }
+      ]
+    });
+    const other = makeProgress('other', 'Other study', {
+      end: '2999-12-31',
+      questionnaires: ['gad7'],
+      notes: [
+        { text: 'Other post', time: '2024-06-01T00:00:00Z', batchId: 'b1' }
+      ]
+    });
+    setProgress(makeResearchProgress([joined, other], [], ['joined']));
+
+    const { result } = renderHook(() => useParticipantHome());
+
+    expect(result.current.findings).toHaveLength(4);
+    expect(result.current.findingsToRead).toBe(2);
+    expect(result.current.publishedFindingCounts?.get('joined')).toBe(2);
+    expect(result.current.publishedFindingCounts?.get('other')).toBe(1);
   });
 
   it('puts findings of joined studies first', () => {

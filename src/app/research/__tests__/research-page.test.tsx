@@ -134,6 +134,8 @@ function makeHome(
     totals: { questionnairesShared: 1, minutes: 8, studies: 1 },
     statuses: new Map([['research', { status: 'needs-you' }]]),
     findings: [],
+    findingsToRead: 0,
+    publishedFindingCounts: new Map([['research', 0]]),
     guestBanner: null,
     titleMap: TITLE_MAP,
     isLoading: false,
