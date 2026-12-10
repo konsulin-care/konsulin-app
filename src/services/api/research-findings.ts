@@ -1,4 +1,4 @@
-import { upsertFinding } from '@/utils/fhir/study-findings';
+import { appendFinding, updateFinding } from '@/utils/fhir/study-findings';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type {
   Bundle,
@@ -7,6 +7,9 @@ import type {
   ResearchStudy
 } from 'fhir/r4';
 import { getAPI } from '../api';
+
+/** Whether a post adds a new finding note or replaces an existing one. */
+export type FindingPostMode = 'append' | 'replace';
 
 /** Input for posting one finding on a study. */
 export interface PostFindingInput {
@@ -17,6 +20,10 @@ export interface PostFindingInput {
   authorDisplay?: string;
   participantCount?: number;
   batchId?: string;
+  /** Defaults to append when omitted. */
+  mode?: FindingPostMode;
+  /** Stable note id to replace when mode is replace. */
+  noteId?: string;
 }
 
 /** Raised when the study changed on the server since it was read (HTTP 412). */
@@ -56,11 +63,11 @@ function buildEntry(study: ResearchStudy): BundleEntry<ResearchStudy> {
 }
 
 /**
- * Reads the study, upserts the finding for its batch and writes it back
- * through a transaction bundle whose PUT carries the loaded version as
- * ifMatch.
+ * Reads the study, writes the finding through a transaction bundle whose
+ * PUT carries the loaded version as ifMatch. Append adds a new note;
+ * replace updates the note named by noteId.
  *
- * @param input - Study id plus the finding to upsert.
+ * @param input - Study id, finding data plus post mode and note id.
  * @returns The updated ResearchStudy.
  */
 async function postFinding(input: PostFindingInput): Promise<ResearchStudy> {
@@ -68,7 +75,10 @@ async function postFinding(input: PostFindingInput): Promise<ResearchStudy> {
   const loaded = await API.get<ResearchStudy>(
     `/fhir/ResearchStudy/${input.studyId}`
   );
-  const updated = upsertFinding(loaded.data, input);
+  const updated =
+    input.mode === 'replace'
+      ? updateFinding(loaded.data, input, input.noteId ?? '')
+      : appendFinding(loaded.data, input);
   const bundle: Bundle = {
     resourceType: 'Bundle',
     type: 'transaction',

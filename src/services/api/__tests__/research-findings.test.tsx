@@ -28,7 +28,20 @@ const INPUT = {
   authorReference: 'Practitioner/p1',
   authorDisplay: 'Dr. Ani',
   participantCount: 12,
-  batchId: 'b1'
+  batchId: 'b1',
+  mode: 'append' as const
+};
+
+const BATCH_NOTE = {
+  id: 'note-b1',
+  text: 'Earlier finding',
+  time: '2026-01-15T08:00:00Z',
+  extension: [
+    {
+      url: 'http://konsulin.care/fhir/StructureDefinition/findingBatch',
+      valueReference: { reference: 'PlanDefinition/b1' }
+    }
+  ]
 };
 
 function makeWrapper() {
@@ -77,7 +90,7 @@ describe('usePostFinding', () => {
     expect(httpPost.mock.calls[0][0]).toBe('/fhir');
   });
 
-  it('posts a note mapped to the input batch with text and count', async () => {
+  it("appends a note on mode 'append' with text, count and batch", async () => {
     const { result } = renderHook(() => usePostFinding(), {
       wrapper: makeWrapper()
     });
@@ -89,6 +102,7 @@ describe('usePostFinding', () => {
     expect(notes[0].text).toBe('Enrolment closed');
     expect(notes[1].text).toBe(INPUT.text);
     expect(notes[1].time).toBe(INPUT.time);
+    expect(notes[1].id).toBeDefined();
     expect(notes[1].authorReference?.reference).toBe('Practitioner/p1');
     expect(notes[1].extension).toEqual([
       {
@@ -102,23 +116,11 @@ describe('usePostFinding', () => {
     ]);
   });
 
-  it('replaces the note already mapped to the batch instead of adding one', async () => {
+  it("adds another note on mode 'append' even when the batch has one", async () => {
     httpGet.mockResolvedValue({
       data: {
         ...STUDY,
-        note: [
-          ...(STUDY.note ?? []),
-          {
-            text: 'Earlier finding',
-            time: '2026-01-15T08:00:00Z',
-            extension: [
-              {
-                url: 'http://konsulin.care/fhir/StructureDefinition/findingBatch',
-                valueReference: { reference: 'PlanDefinition/b1' }
-              }
-            ]
-          }
-        ]
+        note: [...(STUDY.note ?? []), BATCH_NOTE]
       } satisfies ResearchStudy
     });
     const { result } = renderHook(() => usePostFinding(), {
@@ -128,7 +130,31 @@ describe('usePostFinding', () => {
     await result.current.mutateAsync(INPUT);
 
     const notes = postedStudy().note ?? [];
+    expect(notes).toHaveLength(3);
+    expect(notes[1]).toEqual(BATCH_NOTE);
+    expect(notes[2].text).toBe(INPUT.text);
+  });
+
+  it("replaces the note named by noteId on mode 'replace'", async () => {
+    httpGet.mockResolvedValue({
+      data: {
+        ...STUDY,
+        note: [...(STUDY.note ?? []), BATCH_NOTE]
+      } satisfies ResearchStudy
+    });
+    const { result } = renderHook(() => usePostFinding(), {
+      wrapper: makeWrapper()
+    });
+
+    await result.current.mutateAsync({
+      ...INPUT,
+      mode: 'replace',
+      noteId: BATCH_NOTE.id
+    });
+
+    const notes = postedStudy().note ?? [];
     expect(notes).toHaveLength(2);
+    expect(notes[1].id).toBe(BATCH_NOTE.id);
     expect(notes[1].text).toBe(INPUT.text);
     expect(notes[1].extension).toContainEqual({
       url: 'http://konsulin.care/fhir/StructureDefinition/findingBatch',
