@@ -47,6 +47,22 @@ describe('studyPartiesShape', () => {
     expect(parsed.sponsorOrganizationId).toBeUndefined();
     expect(parsed.collaboratorRoleIds).toEqual([]);
     expect(parsed.collaboratorOrganizationIds).toEqual([]);
+    expect(parsed.newOrganizations).toEqual([]);
+  });
+
+  it('keeps given pending organizations', () => {
+    const pending = {
+      key: 'new:abc',
+      name: 'Example Org',
+      country: 'Indonesia'
+    };
+    const parsed = studyPartiesShape.parse({
+      principalInvestigatorRoleId: 'role-1',
+      contactEmail: '',
+      newOrganizations: [pending]
+    });
+
+    expect(parsed.newOrganizations).toEqual([pending]);
   });
 });
 
@@ -88,11 +104,29 @@ describe('applyStudyParties', () => {
     expect(cleared.contact).toBeUndefined();
     expect(cleared.sponsor).toBeUndefined();
   });
+
+  it('writes urn:uuid ids verbatim as sponsor and collaborator references', () => {
+    const result = applyStudyParties(base, {
+      ...values,
+      sponsorOrganizationId: 'urn:uuid:sponsor-1',
+      collaboratorOrganizationIds: ['urn:uuid:org-2', 'org-3']
+    });
+
+    expect(result.sponsor).toEqual({ reference: 'urn:uuid:sponsor-1' });
+    expect(getStudyCollaborators(result)).toEqual([
+      { reference: 'urn:uuid:org-2' },
+      { reference: 'Organization/org-3' },
+      { reference: 'PractitionerRole/role-2' }
+    ]);
+  });
 });
 
 describe('partiesFromStudy', () => {
   it('returns the form values that applyStudyParties wrote', () => {
-    expect(partiesFromStudy(applyStudyParties(base, values))).toEqual(values);
+    expect(partiesFromStudy(applyStudyParties(base, values))).toEqual({
+      ...values,
+      newOrganizations: []
+    });
   });
 
   it('maps a legacy Practitioner principal investigator to an empty role id', () => {

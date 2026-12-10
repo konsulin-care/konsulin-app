@@ -1,3 +1,4 @@
+import { pendingOrganizationShape } from '@/app/research/pending-organization';
 import {
   getStudyCollaborators,
   setStudyCollaborators
@@ -16,14 +17,42 @@ export const studyPartiesShape = z.object({
   ]),
   sponsorOrganizationId: z.string().optional(),
   collaboratorRoleIds: z.array(z.string()).default([]),
-  collaboratorOrganizationIds: z.array(z.string()).default([])
+  collaboratorOrganizationIds: z.array(z.string()).default([]),
+  newOrganizations: z.array(pendingOrganizationShape).default([])
 });
 
 /** Form values for the study parties step. */
 export type StudyPartiesFormValues = z.input<typeof studyPartiesShape>;
 
+/**
+ * Treat a pending organization as an opaque value for react-hook-form paths.
+ * Without this the `newOrganizations` array becomes a second field-array path,
+ * which widens the `useFieldArray<FormData>` result in the edit form to a
+ * union of batch and organization rows.
+ */
+declare module 'react-hook-form' {
+  interface OpaqueTypes {
+    pendingOrganization: z.output<typeof pendingOrganizationShape>;
+  }
+}
+
 const PRACTITIONER_ROLE_PREFIX = 'PractitionerRole/';
 const ORGANIZATION_PREFIX = 'Organization/';
+const URN_UUID_PREFIX = 'urn:uuid:';
+
+/**
+ * Build a reference for an organization form id.
+ *
+ * Ids starting with `urn:uuid:` are already full references and are written
+ * verbatim. Any other id is a stored organization id and gets the
+ * `Organization/` prefix.
+ *
+ * @param id - The organization id or urn:uuid reference
+ * @returns the reference to store on the resource
+ */
+function organizationReference(id: string): string {
+  return id.startsWith(URN_UUID_PREFIX) ? id : `${ORGANIZATION_PREFIX}${id}`;
+}
 
 /**
  * Extract the id from a reference with the given resource prefix.
@@ -75,7 +104,7 @@ export function applyStudyParties(
   delete next.sponsor;
   if (values.sponsorOrganizationId) {
     next.sponsor = {
-      reference: `${ORGANIZATION_PREFIX}${values.sponsorOrganizationId}`
+      reference: organizationReference(values.sponsorOrganizationId)
     };
   }
 
@@ -85,7 +114,7 @@ export function applyStudyParties(
   const roleIds = (values.collaboratorRoleIds ?? []).filter(id => id !== '');
   return setStudyCollaborators(next, [
     ...organizationIds.map(id => ({
-      reference: `${ORGANIZATION_PREFIX}${id}`
+      reference: organizationReference(id)
     })),
     ...roleIds.map(id => ({
       reference: `${PRACTITIONER_ROLE_PREFIX}${id}`
@@ -141,6 +170,7 @@ export function partiesFromStudy(
       ORGANIZATION_PREFIX
     ),
     collaboratorRoleIds,
-    collaboratorOrganizationIds
+    collaboratorOrganizationIds,
+    newOrganizations: []
   };
 }
