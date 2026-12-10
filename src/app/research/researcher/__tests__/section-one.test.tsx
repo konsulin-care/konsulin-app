@@ -287,6 +287,66 @@ describe('AtAGlance', () => {
     expect(closingValue).not.toHaveClass('font-bold');
   });
 
+  it('renders one sparkline bar per weekly bucket from the trend batch', () => {
+    mockUseResponseTrend.mockReturnValue({
+      thisWeek: 8,
+      lastWeek: 7,
+      weekly: [8, 7, 6, 5, 4, 3, 2, 1],
+      isPending: false
+    });
+
+    render(
+      <AtAGlance
+        studies={[
+          makeStudy('study-a', [
+            { id: 'a-open', start: '2026-02-01', end: '2026-02-28' }
+          ])
+        ]}
+        today='2026-02-10'
+      />
+    );
+
+    const tile = screen.getByTestId('glance-this-week');
+    const bars = within(tile).getAllByTestId('glance-sparkline-bar');
+    expect(bars).toHaveLength(8);
+    expect(bars.map(bar => bar.getAttribute('data-value'))).toEqual([
+      '8',
+      '7',
+      '6',
+      '5',
+      '4',
+      '3',
+      '2',
+      '1'
+    ]);
+  });
+
+  it('hides the sparkline but keeps the delta chip when fewer than two weeks have responses', () => {
+    mockUseResponseTrend.mockReturnValue({
+      thisWeek: 3,
+      lastWeek: 0,
+      weekly: [3, 0, 0, 0, 0, 0, 0, 0],
+      isPending: false
+    });
+
+    render(
+      <AtAGlance
+        studies={[
+          makeStudy('study-a', [
+            { id: 'a-open', start: '2026-02-01', end: '2026-02-28' }
+          ])
+        ]}
+        today='2026-02-10'
+      />
+    );
+
+    expect(screen.queryByTestId('glance-sparkline')).not.toBeInTheDocument();
+    expect(screen.getByTestId('glance-delta')).toHaveAttribute(
+      'data-delta',
+      'up'
+    );
+  });
+
   it('shows no responses when both weeks are zero', () => {
     mockUseResponseTrend.mockReturnValue({ thisWeek: 0, lastWeek: 0 });
 

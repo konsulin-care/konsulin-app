@@ -4,7 +4,10 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useTranslations } from '@/i18n';
 import { useLocale } from '@/lib/locale';
-import { useResponseTrend } from '@/services/api/research-counts';
+import {
+  useResponseTrend,
+  type ResponseTrend
+} from '@/services/api/research-counts';
 import type { ResearchStudyWithBatches } from '@/services/api/researcher';
 import {
   closingNext,
@@ -28,35 +31,10 @@ export interface AtAGlanceProps {
   today?: string;
 }
 
-/**
- * Picks the singular `_one` key for a count of one, the base key otherwise.
- *
- * @param base - Message key without the plural suffix.
- * @param count - Count the message describes.
- * @returns The `_one` message key or the base key.
- */
-function pluralKey(base: string, count: number): string {
-  return count === 1 ? `${base}_one` : base;
-}
-
-/**
- * Builds the trend sub-line for the this-week tile.
- *
- * @param thisWeek - Responses this week.
- * @param lastWeek - Responses the previous week.
- * @param t - Translation function of the research namespace.
- * @returns The delta message.
- */
-function trendMessage(
-  thisWeek: number,
-  lastWeek: number,
-  t: (key: string, values?: Record<string, string | number>) => string
-): string {
-  const delta = thisWeek - lastWeek;
-  if (delta === 0) return t('glance.delta_same');
-  if (delta > 0) return t('glance.delta_up', { count: delta });
-  return t('glance.delta_down', { count: delta });
-}
+type Translate = (
+  key: string,
+  values?: Record<string, string | number>
+) => string;
 
 /** Direction of the this-week response count against last week. */
 type TrendDelta = 'up' | 'down' | 'same';
@@ -68,33 +46,38 @@ const DELTA_GLYPH: Record<TrendDelta, string> = {
   same: '\u2192'
 };
 
-/**
- * Compares this week's responses with last week's.
- *
- * @param thisWeek - Responses this week.
- * @param lastWeek - Responses the previous week.
- * @returns The trend direction.
- */
+/** Picks the `_one` key for a count of one, the base key otherwise. */
+function pluralKey(base: string, count: number): string {
+  return count === 1 ? `${base}_one` : base;
+}
+
+/** Builds the trend sub-line for the this-week tile. */
+function trendMessage(
+  thisWeek: number,
+  lastWeek: number,
+  t: Translate
+): string {
+  const delta = thisWeek - lastWeek;
+  if (delta === 0) return t('glance.delta_same');
+  if (delta > 0) return t('glance.delta_up', { count: delta });
+  return t('glance.delta_down', { count: delta });
+}
+
+/** Compares this week's responses with last week's. */
 function trendDelta(thisWeek: number, lastWeek: number): TrendDelta {
   if (thisWeek === lastWeek) return 'same';
   return thisWeek > lastWeek ? 'up' : 'down';
 }
 
-/**
- * Directional marker next to the this-week count.
- *
- * @param props - The trend direction.
- * @returns The marker element.
- */
+/** Directional marker next to the this-week count. */
 function DeltaMarker({ delta }: Readonly<{ delta: TrendDelta }>) {
   const t = useTranslations('research');
-  const label = t(`glance.delta_marker_${delta}`);
   return (
     <span
       data-testid='glance-delta'
       data-delta={delta}
       role='img'
-      aria-label={label}
+      aria-label={t(`glance.delta_marker_${delta}`)}
       className='ml-1 inline-block align-middle text-base'
     >
       <span aria-hidden='true'>{DELTA_GLYPH[delta]}</span>
@@ -103,64 +86,62 @@ function DeltaMarker({ delta }: Readonly<{ delta: TrendDelta }>) {
 }
 
 /**
- * Finds the one-based index of the batch that is closing next.
- *
- * @param studies - Researcher studies shown on the page.
- * @param closing - The open batch from `closingNext`.
- * @returns The batch index, or undefined when the batch cannot be matched.
+ * Renders one bar per weekly bucket, scaled against the busiest week.
+ * Hidden until at least two weeks in the window report responses.
  */
-function closingBatchIndex(
-  studies: readonly ResearchStudyWithBatches[],
-  closing: ClosingNext
-): number | undefined {
-  if ('opensOn' in closing) return undefined;
-  const entry = studies.find(
-    study => (study.study.id ?? '') === closing.studyId
+function Sparkline({ weekly }: Readonly<{ weekly: readonly number[] }>) {
+  if (weekly.filter(count => count > 0).length < 2) return null;
+  const peak = Math.max(...weekly, 1);
+  const bars: ReactNode[] = [];
+  weekly.forEach(count => {
+    bars.push(
+      <span
+        key={`week-${bars.length}`}
+        data-testid='glance-sparkline-bar'
+        data-value={count}
+        style={{ height: `${Math.round((count / peak) * 100)}%` }}
+        className='bg-turquoise-deep w-1.5 rounded-sm'
+      />
+    );
+  });
+  return (
+    <div
+      data-testid='glance-sparkline'
+      aria-hidden='true'
+      className='mt-1 flex h-8 items-end gap-1'
+    >
+      {bars}
+    </div>
   );
-  if (entry === undefined) return undefined;
-  const index = entry.batches.findIndex(
-    batch => batch.end === closing.closesOn
-  );
-  return index === -1 ? undefined : index + 1;
 }
 
-/**
- * Builds the meta line for the closing-next tile.
- *
- * @param closing - The open or upcoming batch from `closingNext`.
- * @param batchIndex - One-based index of the open batch, when known.
- * @param locale - Active UI locale used for dates.
- * @param t - Translation function of the research namespace.
- * @returns The batch-closes or next-opens message.
- */
-function closingNextSubline(
+/** Builds the meta line for the closing-next tile. */
+function closingSubline(
   closing: ClosingNext,
-  batchIndex: number | undefined,
+  studies: readonly ResearchStudyWithBatches[],
   locale: ReturnType<typeof useLocale>,
-  t: (key: string, values?: Record<string, string | number>) => string
+  t: Translate
 ): string {
   if ('opensOn' in closing) {
     return t('glance.next_opens', {
       date: formatBatchDate(closing.opensOn, locale)
     });
   }
+  const index = studies
+    .find(study => (study.study.id ?? '') === closing.studyId)
+    ?.batches.findIndex(batch => batch.end === closing.closesOn);
+  const batchIndex =
+    index === undefined || index === -1 ? undefined : index + 1;
   const date = formatBatchDate(closing.closesOn, locale);
   if (batchIndex === undefined) return date;
   return t('glance.batch_closes', { index: batchIndex, date });
 }
 
-/**
- * Builds the sub-line for the findings-to-write tile.
- *
- * @param owed - The owed-count summary from `findingsToWrite`.
- * @param locale - Active UI locale used for dates.
- * @param t - Translation function of the research namespace.
- * @returns The all-caught-up or oldest-batch message.
- */
+/** Builds the sub-line for the findings-to-write tile. */
 function findingsSubline(
   owed: FindingsToWrite,
   locale: ReturnType<typeof useLocale>,
-  t: (key: string, values?: Record<string, string | number>) => string
+  t: Translate
 ): string {
   if (owed.count === 0 || owed.oldest === undefined) {
     return t('glance.all_caught_up');
@@ -171,65 +152,7 @@ function findingsSubline(
   });
 }
 
-/**
- * Builds the this-week tile value, substituting a skeleton while pending.
- *
- * @param pending - Whether the trend batch is still in flight.
- * @param noResponses - Whether both weeks have no responses.
- * @param thisWeek - Responses this week.
- * @param t - Translation function of the research namespace.
- * @returns The value node for the this-week tile.
- */
-function thisWeekValue(
-  pending: boolean,
-  noResponses: boolean,
-  thisWeek: number,
-  t: (key: string, values?: Record<string, string | number>) => string
-): ReactNode {
-  if (pending) {
-    return (
-      <Skeleton data-testid='glance-this-week-skeleton' className='h-7 w-24' />
-    );
-  }
-  if (noResponses) return t('glance.no_responses');
-  return t(pluralKey('glance.responses', thisWeek), { count: thisWeek });
-}
-
-/**
- * Builds the this-week sub-line, substituting a skeleton while pending.
- *
- * @param pending - Whether the trend batch is still in flight.
- * @param noResponses - Whether both weeks have no responses.
- * @param thisWeek - Responses this week.
- * @param lastWeek - Responses the previous week.
- * @param t - Translation function of the research namespace.
- * @returns The sub-line node, or undefined when there are no responses.
- */
-function thisWeekSubline(
-  pending: boolean,
-  noResponses: boolean,
-  thisWeek: number,
-  lastWeek: number,
-  t: (key: string, values?: Record<string, string | number>) => string
-): ReactNode {
-  if (pending) {
-    return (
-      <Skeleton
-        data-testid='glance-this-week-subline-skeleton'
-        className='h-4 w-28'
-      />
-    );
-  }
-  if (noResponses) return undefined;
-  return trendMessage(thisWeek, lastWeek, t);
-}
-
-/**
- * One quiet metric cell in the at-a-glance strip: label, value and sub-line.
- *
- * @param props - Test id, label, value, sub-line and classes.
- * @returns The metric cell element.
- */
+/** One quiet metric cell in the at-a-glance strip. */
 function Stat({
   testId,
   label,
@@ -237,7 +160,8 @@ function Stat({
   subline,
   className,
   muted,
-  delta
+  delta,
+  sparkline
 }: Readonly<{
   testId: string;
   label: string;
@@ -246,6 +170,7 @@ function Stat({
   className?: string;
   muted?: boolean;
   delta?: TrendDelta;
+  sparkline?: ReactNode;
 }>) {
   return (
     <div
@@ -266,10 +191,63 @@ function Stat({
         {value}
         {delta === undefined ? null : <DeltaMarker delta={delta} />}
       </span>
+      {sparkline === undefined ? null : sparkline}
       {subline === undefined ? null : (
         <span className='text-charcoal-600 text-sm'>{subline}</span>
       )}
     </div>
+  );
+}
+
+/**
+ * This-week metric cell, substituting skeletons while the trend is pending and
+ * hiding the delta and sparkline when the window holds no responses.
+ *
+ * @param props - Response trend and translation function.
+ * @returns The this-week metric cell element.
+ */
+function ThisWeekStat({
+  trend,
+  t
+}: Readonly<{ trend: ResponseTrend; t: Translate }>) {
+  const pending = trend.isPending;
+  const noResponses = !pending && trend.thisWeek === 0 && trend.lastWeek === 0;
+  let value: ReactNode, subline: ReactNode, sparkline: ReactNode;
+
+  if (pending) {
+    value = (
+      <Skeleton data-testid='glance-this-week-skeleton' className='h-7 w-24' />
+    );
+    subline = (
+      <Skeleton
+        data-testid='glance-this-week-subline-skeleton'
+        className='h-4 w-28'
+      />
+    );
+  } else if (noResponses) {
+    value = t('glance.no_responses');
+  } else {
+    value = t(pluralKey('glance.responses', trend.thisWeek), {
+      count: trend.thisWeek
+    });
+    subline = trendMessage(trend.thisWeek, trend.lastWeek, t);
+    sparkline = <Sparkline weekly={trend.weekly ?? []} />;
+  }
+
+  return (
+    <Stat
+      testId='glance-this-week'
+      label={t('glance.this_week')}
+      value={value}
+      subline={subline}
+      sparkline={sparkline}
+      muted={noResponses}
+      delta={
+        pending || noResponses
+          ? undefined
+          : trendDelta(trend.thisWeek, trend.lastWeek)
+      }
+    />
   );
 }
 
@@ -307,54 +285,34 @@ export default function AtAGlance({
       : t(pluralKey('glance.summary_due', owed.count), {
           count: owed.count
         });
-  const pending = trend.isPending;
-  const noResponses = !pending && trend.thisWeek === 0 && trend.lastWeek === 0;
-  const delta = trendDelta(trend.thisWeek, trend.lastWeek);
-  const hasOpenBatch = closing !== null && !('opensOn' in closing);
+  const isOpen = closing !== null && !('opensOn' in closing);
   const oldest = owed.oldest;
-  const batchIndex =
-    closing === null ? undefined : closingBatchIndex(studies, closing);
 
   return (
     <section
       data-testid='at-a-glance'
       className='border-border bg-card divide-border grid grid-cols-1 divide-y rounded-lg border sm:grid-cols-3 sm:divide-x sm:divide-y-0'
     >
-      <Stat
-        testId='glance-this-week'
-        label={t('glance.this_week')}
-        value={thisWeekValue(pending, noResponses, trend.thisWeek, t)}
-        muted={noResponses}
-        delta={pending || noResponses ? undefined : delta}
-        subline={thisWeekSubline(
-          pending,
-          noResponses,
-          trend.thisWeek,
-          trend.lastWeek,
-          t
-        )}
-      />
+      <ThisWeekStat trend={trend} t={t} />
       <Stat
         testId='glance-closing-next'
         label={t('glance.closing_next')}
-        value={
-          hasOpenBatch && closing !== null
-            ? closing.daysLeft
-            : t('glance.nothing_open')
-        }
-        muted={!hasOpenBatch}
+        value={isOpen ? closing?.daysLeft : t('glance.nothing_open')}
+        muted={!isOpen}
         subline={
           closing === null
             ? undefined
-            : closingNextSubline(closing, batchIndex, locale, t)
+            : closingSubline(closing, studies, locale, t)
         }
       />
       <div
         data-testid='glance-findings'
         data-status={owed.count > 0 ? 'due' : 'clear'}
-        className={`flex flex-col gap-2 p-4 ${
-          owed.count > 0 ? 'bg-accent ring-turquoise-deep ring-2' : ''
-        }`.trim()}
+        className={
+          owed.count > 0
+            ? 'bg-accent ring-turquoise-deep flex flex-col gap-2 p-4 ring-2'
+            : 'flex flex-col gap-2 p-4'
+        }
       >
         <span className='text-muted-foreground text-xs font-bold tracking-wide uppercase'>
           {t('glance.findings_to_write')}

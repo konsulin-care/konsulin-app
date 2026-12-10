@@ -59,10 +59,15 @@ interface StudyCardCountTotals {
   participants: number;
 }
 
+/** Number of weekly buckets in the strip sparkline window. */
+const TREND_WEEK_COUNT = 8;
+
 /** Completed response totals for the current and previous week. */
 export interface ResponseTrend {
   thisWeek: number;
   lastWeek: number;
+  /** Completed responses per weekly bucket, newest first. */
+  weekly: number[];
   /** True while the trend batch is still in flight. */
   isPending: boolean;
 }
@@ -71,6 +76,7 @@ export interface ResponseTrend {
 interface ResponseTrendTotals {
   thisWeek: number;
   lastWeek: number;
+  weekly: number[];
 }
 
 /** Encodes a `_tag` token as `encodeURIComponent(system|code)`. */
@@ -231,12 +237,12 @@ export function useBatchCounts(batchId: string | undefined): BatchCounts {
 }
 
 /**
- * Fetches completed response totals for the last two weeks across studies.
- * Sends both counts as entries of one read-only FHIR batch request.
+ * Fetches completed response totals for the last eight weeks across studies.
+ * Sends one count entry per weekly bucket in one read-only FHIR batch request.
  *
  * @param studyIds - Research study ids; an empty list disables the query.
  * @param today - Today's date in `YYYY-MM-DD` form.
- * @returns Counts for this week and the previous week plus the pending flag.
+ * @returns Weekly counts, this and last week totals plus the pending flag.
  */
 export function useResponseTrend(
   studyIds: string[],
@@ -251,21 +257,26 @@ export function useResponseTrend(
     .map(id => tagToken(FhirSystems.researchStudy, id))
     .join(',');
   const weekStart = shiftIsoDate(today, -6);
-  const lastWeekStart = shiftIsoDate(today, -13);
+
+  const weekStarts = useMemo(() => {
+    return Array.from({ length: TREND_WEEK_COUNT }, (_, index) => ({
+      key: `week-${index}`,
+      start: shiftIsoDate(today, -6 - index * 7),
+      end: index === 0 ? null : shiftIsoDate(today, 1 - index * 7)
+    }));
+  }, [today]);
 
   const requests = useMemo<CountRequest[]>(() => {
     if (!enabled) return [];
-    return [
-      {
-        key: 'this-week',
-        url: `/fhir/QuestionnaireResponse?_tag=${tagList}&status=completed&authored=ge${weekStart}&_summary=count`
-      },
-      {
-        key: 'last-week',
-        url: `/fhir/QuestionnaireResponse?_tag=${tagList}&status=completed&authored=ge${lastWeekStart}&authored=lt${weekStart}&_summary=count`
-      }
-    ];
-  }, [enabled, lastWeekStart, tagList, weekStart]);
+    return weekStarts.map(({ key, start, end }) => {
+      const base = `/fhir/QuestionnaireResponse?_tag=${tagList}&status=completed&authored=ge${start}`;
+      const url =
+        end === null
+          ? `${base}&_summary=count`
+          : `${base}&authored=lt${end}&_summary=count`;
+      return { key, url };
+    });
+  }, [enabled, tagList, weekStarts]);
 
   const queryClient = useQueryClient();
   const queryKey = ['response-trend', tagList, weekStart] as const;
@@ -278,13 +289,17 @@ export function useResponseTrend(
     queryFn: async (): Promise<ResponseTrendTotals> => {
       const snapshot = readSnapshot<ResponseTrendTotals>(queryClient, queryKey);
       if (isOffline()) {
-        return snapshot ?? { thisWeek: 0, lastWeek: 0 };
+        return snapshot ?? { thisWeek: 0, lastWeek: 0, weekly: [] };
       }
       try {
         const totals = await fetchCountBundle(requests, 'interactive');
+        const totalOf = (key: string): number =>
+          totals.find(entry => entry.key === key)?.total ?? 0;
+        const weekly = weekStarts.map(week => totalOf(week.key));
         return {
-          thisWeek: totals.find(entry => entry.key === 'this-week')?.total ?? 0,
-          lastWeek: totals.find(entry => entry.key === 'last-week')?.total ?? 0
+          thisWeek: weekly[0] ?? 0,
+          lastWeek: weekly[1] ?? 0,
+          weekly
         };
       } catch (error) {
         if (isOffline() && snapshot) return snapshot;
@@ -296,6 +311,7 @@ export function useResponseTrend(
   return {
     thisWeek: query.data?.thisWeek ?? 0,
     lastWeek: query.data?.lastWeek ?? 0,
+    weekly: query.data?.weekly ?? [],
     isPending: enabled && query.isPending
   };
 }

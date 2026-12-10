@@ -309,8 +309,10 @@ describe('useResponseTrend', () => {
     );
   });
 
-  it('issues one batch request carrying both week entries and returns both totals', async () => {
-    mockAxios.post.mockResolvedValue({ data: makeBatchResponse([9, 5]) });
+  it('issues one batch request carrying eight weekly entries and returns weekly totals', async () => {
+    mockAxios.post.mockResolvedValue({
+      data: makeBatchResponse([9, 5, 4, 3, 2, 1, 0, 0])
+    });
 
     const { result } = renderHook(
       () => useResponseTrend(['study-1', 'study-2'], '2026-02-14'),
@@ -321,6 +323,7 @@ describe('useResponseTrend', () => {
       expect(result.current).toEqual({
         thisWeek: 9,
         lastWeek: 5,
+        weekly: [9, 5, 4, 3, 2, 1, 0, 0],
         isPending: false
       });
     });
@@ -334,9 +337,16 @@ describe('useResponseTrend', () => {
     ];
     expect(path).toBe('/fhir');
     expect(bundle).toMatchObject({ resourceType: 'Bundle', type: 'batch' });
+    expect(bundle.entry).toHaveLength(8);
     expect(bundle.entry?.map(entry => entry.request?.url)).toEqual([
       `/fhir/QuestionnaireResponse?_tag=${tags}&status=completed&authored=ge2026-02-08&_summary=count`,
-      `/fhir/QuestionnaireResponse?_tag=${tags}&status=completed&authored=ge2026-02-01&authored=lt2026-02-08&_summary=count`
+      `/fhir/QuestionnaireResponse?_tag=${tags}&status=completed&authored=ge2026-02-01&authored=lt2026-02-08&_summary=count`,
+      `/fhir/QuestionnaireResponse?_tag=${tags}&status=completed&authored=ge2026-01-25&authored=lt2026-02-01&_summary=count`,
+      `/fhir/QuestionnaireResponse?_tag=${tags}&status=completed&authored=ge2026-01-18&authored=lt2026-01-25&_summary=count`,
+      `/fhir/QuestionnaireResponse?_tag=${tags}&status=completed&authored=ge2026-01-11&authored=lt2026-01-18&_summary=count`,
+      `/fhir/QuestionnaireResponse?_tag=${tags}&status=completed&authored=ge2026-01-04&authored=lt2026-01-11&_summary=count`,
+      `/fhir/QuestionnaireResponse?_tag=${tags}&status=completed&authored=ge2025-12-28&authored=lt2026-01-04&_summary=count`,
+      `/fhir/QuestionnaireResponse?_tag=${tags}&status=completed&authored=ge2025-12-21&authored=lt2025-12-28&_summary=count`
     ]);
     expect(config).toMatchObject({ priority: 'interactive' });
     expect(mockAxios.get).not.toHaveBeenCalled();
@@ -379,12 +389,13 @@ describe('useResponseTrend', () => {
 
     expect(result.current.isPending).toBe(true);
 
-    resolveBatch({ data: makeBatchResponse([3, 2]) });
+    resolveBatch({ data: makeBatchResponse([3, 2, 1, 1, 0, 0, 0, 0]) });
 
     await waitFor(() => {
       expect(result.current).toEqual({
         thisWeek: 3,
         lastWeek: 2,
+        weekly: [3, 2, 1, 1, 0, 0, 0, 0],
         isPending: false
       });
     });
@@ -398,6 +409,7 @@ describe('useResponseTrend', () => {
     expect(result.current).toEqual({
       thisWeek: 0,
       lastWeek: 0,
+      weekly: [],
       isPending: false
     });
     expect(mockAxios.post).not.toHaveBeenCalled();
