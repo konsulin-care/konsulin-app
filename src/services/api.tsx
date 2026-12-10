@@ -1,8 +1,16 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument */
-import { getRetryDelayMs, shouldRetryRequest } from '@/lib/api-retry';
+import {
+  getRetryDelayMs,
+  isRateLimited,
+  shouldRetryRequest
+} from '@/lib/api-retry';
 import { reportRequestOutcome } from '@/lib/connectivity';
 import { clearUserData } from '@/lib/indexeddb';
-import { requestLimiter, type ReleaseSlot } from '@/lib/request-limiter';
+import {
+  requestLimiter,
+  type ReleaseSlot,
+  type RequestPriority
+} from '@/lib/request-limiter';
 import axios, { AxiosInstance, type InternalAxiosRequestConfig } from 'axios';
 import type { Patient, Practitioner } from 'fhir/r4';
 import { toast } from 'react-toastify';
@@ -105,6 +113,44 @@ interface LimitedConfig extends InternalAxiosRequestConfig {
   _releaseSlot?: ReleaseSlot;
 }
 
+/** Default cooldown applied to a 429 that carries no usable Retry-After header. */
+const DEFAULT_PAUSE_MS = 1000;
+
+/**
+ * Reads the `Retry-After` header (seconds or HTTP-date) as a pause in
+ * milliseconds, falling back to {@link DEFAULT_PAUSE_MS} when absent.
+ *
+ * @param headers - Response headers from the failed request.
+ * @returns The cooldown length in milliseconds.
+ */
+function retryAfterPauseMs(headers: unknown): number {
+  if (typeof headers !== 'object' || headers === null) return DEFAULT_PAUSE_MS;
+  const record = headers as Record<string, unknown>;
+  const raw = record['retry-after'] ?? record['Retry-After'];
+  if (typeof raw !== 'string' && typeof raw !== 'number') {
+    return DEFAULT_PAUSE_MS;
+  }
+  const value = String(raw).trim();
+  if (/^\d+$/.test(value)) return Number(value) * 1000;
+  const dateMs = Date.parse(value);
+  if (Number.isNaN(dateMs)) return DEFAULT_PAUSE_MS;
+  return Math.max(0, dateMs - Date.now());
+}
+
+/** URL fragment marking a request as an aggregate count, i.e. background work. */
+const BACKGROUND_URL_MARKER = '_summary=count';
+
+/**
+ * Decides the limiter queue for a request from its URL: aggregate count
+ * queries are background, everything else is interactive.
+ *
+ * @param url - Request URL, relative to the instance base.
+ * @returns The priority queue the request joins.
+ */
+function priorityOf(url: string | undefined): RequestPriority {
+  return url?.includes(BACKGROUND_URL_MARKER) ? 'background' : 'interactive';
+}
+
 /**
  * Gates every request through the shared limiter so a burst (login, claim,
  * role-change refetch) cannot exceed the backend's per-client rate limit.
@@ -116,7 +162,7 @@ interface LimitedConfig extends InternalAxiosRequestConfig {
 function setupLimiterInterceptors(instance: AxiosInstance) {
   instance.interceptors.request.use(async config => {
     const limited = config as LimitedConfig;
-    limited._releaseSlot = await requestLimiter.acquire();
+    limited._releaseSlot = await requestLimiter.acquire(priorityOf(config.url));
     return limited;
   });
 
@@ -151,6 +197,14 @@ function setupResponseInterceptor(instance: AxiosInstance) {
     error => {
       const config = error.config as RetryableConfig | undefined;
       const retryCount = config?._retryCount ?? 0;
+
+      // A 429 means the backend budget is spent: hold the whole queue for the
+      // Retry-After window so the burst does not turn into a retry storm.
+      if (isRateLimited(error)) {
+        const headers = (error as { response?: { headers?: unknown } }).response
+          ?.headers;
+        requestLimiter.pause(retryAfterPauseMs(headers));
+      }
 
       // Retry idempotent GETs (network failures / 5xx) with backoff before
       // surfacing the error, so toasts and the auth redirect only fire once

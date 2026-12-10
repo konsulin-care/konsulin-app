@@ -1,16 +1,23 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { shouldRetry } = vi.hoisted(() => ({ shouldRetry: vi.fn() }));
-const { acquireMock } = vi.hoisted(() => ({ acquireMock: vi.fn() }));
+const { acquireMock, pauseMock } = vi.hoisted(() => ({
+  acquireMock: vi.fn(),
+  pauseMock: vi.fn()
+}));
 
 vi.mock('@/lib/request-limiter', () => ({
-  requestLimiter: { acquire: acquireMock }
+  requestLimiter: { acquire: acquireMock, pause: pauseMock }
 }));
 
-vi.mock('@/lib/api-retry', () => ({
-  getRetryDelayMs: vi.fn(() => 0),
-  shouldRetryRequest: () => shouldRetry()
-}));
+vi.mock('@/lib/api-retry', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/lib/api-retry')>();
+  return {
+    ...actual,
+    getRetryDelayMs: vi.fn(() => 0),
+    shouldRetryRequest: () => shouldRetry()
+  };
+});
 
 vi.mock('@/lib/connectivity', () => ({
   reportRequestOutcome: vi.fn()
@@ -149,5 +156,115 @@ describe('api request interceptor — request limiter', () => {
     expect(adapterCalls).toBe(2);
     expect(acquireMock).toHaveBeenCalledTimes(2);
     expect(release).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('api request interceptor — background priority', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    shouldRetry.mockReturnValue(false);
+  });
+
+  it('acquires background priority for a _summary=count request', async () => {
+    const release = vi.fn();
+    acquireMock.mockImplementation(() => Promise.resolve(release));
+
+    const api = await getAPI({ proxy: true });
+    await api.request({
+      method: 'GET',
+      url: '/fhir/QuestionnaireResponse?_tag=x&_summary=count',
+      adapter: config =>
+        Promise.resolve({
+          data: {},
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config
+        })
+    });
+
+    expect(acquireMock).toHaveBeenCalledWith('background');
+  });
+
+  it('acquires interactive priority for any other request', async () => {
+    const release = vi.fn();
+    acquireMock.mockImplementation(() => Promise.resolve(release));
+
+    const api = await getAPI({ proxy: true });
+    await api.request({
+      method: 'GET',
+      url: '/fhir/Patient',
+      adapter: config =>
+        Promise.resolve({
+          data: {},
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config
+        })
+    });
+
+    expect(acquireMock).toHaveBeenCalledWith('interactive');
+  });
+});
+
+describe('api response interceptor — rate limit cooldown', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    shouldRetry.mockReturnValue(false);
+  });
+
+  it('pauses the limiter for the Retry-After window on a 429', async () => {
+    const release = vi.fn();
+    acquireMock.mockImplementation(() => Promise.resolve(release));
+
+    const api = await getAPI({ proxy: true });
+    const pending = api.request({
+      method: 'GET',
+      url: '/fhir/QuestionnaireResponse?_summary=count',
+      adapter: config =>
+        Promise.reject(
+          Object.assign(new Error('too many requests'), {
+            config,
+            response: {
+              status: 429,
+              statusText: 'Too Many Requests',
+              headers: { 'retry-after': '1' },
+              data: {}
+            }
+          })
+        )
+    });
+
+    await expect(pending).rejects.toBeInstanceOf(Error);
+
+    expect(pauseMock).toHaveBeenCalledWith(1000);
+  });
+
+  it('pauses for the default window when the 429 carries no Retry-After', async () => {
+    const release = vi.fn();
+    acquireMock.mockImplementation(() => Promise.resolve(release));
+
+    const api = await getAPI({ proxy: true });
+    const pending = api.request({
+      method: 'GET',
+      url: '/fhir/Patient',
+      adapter: config =>
+        Promise.reject(
+          Object.assign(new Error('too many requests'), {
+            config,
+            response: {
+              status: 429,
+              statusText: 'Too Many Requests',
+              headers: {},
+              data: {}
+            }
+          })
+        )
+    });
+
+    await expect(pending).rejects.toBeInstanceOf(Error);
+
+    expect(pauseMock).toHaveBeenCalledWith(1000);
   });
 });

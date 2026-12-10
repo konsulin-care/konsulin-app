@@ -17,12 +17,12 @@ describe('createRequestLimiter', () => {
     vi.useRealTimers();
   });
 
-  it('admits the burst, then refills at the configured rate', async () => {
+  it('admits five requests per second by default', async () => {
     const limiter = createRequestLimiter({ maxInFlight: 100 });
     const releases: ReleaseSlot[] = [];
     const settled: number[] = [];
 
-    for (let i = 0; i < 16; i += 1) {
+    for (let i = 0; i < 6; i += 1) {
       // skipcq: JS-0098 - intentionally unawaited; assertions rely on the settled side effects.
       void limiter.acquire().then(release => {
         settled.push(i);
@@ -31,51 +31,51 @@ describe('createRequestLimiter', () => {
     }
     await flush();
 
-    // 15 tokens are available immediately; the 16th waits for a refill.
-    expect(settled).toStrictEqual([...Array(15).keys()]);
+    // 5 tokens are available immediately; the 6th waits for a 200ms refill.
+    expect(settled).toStrictEqual([0, 1, 2, 3, 4]);
 
-    await vi.advanceTimersByTimeAsync(67);
-    expect(settled).toHaveLength(16);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(settled).toStrictEqual([0, 1, 2, 3, 4, 5]);
     releases.forEach(release => release());
   });
 
-  it('caps in-flight requests and frees exactly one slot per release', async () => {
+  it('keeps at most three requests in flight by default', async () => {
     const limiter = createRequestLimiter();
     const releases: ReleaseSlot[] = [];
-    for (let i = 0; i < 6; i += 1) {
+    for (let i = 0; i < 3; i += 1) {
       releases.push(await limiter.acquire());
     }
 
-    let seventhAdmitted = false;
+    let fourthAdmitted = false;
     // skipcq: JS-0098 - intentionally unawaited; assertions rely on the settled side effects.
     void limiter.acquire().then(release => {
-      seventhAdmitted = true;
+      fourthAdmitted = true;
       releases.push(release);
     });
     await flush();
-    expect(seventhAdmitted).toBe(false);
+    expect(fourthAdmitted).toBe(false);
 
     // Releasing twice must free a single slot, not two.
     const first = releases[0];
     first();
     first();
     await flush();
-    expect(seventhAdmitted).toBe(true);
+    expect(fourthAdmitted).toBe(true);
 
-    let eighthAdmitted = false;
+    let fifthAdmitted = false;
     // skipcq: JS-0098 - intentionally unawaited; assertions rely on the settled side effects.
     void limiter.acquire().then(() => {
-      eighthAdmitted = true;
+      fifthAdmitted = true;
     });
     await flush();
-    expect(eighthAdmitted).toBe(false);
+    expect(fifthAdmitted).toBe(false);
 
     releases.slice(1).forEach(release => release());
     await flush();
-    expect(eighthAdmitted).toBe(true);
+    expect(fifthAdmitted).toBe(true);
   });
 
-  it('serves queued callers in FIFO order', async () => {
+  it('serves queued callers in FIFO order within a priority', async () => {
     const limiter = createRequestLimiter({ capacity: 10, maxInFlight: 1 });
     const order: string[] = [];
     const pending: ReleaseSlot[] = [];
@@ -101,5 +101,67 @@ describe('createRequestLimiter', () => {
     pending.shift()?.();
     await flush();
     expect(order).toStrictEqual(['second', 'third']);
+  });
+
+  it('admits an interactive caller before a queued background caller', async () => {
+    const limiter = createRequestLimiter({ capacity: 10, maxInFlight: 1 });
+    const order: string[] = [];
+    const pending: ReleaseSlot[] = [];
+    const first = await limiter.acquire('interactive');
+
+    // skipcq: JS-0098 - intentionally unawaited; assertions rely on the settled side effects.
+    void limiter.acquire('background').then(release => {
+      order.push('background');
+      pending.push(release);
+    });
+    // skipcq: JS-0098 - intentionally unawaited; assertions rely on the settled side effects.
+    void limiter.acquire('interactive').then(release => {
+      order.push('interactive');
+      pending.push(release);
+    });
+    await flush();
+    expect(order).toStrictEqual([]);
+
+    first();
+    await flush();
+    expect(order).toStrictEqual(['interactive']);
+
+    pending.shift()?.();
+    await flush();
+    expect(order).toStrictEqual(['interactive', 'background']);
+  });
+
+  it('holds queued callers until the pause window elapses', async () => {
+    const limiter = createRequestLimiter({ capacity: 10, maxInFlight: 10 });
+    let admitted = false;
+
+    limiter.pause(1000);
+    // skipcq: JS-0098 - intentionally unawaited; assertions rely on the settled side effects.
+    void limiter.acquire().then(() => {
+      admitted = true;
+    });
+    await flush();
+    expect(admitted).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(999);
+    expect(admitted).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(admitted).toBe(true);
+  });
+
+  it('clamps a pause to the maximum window', async () => {
+    const limiter = createRequestLimiter({ capacity: 10, maxInFlight: 10 });
+    let admitted = false;
+
+    limiter.pause(60_000);
+    // skipcq: JS-0098 - intentionally unawaited; assertions rely on the settled side effects.
+    void limiter.acquire().then(() => {
+      admitted = true;
+    });
+    await flush();
+
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(admitted).toBe(true);
   });
 });

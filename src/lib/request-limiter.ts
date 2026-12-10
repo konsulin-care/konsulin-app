@@ -1,11 +1,21 @@
 /** Token bucket capacity: how many requests may start in a burst. */
-export const RATE_LIMIT_CAPACITY = 15;
+export const RATE_LIMIT_CAPACITY = 5;
 
 /** Sustained request rate per second once the burst budget is spent. */
-export const RATE_LIMIT_PER_SECOND = 15;
+export const RATE_LIMIT_PER_SECOND = 5;
 
 /** Maximum number of requests allowed to be in flight at the same time. */
-export const MAX_IN_FLIGHT = 6;
+export const MAX_IN_FLIGHT = 3;
+
+/** Longest a 429 cooldown may hold the queue, in milliseconds. */
+export const MAX_PAUSE_MS = 5000;
+
+/**
+ * Queue a caller belongs to. Interactive requests (a tap, a submit) are
+ * admitted before background ones (aggregate counts), so an analytics burst
+ * never delays something a person is waiting for.
+ */
+export type RequestPriority = 'interactive' | 'background';
 
 /** Overrides for {@link createRequestLimiter}, mainly used in tests. */
 export interface RequestLimiterOptions {
@@ -27,9 +37,20 @@ export interface RequestLimiter {
   /**
    * Waits for a token and an in-flight slot.
    *
+   * @param priority - Queue to join; interactive is served before background.
    * @returns A promise resolving to the release function for the slot.
    */
-  acquire(): Promise<ReleaseSlot>;
+  acquire(priority?: RequestPriority): Promise<ReleaseSlot>;
+
+  /**
+   * Stops admitting callers for a cooldown window.
+   *
+   * Called when the backend answers 429 so the whole queue waits out the
+   * rate-limit window instead of each request retrying on its own.
+   *
+   * @param ms - Requested pause in milliseconds, clamped to {@link MAX_PAUSE_MS}.
+   */
+  pause(ms: number): void;
 }
 
 /** A queued caller waiting for a token and a slot. */
@@ -38,12 +59,13 @@ interface Waiter {
 }
 
 /**
- * Creates a request limiter combining a token bucket with an in-flight cap.
+ * Creates a request limiter combining a token bucket with an in-flight cap,
+ * two priority queues and a 429 cooldown.
  *
- * A caller is admitted only when a token is available and fewer than
- * `maxInFlight` requests are outstanding. Waiters are served strictly FIFO,
- * so a burst is spread out instead of being rejected by the server's own
- * rate limiter.
+ * A caller is admitted only when a token is available, fewer than `maxInFlight`
+ * requests are outstanding and no pause is active. Interactive waiters are
+ * served before background ones and FIFO within each queue, so a burst is
+ * spread out instead of being rejected by the server's own rate limiter.
  *
  * @param options - Optional capacity, rate, concurrency and clock overrides.
  * @returns A limiter whose `acquire` resolves to an idempotent release.
@@ -56,10 +78,14 @@ export function createRequestLimiter(
   const maxInFlight = options.maxInFlight ?? MAX_IN_FLIGHT;
   const now = options.now ?? (() => Date.now());
 
-  const queue: Waiter[] = [];
+  const queues: Record<RequestPriority, Waiter[]> = {
+    interactive: [],
+    background: []
+  };
   let tokens = capacity;
   let lastRefill = now();
   let inFlight = 0;
+  let pausedUntil = 0;
   let timer: ReturnType<typeof setTimeout> | null = null;
 
   /** Tops the bucket up for the time elapsed since the last refill. */
@@ -77,6 +103,14 @@ export function createRequestLimiter(
     return Math.ceil(((1 - tokens) / perSecond) * 1000);
   };
 
+  /** Number of callers still waiting for a slot. */
+  const waiting = (): number =>
+    queues.interactive.length + queues.background.length;
+
+  /** Next waiter to admit: interactive first, FIFO within each queue. */
+  const nextWaiter = (): Waiter | undefined =>
+    queues.interactive.shift() ?? queues.background.shift();
+
   /** Admitted callers get a function that frees exactly one slot. */
   const grant = (): ReleaseSlot => {
     inFlight += 1;
@@ -89,39 +123,57 @@ export function createRequestLimiter(
     };
   };
 
+  /** Replaces the single pending wake-up timer. */
+  const scheduleWake = (delayMs: number): void => {
+    if (timer !== null) clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = null;
+      drain();
+    }, delayMs);
+  };
+
   /**
    * Admits as many queued waiters as tokens and slots allow, then schedules a
-   * single wake-up for the next token when slots are available but tokens are
-   * not. Releases trigger the same drain, so no timer is needed while the
-   * in-flight cap is the binding constraint.
+   * single wake-up for the next token or the end of an active pause. Releases
+   * trigger the same drain, so no timer is needed while the in-flight cap is
+   * the binding constraint.
    */
   function drain(): void {
     refill();
+
+    const pauseLeft = pausedUntil - now();
+    if (pauseLeft > 0) {
+      scheduleWake(pauseLeft);
+      return;
+    }
+
     // skipcq: JS-0092 - inFlight is mutated inside grant() and maxInFlight is configuration, so both are false positives here.
-    while (queue.length > 0 && inFlight < maxInFlight && tokens >= 1) {
-      const waiter = queue.shift();
+    while (waiting() > 0 && inFlight < maxInFlight && tokens >= 1) {
+      const waiter = nextWaiter();
       if (!waiter) break;
       tokens -= 1;
       waiter.resolve(grant());
     }
-    if (timer !== null) {
+
+    if (waiting() > 0 && inFlight < maxInFlight) {
+      scheduleWake(msUntilNextToken());
+    } else if (timer !== null) {
       clearTimeout(timer);
       timer = null;
-    }
-    if (queue.length > 0 && inFlight < maxInFlight) {
-      timer = setTimeout(() => {
-        timer = null;
-        drain();
-      }, msUntilNextToken());
     }
   }
 
   return {
-    acquire: () =>
+    acquire: (priority: RequestPriority = 'interactive') =>
       new Promise<ReleaseSlot>(resolve => {
-        queue.push({ resolve });
+        queues[priority].push({ resolve });
         drain();
-      })
+      }),
+    pause: (ms: number) => {
+      const clamped = Math.min(Math.max(ms, 0), MAX_PAUSE_MS);
+      pausedUntil = Math.max(pausedUntil, now() + clamped);
+      drain();
+    }
   };
 }
 
