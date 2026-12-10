@@ -13,7 +13,8 @@ export interface StudyStatusChipProps {
 
 const CHIP_CLASS =
   'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium';
-const ACCENT_CLASS = 'bg-accent text-foreground';
+/** Outlined pill for an action the researcher owes: a ring, never a tint fill. */
+const DUE_CLASS = 'bg-card text-foreground ring-1 ring-turquoise-deep';
 const MUTED_CLASS = 'bg-muted text-charcoal-700';
 
 /**
@@ -53,7 +54,7 @@ export function StudyStatusChip({ status }: Readonly<StudyStatusChipProps>) {
     <span
       data-testid='study-status-chip'
       data-status={status.kind}
-      className={`${CHIP_CLASS} ${isFindingDue ? ACCENT_CLASS : MUTED_CLASS}`}
+      className={`${CHIP_CLASS} ${isFindingDue ? DUE_CLASS : MUTED_CLASS}`}
     >
       {label}
     </span>
