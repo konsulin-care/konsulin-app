@@ -170,7 +170,13 @@
     "meta_opens": "{kind} · dibuka {date}",
     "questionnaires_done": "{completed} dari {total} kuesioner selesai",
     "shared_batch": "Anda membagikan batch ini",
-    "findings_to_read": "{count} temuan untuk dibaca"
+    "findings_to_read": "{count} temuan untuk dibaca",
+    "findings_one": "{count} temuan",
+    "findings_other": "{count} temuan",
+    "batches_one": "{count} batch",
+    "batches_other": "{count} batch",
+    "participants_one": "{count} peserta",
+    "participants_other": "{count} peserta"
   },
   "side_facts": {
     "run_by": "Diselenggarakan oleh",
@@ -275,7 +281,10 @@
   },
   "open_card": {
     "meta": "Batch {index} dari {total} · sekitar {minutes} menit",
-    "took_part": "{count} orang ikut serta"
+    "took_part": "{count} orang ikut serta",
+    "findings_one": "{count} temuan untuk dibaca",
+    "findings_other": "{count} temuan untuk dibaca",
+    "join_to_read": "Ikuti studi ini untuk membaca temuannya"
   },
   "up_next": {
     "for_study": "Untuk {study} · {group}",
@@ -294,6 +303,7 @@
     "source_no_count": "{study} · {group}",
     "batch_label": "Batch {index}",
     "locked": "Ikuti studi ini untuk membaca temuannya.",
+    "join_to_read": "Ikuti studi ini untuk membaca temuannya",
     "empty": "Belum ada temuan. Studi masih mengumpulkan jawaban. Saat sebuah batch ditutup, tim peneliti membagikan apa yang mereka pelajari di sini dalam bahasa sehari-hari, beserta jumlah peserta yang menjadi dasarnya.",
     "show_more": "Tampilkan lebih banyak"
   },
@@ -308,6 +318,7 @@
     "heading_your_studies": "Studi Anda · {count}",
     "heading_open_to_join": "Terbuka untuk diikuti",
     "heading_learning": "Yang sedang kita pelajari",
+    "learning_subtitle": "Pembaruan dalam bahasa sehari-hari dari tim peneliti, berdasarkan orang yang ikut serta.",
     "first_run_body": "Anda belum mengikuti studi apa pun. Pilih salah satu di bawah. Sebagian besar hanya butuh beberapa menit, dan Anda langsung melihat hasil Anda begitu selesai."
   },
   "researcher_intro": {
@@ -361,6 +372,22 @@
     "batch_responses_one": "{count} respons",
     "batch_responses": "{count} respons",
     "batch_counts": "{responses} respons · {completions} selesai",
+    "batch_meta": "{responses} respons · {completions} selesai · tutup {date}",
+    "batch_days_left": "{count} hari lagi",
+    "batch_days_left_one": "1 hari lagi",
+    "summary_participants": "Peserta",
+    "summary_batches": "Batch",
+    "summary_findings": "Temuan",
+    "summary_responses": "Respons",
+    "summary_sentence": "{participants} peserta · {batches} batch · {findings} temuan · {responses} respons.",
+    "more_questionnaires": "+{count} lagi",
+    "thread_prompt": "Bagikan pembaruan untuk batch ini",
+    "thread_empty": "Belum ada pembaruan. Bagikan pembaruan pertama untuk batch ini.",
+    "post": "Bagikan",
+    "cancel": "Batal",
+    "words_remaining": "{count} kata tersisa",
+    "words_remaining_one": "1 kata tersisa",
+    "markdown_hint": "Markdown didukung: **tebal**, daftar, dan tautan.",
     "post_finding": "Bagikan temuan",
     "write_finding": "Tulis temuan",
     "edit_finding": "Edit temuan",

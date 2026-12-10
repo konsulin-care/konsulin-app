@@ -170,7 +170,13 @@
     "meta_opens": "{kind} · opens {date}",
     "questionnaires_done": "{completed} of {total} questionnaires done",
     "shared_batch": "You shared this batch",
-    "findings_to_read": "{count} findings to read"
+    "findings_to_read": "{count} findings to read",
+    "findings_one": "{count} finding",
+    "findings_other": "{count} findings",
+    "batches_one": "{count} batch",
+    "batches_other": "{count} batches",
+    "participants_one": "{count} participant",
+    "participants_other": "{count} participants"
   },
   "side_facts": {
     "run_by": "Run by",
@@ -275,7 +281,10 @@
   },
   "open_card": {
     "meta": "Batch {index} of {total} · about {minutes} min",
-    "took_part": "{count} people took part"
+    "took_part": "{count} people took part",
+    "findings_one": "{count} finding to read",
+    "findings_other": "{count} findings to read",
+    "join_to_read": "Join this study to read its findings"
   },
   "up_next": {
     "for_study": "For {study} · {group}",
@@ -294,6 +303,7 @@
     "source_no_count": "{study} · {group}",
     "batch_label": "Batch {index}",
     "locked": "Join this study to read its findings.",
+    "join_to_read": "Join this study to read the findings",
     "empty": "No findings yet. Studies are still collecting answers. When a batch closes, the research team posts what they learned here in everyday language, with the number of people it is based on.",
     "show_more": "Show more"
   },
@@ -308,6 +318,7 @@
     "heading_your_studies": "Your studies · {count}",
     "heading_open_to_join": "Open to join",
     "heading_learning": "What we are learning",
+    "learning_subtitle": "Plain-language updates from the research team, based on people who took part.",
     "first_run_body": "You have not joined a study yet. Pick one below. Most take a few minutes, and you see your own result as soon as you finish."
   },
   "researcher_intro": {
@@ -361,6 +372,22 @@
     "batch_responses_one": "{count} response",
     "batch_responses": "{count} responses",
     "batch_counts": "{responses} responses · {completions} finished",
+    "batch_meta": "{responses} responses · {completions} finished · closes {date}",
+    "batch_days_left": "{count} days left",
+    "batch_days_left_one": "1 day left",
+    "summary_participants": "Participants",
+    "summary_batches": "Batches",
+    "summary_findings": "Findings",
+    "summary_responses": "Responses",
+    "summary_sentence": "{participants} participants · {batches} batches · {findings} findings · {responses} responses.",
+    "more_questionnaires": "+{count} more",
+    "thread_prompt": "Post an update for this batch",
+    "thread_empty": "No updates yet. Post the first update for this batch.",
+    "post": "Post",
+    "cancel": "Cancel",
+    "words_remaining": "{count} words left",
+    "words_remaining_one": "1 word left",
+    "markdown_hint": "Markdown works: **bold**, lists and links.",
     "post_finding": "Post finding",
     "write_finding": "Write finding",
     "edit_finding": "Edit finding",
