@@ -5,6 +5,7 @@ import { BatchSegments } from '@/app/research/researcher/batch-segments';
 import ParticipantProgress from '@/app/research/researcher/participant-progress';
 import StudyShareButton from '@/app/research/researcher/study-share-button';
 import { StudyStatusChip } from '@/app/research/researcher/study-status-chip';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useTranslations } from '@/i18n';
 import { useLocale } from '@/lib/locale';
 import { useStudyCardCounts } from '@/services/api/research-counts';
@@ -119,11 +120,10 @@ export default function ResearcherStudyCard({
   const startedBatches = study.batches.filter(b => b.start <= reference);
   const focusStarted = startedBatches.some(b => b.id === focusBatch?.id);
 
-  const { responses, completions, participants } = useStudyCardCounts(
-    studyId,
-    focusBatch?.id,
-    { includeCompletions: focusStarted }
-  );
+  const { responses, completions, participants, isPending } =
+    useStudyCardCounts(studyId, focusBatch?.id, {
+      includeCompletions: focusStarted
+    });
 
   return (
     <section
@@ -147,15 +147,27 @@ export default function ResearcherStudyCard({
         {batchLineText(summary.batchLine, locale, t)}
       </p>
       <div data-testid='participant-row'>
-        <ParticipantProgress count={participants} target={target} />
+        <ParticipantProgress
+          count={participants}
+          target={target}
+          isLoading={isPending}
+        />
       </div>
-      <p data-testid='responses-row' className={BODY_CLASS}>
-        {t('researcher_card.responses', { count: responses })}
-      </p>
+      <div data-testid='responses-row' className={BODY_CLASS}>
+        {isPending ? (
+          <Skeleton data-testid='responses-skeleton' className='h-4 w-24' />
+        ) : (
+          t('researcher_card.responses', { count: responses })
+        )}
+      </div>
       {focusStarted ? (
-        <p data-testid='completions-row' className={BODY_CLASS}>
-          {t('researcher_card.completions', { count: completions })}
-        </p>
+        <div data-testid='completions-row' className={BODY_CLASS}>
+          {isPending ? (
+            <Skeleton data-testid='completions-skeleton' className='h-4 w-24' />
+          ) : (
+            t('researcher_card.completions', { count: completions })
+          )}
+        </div>
       ) : null}
       <p data-testid='findings-row' className={BODY_CLASS}>
         {t('researcher_card.findings', {

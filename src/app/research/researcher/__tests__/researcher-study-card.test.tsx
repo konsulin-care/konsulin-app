@@ -1,6 +1,6 @@
 import type { ResearchStudyWithBatches } from '@/services/api/researcher';
 import { setResearchTarget } from '@/utils/fhir/research-target';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ResearcherStudyCard from '../researcher-study-card';
 
@@ -107,6 +107,35 @@ describe('ResearcherStudyCard', () => {
             isPending: false
           }
     );
+  });
+
+  it('renders pulsing skeletons instead of zeros while the card batch is pending', () => {
+    mockUseStudyCardCounts.mockReturnValue({
+      responses: 0,
+      completions: 0,
+      participants: 0,
+      isPending: true
+    });
+
+    render(<ResearcherStudyCard study={makeStudy()} today='2026-02-10' />);
+
+    const responsesRow = screen.getByTestId('responses-row');
+    expect(within(responsesRow).getByTestId('responses-skeleton')).toHaveClass(
+      'animate-pulse'
+    );
+    expect(responsesRow).not.toHaveTextContent('0 responses');
+
+    const completionsRow = screen.getByTestId('completions-row');
+    expect(
+      within(completionsRow).getByTestId('completions-skeleton')
+    ).toHaveClass('animate-pulse');
+    expect(completionsRow).not.toHaveTextContent('0 finished');
+
+    const participantRow = screen.getByTestId('participant-row');
+    expect(
+      within(participantRow).getByTestId('participant-progress-skeleton')
+    ).toHaveClass('animate-pulse');
+    expect(participantRow).not.toHaveTextContent('0 of 100 participants');
   });
 
   it('links the title to the manage page and renders no Manage study button', () => {
