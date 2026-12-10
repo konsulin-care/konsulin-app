@@ -8,7 +8,6 @@ import { StudyStatusChip } from '@/app/research/researcher/study-status-chip';
 import { useTranslations } from '@/i18n';
 import { useLocale } from '@/lib/locale';
 import {
-  useBatchCompletions,
   useBatchCounts,
   useStudyParticipantCount
 } from '@/services/api/research-counts';
@@ -32,7 +31,6 @@ const CARD_CLASS =
   'border-border bg-card relative flex h-full flex-col gap-3 rounded-lg border p-4 transition-shadow hover:ring-2 hover:ring-turquoise-deep focus-within:ring-2 focus-within:ring-turquoise-deep';
 const META_CLASS = 'text-muted-foreground text-xs';
 const BODY_CLASS = 'text-charcoal-700 text-sm';
-const TREND_CLASS = 'text-muted-foreground text-xs';
 
 /** One study batch as stored on the researcher fixture. */
 type StudyBatch = ResearchStudyWithBatches['batches'][number];
@@ -122,9 +120,9 @@ export default function ResearcherStudyCard({
     reference
   );
   const startedBatches = study.batches.filter(b => b.start <= reference);
+  const focusStarted = startedBatches.some(b => b.id === focusBatch?.id);
 
-  const { responses } = useBatchCounts(focusBatch?.id);
-  const trend = useBatchCompletions(startedBatches.map(b => b.id));
+  const { responses, completions } = useBatchCounts(focusBatch?.id);
   const count = useStudyParticipantCount(studyId).data ?? 0;
 
   return (
@@ -154,11 +152,9 @@ export default function ResearcherStudyCard({
       <p data-testid='responses-row' className={BODY_CLASS}>
         {t('researcher_card.responses', { count: responses })}
       </p>
-      {startedBatches.length > 1 ? (
-        <p data-testid='finished-trend-row' className={TREND_CLASS}>
-          {t('researcher_card.finished_trend', {
-            trend: trend.join(' → ')
-          })}
+      {focusStarted ? (
+        <p data-testid='completions-row' className={BODY_CLASS}>
+          {t('researcher_card.completions', { count: completions })}
         </p>
       ) : null}
       <p data-testid='findings-row' className={BODY_CLASS}>

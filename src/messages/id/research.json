@@ -226,7 +226,7 @@
     "batch_scope": "Di batch {index}",
     "findings": "Temuan {posted} dari {total}",
     "responses": "{count} respons",
-    "finished_trend": "{trend} selesai",
+    "completions": "{count} selesai",
     "share": "Bagikan",
     "tap_to_share": "Ketuk untuk membagikan",
     "click_to_share": "Klik untuk membagikan",

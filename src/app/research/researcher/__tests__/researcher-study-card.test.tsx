@@ -4,13 +4,8 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ResearcherStudyCard from '../researcher-study-card';
 
-const {
-  mockUseBatchCounts,
-  mockUseBatchCompletions,
-  mockUseStudyParticipantCount
-} = vi.hoisted(() => ({
+const { mockUseBatchCounts, mockUseStudyParticipantCount } = vi.hoisted(() => ({
   mockUseBatchCounts: vi.fn(),
-  mockUseBatchCompletions: vi.fn(),
   mockUseStudyParticipantCount: vi.fn()
 }));
 
@@ -22,8 +17,6 @@ vi.mock('@/i18n', async () => {
 
 vi.mock('@/services/api/research-counts', () => ({
   useBatchCounts: (batchId?: string) => mockUseBatchCounts(batchId),
-  useBatchCompletions: (batchIds: string[]) =>
-    mockUseBatchCompletions(batchIds),
   useStudyParticipantCount: (studyId?: string) =>
     mockUseStudyParticipantCount(studyId)
 }));
@@ -97,8 +90,11 @@ function makeThreeBatchStudy(): ResearchStudyWithBatches {
 
 describe('ResearcherStudyCard', () => {
   beforeEach(() => {
-    mockUseBatchCounts.mockReturnValue({ responses: 9, completions: 7 });
-    mockUseBatchCompletions.mockReturnValue([12, 9, 7]);
+    mockUseBatchCounts.mockImplementation((batchId?: string) =>
+      batchId
+        ? { responses: 9, completions: 7 }
+        : { responses: 0, completions: 0 }
+    );
     mockUseStudyParticipantCount.mockReturnValue({ data: 42 });
   });
 
@@ -130,6 +126,8 @@ describe('ResearcherStudyCard', () => {
       screen.getByText('Batch 2 of 2 · closes 28 Feb 2026')
     ).toBeInTheDocument();
     expect(screen.getByTestId('participant-progress')).toBeInTheDocument();
+    expect(screen.getByTestId('responses-row')).toBeInTheDocument();
+    expect(screen.getByTestId('completions-row')).toBeInTheDocument();
     expect(screen.getByTestId('findings-row')).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Click to share' })
@@ -161,30 +159,36 @@ describe('ResearcherStudyCard', () => {
 
     expect(screen.getByText('42 of 100 participants')).toBeInTheDocument();
     expect(mockUseBatchCounts).toHaveBeenCalledWith('batch-2');
-    expect(mockUseBatchCompletions).toHaveBeenCalledWith([
-      'batch-1',
-      'batch-2'
-    ]);
   });
 
-  it('shows the completions trend when more than one batch started', () => {
+  it('renders no finished-trend row for a study with several started batches', () => {
     render(
       <ResearcherStudyCard study={makeThreeBatchStudy()} today='2026-03-10' />
     );
 
-    expect(screen.getByText('12 → 9 → 7 finished')).toBeInTheDocument();
-    expect(mockUseBatchCompletions).toHaveBeenCalledWith([
-      'batch-1',
-      'batch-2',
-      'batch-3'
-    ]);
+    expect(screen.queryByTestId('finished-trend-row')).not.toBeInTheDocument();
+    expect(screen.queryByText('12 → 9 → 7 finished')).not.toBeInTheDocument();
   });
 
-  it('omits the completions trend when only one batch started', () => {
-    render(<ResearcherStudyCard study={makeStudy()} today='2026-01-10' />);
+  it('renders the focus batch completions from the batch-counts query', () => {
+    render(
+      <ResearcherStudyCard study={makeThreeBatchStudy()} today='2026-03-10' />
+    );
 
-    expect(screen.queryByTestId('finished-trend-row')).not.toBeInTheDocument();
-    expect(mockUseBatchCompletions).toHaveBeenCalledWith(['batch-1']);
+    expect(screen.getByTestId('completions-row')).toHaveTextContent(
+      '7 finished'
+    );
+    expect(mockUseBatchCounts).toHaveBeenCalledWith('batch-3');
+  });
+
+  it('renders the responses line with zero and no completions line when no batch started', () => {
+    render(<ResearcherStudyCard study={makeStudy()} today='2025-12-01' />);
+
+    expect(mockUseBatchCounts).toHaveBeenCalledWith(undefined);
+    expect(screen.getByTestId('responses-row')).toHaveTextContent(
+      '0 responses'
+    );
+    expect(screen.queryByTestId('completions-row')).not.toBeInTheDocument();
   });
 
   it('renders the share footer as the last direct child of the section', () => {
