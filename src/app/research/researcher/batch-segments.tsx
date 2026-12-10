@@ -16,11 +16,12 @@ export interface BatchSegmentsProps {
 /** Visual state of one batch segment. */
 type SegmentState = 'closed' | 'current' | 'upcoming' | 'due';
 
+/** Fill per segment, tint for a reported finding, lighter charcoal until then. */
 const STATE_CLASS: Record<SegmentState, string> = {
-  closed: 'bg-charcoal-400',
+  closed: 'bg-accent',
   current: 'bg-turquoise-deep',
-  upcoming: 'bg-charcoal-200',
-  due: 'bg-accent'
+  upcoming: 'bg-charcoal-100',
+  due: 'bg-charcoal-200'
 };
 
 /**

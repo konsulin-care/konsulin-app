@@ -84,8 +84,8 @@ describe('BatchSegments', () => {
     expect(segments[1]).toHaveAttribute('data-state', 'current');
     expect(segments[2]).toHaveAttribute('data-state', 'upcoming');
     expect(segments[1]).toHaveClass('bg-turquoise-deep');
-    expect(segments[0]).toHaveClass('bg-charcoal-400');
-    expect(segments[2]).toHaveClass('bg-charcoal-200');
+    expect(segments[0]).toHaveClass('bg-accent');
+    expect(segments[2]).toHaveClass('bg-charcoal-100');
     expect(screen.getByTestId('batch-segments')).toHaveAttribute(
       'aria-label',
       'Batch 2 of 3'
@@ -117,9 +117,9 @@ describe('BatchSegments', () => {
 
     const segments = container.querySelectorAll('[data-state]');
     expect(segments[0]).toHaveAttribute('data-state', 'closed');
-    expect(segments[0]).toHaveClass('bg-charcoal-400');
+    expect(segments[0]).toHaveClass('bg-accent');
     expect(segments[1]).toHaveAttribute('data-state', 'due');
-    expect(segments[1]).toHaveClass('bg-accent');
+    expect(segments[1]).toHaveClass('bg-charcoal-200');
   });
 
   it('labels with the last closed batch when nothing is running', () => {
