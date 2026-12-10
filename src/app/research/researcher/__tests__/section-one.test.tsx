@@ -73,7 +73,11 @@ describe('GetStartedCard', () => {
 
 describe('AtAGlance', () => {
   it('keeps the plain-language summary in the DOM as visually hidden text', () => {
-    mockUseResponseTrend.mockReturnValue({ thisWeek: 11, lastWeek: 1 });
+    mockUseResponseTrend.mockReturnValue({
+      thisWeek: 11,
+      lastWeek: 1,
+      isPending: false
+    });
 
     const studies = [
       makeStudy('study-a', [
@@ -106,6 +110,32 @@ describe('AtAGlance', () => {
       ['study-a', 'study-b'],
       '2026-02-10'
     );
+  });
+
+  it('renders a pulsing skeleton instead of zeros while the trend is pending', () => {
+    mockUseResponseTrend.mockReturnValue({
+      thisWeek: 0,
+      lastWeek: 0,
+      isPending: true
+    });
+
+    render(
+      <AtAGlance
+        studies={[
+          makeStudy('study-a', [
+            { id: 'a-open', start: '2026-02-01', end: '2026-02-28' }
+          ])
+        ]}
+        today='2026-02-10'
+      />
+    );
+
+    const tile = screen.getByTestId('glance-this-week');
+    expect(within(tile).getByTestId('glance-this-week-skeleton')).toHaveClass(
+      'animate-pulse'
+    );
+    expect(tile).not.toHaveTextContent('No responses yet');
+    expect(within(tile).queryByTestId('glance-delta')).not.toBeInTheDocument();
   });
 
   it('shows the owed count, oldest batch and a manage link in the findings cell', () => {

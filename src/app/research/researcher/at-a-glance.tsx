@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useTranslations } from '@/i18n';
 import { useLocale } from '@/lib/locale';
 import { useResponseTrend } from '@/services/api/research-counts';
@@ -171,6 +172,59 @@ function findingsSubline(
 }
 
 /**
+ * Builds the this-week tile value, substituting a skeleton while pending.
+ *
+ * @param pending - Whether the trend batch is still in flight.
+ * @param noResponses - Whether both weeks have no responses.
+ * @param thisWeek - Responses this week.
+ * @param t - Translation function of the research namespace.
+ * @returns The value node for the this-week tile.
+ */
+function thisWeekValue(
+  pending: boolean,
+  noResponses: boolean,
+  thisWeek: number,
+  t: (key: string, values?: Record<string, string | number>) => string
+): ReactNode {
+  if (pending) {
+    return (
+      <Skeleton data-testid='glance-this-week-skeleton' className='h-7 w-24' />
+    );
+  }
+  if (noResponses) return t('glance.no_responses');
+  return t(pluralKey('glance.responses', thisWeek), { count: thisWeek });
+}
+
+/**
+ * Builds the this-week sub-line, substituting a skeleton while pending.
+ *
+ * @param pending - Whether the trend batch is still in flight.
+ * @param noResponses - Whether both weeks have no responses.
+ * @param thisWeek - Responses this week.
+ * @param lastWeek - Responses the previous week.
+ * @param t - Translation function of the research namespace.
+ * @returns The sub-line node, or undefined when there are no responses.
+ */
+function thisWeekSubline(
+  pending: boolean,
+  noResponses: boolean,
+  thisWeek: number,
+  lastWeek: number,
+  t: (key: string, values?: Record<string, string | number>) => string
+): ReactNode {
+  if (pending) {
+    return (
+      <Skeleton
+        data-testid='glance-this-week-subline-skeleton'
+        className='h-4 w-28'
+      />
+    );
+  }
+  if (noResponses) return undefined;
+  return trendMessage(thisWeek, lastWeek, t);
+}
+
+/**
  * One quiet metric cell in the at-a-glance strip: label, value and sub-line.
  *
  * @param props - Test id, label, value, sub-line and classes.
@@ -253,7 +307,8 @@ export default function AtAGlance({
       : t(pluralKey('glance.summary_due', owed.count), {
           count: owed.count
         });
-  const noResponses = trend.thisWeek === 0 && trend.lastWeek === 0;
+  const pending = trend.isPending;
+  const noResponses = !pending && trend.thisWeek === 0 && trend.lastWeek === 0;
   const delta = trendDelta(trend.thisWeek, trend.lastWeek);
   const hasOpenBatch = closing !== null && !('opensOn' in closing);
   const oldest = owed.oldest;
@@ -268,20 +323,16 @@ export default function AtAGlance({
       <Stat
         testId='glance-this-week'
         label={t('glance.this_week')}
-        value={
-          noResponses
-            ? t('glance.no_responses')
-            : t(pluralKey('glance.responses', trend.thisWeek), {
-                count: trend.thisWeek
-              })
-        }
+        value={thisWeekValue(pending, noResponses, trend.thisWeek, t)}
         muted={noResponses}
-        delta={noResponses ? undefined : delta}
-        subline={
-          noResponses
-            ? undefined
-            : trendMessage(trend.thisWeek, trend.lastWeek, t)
-        }
+        delta={pending || noResponses ? undefined : delta}
+        subline={thisWeekSubline(
+          pending,
+          noResponses,
+          trend.thisWeek,
+          trend.lastWeek,
+          t
+        )}
       />
       <Stat
         testId='glance-closing-next'

@@ -8,6 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { Bundle } from 'fhir/r4';
 import { useMemo } from 'react';
 import { getAPI } from '../api';
+import { fetchCountBatch, type CountRequest } from './research-count-batch';
 
 /** Minimum visible completion total to avoid re-identifying individuals. */
 export const COMPLETION_COUNT_FLOOR = 5;
@@ -23,6 +24,14 @@ export interface BatchCounts {
 
 /** Completed response totals for the current and previous week. */
 export interface ResponseTrend {
+  thisWeek: number;
+  lastWeek: number;
+  /** True while the trend batch is still in flight. */
+  isPending: boolean;
+}
+
+/** Totals returned by the trend batch, without the pending flag. */
+interface ResponseTrendTotals {
   thisWeek: number;
   lastWeek: number;
 }
@@ -90,11 +99,12 @@ export function useBatchCounts(batchId: string | undefined): BatchCounts {
  * Fetches completed response totals for the last two weeks across studies.
  *
  * Joins the study tag tokens into a single `_tag` OR list and bounds each
- * count query by authored dates.
+ * count query by authored dates, then sends both counts as entries of one
+ * read-only FHIR batch request.
  *
  * @param studyIds - Research study ids; an empty list disables the query.
  * @param today - Today's date in `YYYY-MM-DD` form.
- * @returns Counts for this week and the previous week, zero while pending.
+ * @returns Counts for this week and the previous week plus the pending flag.
  */
 export function useResponseTrend(
   studyIds: string[],
@@ -111,35 +121,37 @@ export function useResponseTrend(
   const weekStart = shiftIsoDate(today, -6);
   const lastWeekStart = shiftIsoDate(today, -13);
 
-  const thisWeekQuery = useQuery({
-    queryKey: ['response-trend', 'this-week', tagList, weekStart],
-    enabled,
-    staleTime: COUNT_STALE_TIME,
-    queryFn: async (): Promise<number> => {
-      const API = await getAPI();
-      const { data } = await API.get<Bundle>(
-        `/fhir/QuestionnaireResponse?_tag=${tagList}&status=completed&authored=ge${weekStart}&_summary=count`
-      );
-      return data.total ?? 0;
-    }
-  });
+  const requests = useMemo<CountRequest[]>(() => {
+    if (!enabled) return [];
+    return [
+      {
+        key: 'this-week',
+        url: `/fhir/QuestionnaireResponse?_tag=${tagList}&status=completed&authored=ge${weekStart}&_summary=count`
+      },
+      {
+        key: 'last-week',
+        url: `/fhir/QuestionnaireResponse?_tag=${tagList}&status=completed&authored=ge${lastWeekStart}&authored=lt${weekStart}&_summary=count`
+      }
+    ];
+  }, [enabled, lastWeekStart, tagList, weekStart]);
 
-  const lastWeekQuery = useQuery({
-    queryKey: ['response-trend', 'last-week', tagList, weekStart],
+  const query = useQuery({
+    queryKey: ['response-trend', tagList, weekStart],
     enabled,
     staleTime: COUNT_STALE_TIME,
-    queryFn: async (): Promise<number> => {
-      const API = await getAPI();
-      const { data } = await API.get<Bundle>(
-        `/fhir/QuestionnaireResponse?_tag=${tagList}&status=completed&authored=ge${lastWeekStart}&authored=lt${weekStart}&_summary=count`
-      );
-      return data.total ?? 0;
+    queryFn: async (): Promise<ResponseTrendTotals> => {
+      const totals = await fetchCountBatch(requests);
+      return {
+        thisWeek: totals.find(entry => entry.key === 'this-week')?.total ?? 0,
+        lastWeek: totals.find(entry => entry.key === 'last-week')?.total ?? 0
+      };
     }
   });
 
   return {
-    thisWeek: thisWeekQuery.data ?? 0,
-    lastWeek: lastWeekQuery.data ?? 0
+    thisWeek: query.data?.thisWeek ?? 0,
+    lastWeek: query.data?.lastWeek ?? 0,
+    isPending: enabled && query.isPending
   };
 }
 

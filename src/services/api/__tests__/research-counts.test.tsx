@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
+import type { Bundle } from 'fhir/r4';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 // skipcq: JS-C1003 — namespace import is deliberate: the test asserts this module surface no longer exposes two hooks, which a named import cannot express
 import * as researchCounts from '../research-counts';
@@ -19,7 +20,19 @@ vi.mock('@/services/api', () => ({
 
 import { getAPI } from '@/services/api';
 
-const mockAxios = { get: vi.fn() };
+const mockAxios = { get: vi.fn(), post: vi.fn() };
+
+/** Builds a batch-response bundle with one searchset total per entry. */
+function makeBatchResponse(totals: number[]): Bundle {
+  return {
+    resourceType: 'Bundle',
+    type: 'batch-response',
+    entry: totals.map(total => ({
+      response: { status: '200' },
+      resource: { resourceType: 'Bundle', type: 'searchset', total }
+    }))
+  };
+}
 
 function makeWrapper(queryClient: QueryClient) {
   return function TestWrapper({ children }: { children: React.ReactNode }) {
@@ -289,10 +302,8 @@ describe('useResponseTrend', () => {
     );
   });
 
-  it("issues OR'd study tag queries bounded by authored dates", async () => {
-    mockAxios.get.mockImplementation((url: string) =>
-      Promise.resolve({ data: { total: url.includes('lt') ? 5 : 9 } })
-    );
+  it('issues one batch request carrying both week entries and returns both totals', async () => {
+    mockAxios.post.mockResolvedValue({ data: makeBatchResponse([9, 5]) });
 
     const { result } = renderHook(
       () => useResponseTrend(['study-1', 'study-2'], '2026-02-14'),
@@ -300,16 +311,52 @@ describe('useResponseTrend', () => {
     );
 
     await waitFor(() => {
-      expect(result.current).toEqual({ thisWeek: 9, lastWeek: 5 });
+      expect(result.current).toEqual({
+        thisWeek: 9,
+        lastWeek: 5,
+        isPending: false
+      });
     });
 
     const tags = [studyTag('study-1'), studyTag('study-2')].join(',');
-    expect(mockAxios.get).toHaveBeenCalledWith(
-      `/fhir/QuestionnaireResponse?_tag=${tags}&status=completed&authored=ge2026-02-08&_summary=count`
-    );
-    expect(mockAxios.get).toHaveBeenCalledWith(
+    expect(mockAxios.post).toHaveBeenCalledTimes(1);
+    const [path, bundle] = vi.mocked(mockAxios.post).mock.calls[0] as [
+      string,
+      Bundle
+    ];
+    expect(path).toBe('/fhir');
+    expect(bundle).toMatchObject({ resourceType: 'Bundle', type: 'batch' });
+    expect(bundle.entry?.map(entry => entry.request?.url)).toEqual([
+      `/fhir/QuestionnaireResponse?_tag=${tags}&status=completed&authored=ge2026-02-08&_summary=count`,
       `/fhir/QuestionnaireResponse?_tag=${tags}&status=completed&authored=ge2026-02-01&authored=lt2026-02-08&_summary=count`
+    ]);
+    expect(mockAxios.get).not.toHaveBeenCalled();
+  });
+
+  it('exposes a pending flag while the batch is in flight', async () => {
+    let resolveBatch: (value: unknown) => void = () => undefined;
+    mockAxios.post.mockReturnValue(
+      new Promise(resolve => {
+        resolveBatch = resolve;
+      })
     );
+
+    const { result } = renderHook(
+      () => useResponseTrend(['study-1'], '2026-02-14'),
+      { wrapper: makeWrapper(makeQueryClient()) }
+    );
+
+    expect(result.current.isPending).toBe(true);
+
+    resolveBatch({ data: makeBatchResponse([3, 2]) });
+
+    await waitFor(() => {
+      expect(result.current).toEqual({
+        thisWeek: 3,
+        lastWeek: 2,
+        isPending: false
+      });
+    });
   });
 
   it('does not query when the study list is empty', () => {
@@ -317,7 +364,11 @@ describe('useResponseTrend', () => {
       wrapper: makeWrapper(makeQueryClient())
     });
 
-    expect(result.current).toEqual({ thisWeek: 0, lastWeek: 0 });
-    expect(mockAxios.get).not.toHaveBeenCalled();
+    expect(result.current).toEqual({
+      thisWeek: 0,
+      lastWeek: 0,
+      isPending: false
+    });
+    expect(mockAxios.post).not.toHaveBeenCalled();
   });
 });
