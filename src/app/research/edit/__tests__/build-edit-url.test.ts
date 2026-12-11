@@ -46,5 +46,15 @@ describe('buildEditUrl', () => {
     expect(buildEditUrl(params as never, 'batch')).toBe(
       '/research/edit?id=abc&page=batch'
     );
+    expect(buildEditUrl(params as never, 'review')).toBe(
+      '/research/edit?id=abc&page=review'
+    );
+  });
+
+  it('builds a review url with id', () => {
+    const params = makeSearchParams('id=study-1&page=batch');
+    expect(buildEditUrl(params as never, 'review')).toBe(
+      '/research/edit?id=study-1&page=review'
+    );
   });
 });

@@ -1,6 +1,5 @@
+import type { FormPage } from '@/app/research/form-pages';
 import type { ReadonlyURLSearchParams } from 'next/navigation';
-
-type Page = 'title' | 'questionnaire' | 'batch';
 
 /**
  * Build an edit URL preserving the current `id` search param.
@@ -11,7 +10,7 @@ type Page = 'title' | 'questionnaire' | 'batch';
  */
 export function buildEditUrl(
   searchParams: ReadonlyURLSearchParams,
-  page: Page
+  page: FormPage
 ): string {
   const id = searchParams.get('id');
   const qs = id ? `id=${id}&page=${page}` : `page=${page}`;
