@@ -307,6 +307,16 @@
       "no_results": "No match found.",
       "ror_unavailable": "ROR search unavailable",
       "add_new": "Add \"{query}\" as a new organization"
+    },
+    "invite_researcher": {
+      "title": "Invite a researcher",
+      "description": "Add a researcher to Konsulin. An invitation is sent by email.",
+      "email": "Email",
+      "name": "Name",
+      "affiliations": "Affiliations",
+      "default_affiliation_hint": "No affiliation picked: Konsulin is used.",
+      "submit": "Send invite",
+      "failed": "Could not invite the researcher. Try again."
     }
   },
   "study": {

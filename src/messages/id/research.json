@@ -307,6 +307,16 @@
       "no_results": "Tidak ada yang cocok.",
       "ror_unavailable": "Pencarian ROR tidak tersedia",
       "add_new": "Tambah \"{query}\" sebagai organisasi baru"
+    },
+    "invite_researcher": {
+      "title": "Undang peneliti",
+      "description": "Tambahkan peneliti ke Konsulin. Undangan dikirim melalui email.",
+      "email": "Email",
+      "name": "Nama",
+      "affiliations": "Afiliasi",
+      "default_affiliation_hint": "Tidak ada afiliasi dipilih: Konsulin digunakan.",
+      "submit": "Kirim undangan",
+      "failed": "Gagal mengundang peneliti. Coba lagi."
     }
   },
   "study": {
