@@ -5,19 +5,27 @@ and how pending picks become FHIR `Organization` resources on submit.
 
 ## Picker flow
 
-One component serves `sponsorOrganizationId` and `collaboratorOrganizationIds`.
+One shared component serves `sponsorOrganizationId` (single) and
+`collaboratorOrganizationIds` (multi). It is an async combobox built on
+`@/components/shared/async-combobox` (popover + cmdk, `shouldFilter={false}`),
+not the client-filtering `shared/combobox.tsx`.
 
-- One search box, minimum 3 characters, 300 ms debounce.
+- Picked entries render as pills inside the field; the x removes them.
+- Clicking the field opens the search with the current pick(s) pinned at the
+  top (checkmark), followed by at most 10 results.
+- Single mode closes after a pick and replaces the previous one. Multi mode
+  keeps the list open and appends.
+- Minimum 3 characters, 300 ms debounce.
 - Parallel calls: ROR v2 `GET
 https://api.ror.org/v2/organizations?query=<q>&filter=status:active` from the
   browser (no BFF), and FHIR `Organization?name=<q>`.
-- One follow-up FHIR lookup for the returned ROR ids:
+- Follow-up FHIR lookup for returned ROR ids:
   `Organization?identifier=https://ror.org|a,https://ror.org|b`.
 - Merge both lists, dedupe by stored id. Row = display name + secondary line
   "City, Country". No ROR badge.
-- ROR-only pick needs no dialog. The last row `Add "<query>" as a new
-organization` opens a small dialog: name prefilled, optional country and
-  website.
+- The last row `+ Add "<query>" as a new organization` with the lucide `Plus`
+  icon opens a small dialog: name prefilled, optional country and website.
+- Mobile (max-width: 767px) uses a vaul Drawer sheet.
 - ROR calls are browser-side on purpose: the per-IP limit is 2000 requests per
   5 minutes, so each user spends their own budget. A future `Client-Id` header
   can raise it.

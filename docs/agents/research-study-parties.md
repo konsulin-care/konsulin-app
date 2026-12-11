@@ -1,24 +1,24 @@
 # Research Study Parties
 
-How `ResearchStudy` models its parties, tags, name resolution, dashboard
-queries, and the business rules around them. FHIR R4, Blaze behind the
-backend proxy.
+How `ResearchStudy` models parties, tags, name resolution, dashboard queries and
+business rules. FHIR R4, Blaze behind the backend proxy.
 
 ## Data model
 
-- `principalInvestigator` = `PractitionerRole/<id>` (researcher role). Legacy
-  studies may still hold `Practitioner/<id>`; reads accept both. Local Blaze is
-  migrated.
+- `principalInvestigator` = `PractitionerRole/<id>`. Legacy studies may hold
+  `Practitioner/<id>`; reads accept both. Local Blaze is migrated.
 - `contact[]` = `ContactDetail` with `telecom: [{ system: 'email', value }]`.
-  Deliberate snapshot, edited only by the PI. Empty email means no contact.
-- `sponsor` = `Organization/<id>`. Organizations are picked ROR-first, see
+  The value is always the signed-in PI's account email. No input; shown
+  read-only and written on create and every edit save. Empty = no contact.
+  See `@docs/agents/research-researcher-invite.md`.
+- `sponsor` = `Organization/<id>`, picked ROR-first, see
   `@docs/agents/research-organizations.md`. A ROR org carries
   `identifier` = `https://ror.org|<suffix>`.
-- Collaborators = repeated extension
-  `FhirExtensionUrls.researchAssociatedParty`, one per party. Sub-extensions:
-  `role` = `{ coding: [{ system: FhirSystems.researchStudyPartyRole,
-code: 'collaborator' }] }` and `party` = `{ reference: 'Organization/<id>' |
-'PractitionerRole/<id>' }`. The extension is the source of truth.
+- Collaborators = repeated extension `FhirExtensionUrls.researchAssociatedParty`,
+  one per party. Sub-extensions: `role` = `{ coding: [{ system:
+FhirSystems.researchStudyPartyRole, code: 'collaborator' }] }` and `party` =
+  `{ reference: 'Organization/<id>' | 'PractitionerRole/<id>' }`. The extension
+  is the source of truth.
 
 ## Tags and duplication rules
 
@@ -43,7 +43,7 @@ Example searches: `_tag=<org-system>|<orgId>,<role-system>|<roleId>`.
 
 ## Name resolution
 
-Never write `Reference.display`. Resolve names on read.
+Never write `Reference.display`; resolve names on read.
 
 - Per-resource TanStack cache key `['directory', resourceType, id]`,
   `staleTime: 60 * 60_000` (1 hour). Not in the localStorage allowlist.
@@ -85,9 +85,8 @@ Do not use `_filter`: Blaze silently ignores it.
 - `_filter` is silently ignored. Use standard params.
 - A PUT without `meta` drops all tags. Always spread the stored study.
 - `$meta-add` is unsupported.
-- A transaction whose `ifNoneExist` conditional create MATCHES makes other
-  entries referencing that `urn:uuid` fail with code `conflict`. Conditional
-  references are not resolved. See `@docs/agents/research-organizations.md`.
+- A matched `ifNoneExist` conditional create breaks `urn:uuid` references with
+  code `conflict`. See `@docs/agents/research-organizations.md`.
 
 ## Environment migration
 
