@@ -118,8 +118,10 @@ export default function ReviewStep({
         </ul>
       </div>
       <div className='flex flex-col gap-4'>
-        <h2 className='text-lg font-semibold'>{t('preview.heading')}</h2>
-        <div data-testid='review-preview'>{preview}</div>
+        <div data-testid='review-preview' className='flex flex-col gap-4'>
+          <h2 className='text-lg font-semibold'>{t('preview.heading')}</h2>
+          {preview}
+        </div>
       </div>
     </section>
   );

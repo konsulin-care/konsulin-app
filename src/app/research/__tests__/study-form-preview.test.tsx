@@ -1,11 +1,21 @@
-import type {
-  StudyFormPreviewBatch,
-  StudyFormPreviewProps
-} from '@/app/research/study-form-preview';
+import { wrapper } from '@/__tests__/react-test-utils';
+import type { QuestionnaireOption } from '@/app/research/shared';
+import type { StudyFormPreviewValues } from '@/app/research/study-form-preview';
 import StudyFormPreview from '@/app/research/study-form-preview';
+import { getAPI } from '@/services/api';
+import { fetchDirectory } from '@/services/api/directory';
+import type { StudyPartyDirectory } from '@/utils/fhir/study-party-names';
 import { formatBatchDate } from '@/utils/format-batch-date';
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import type { AxiosInstance } from 'axios';
+import type {
+  Organization,
+  Practitioner,
+  PractitionerRole,
+  Resource
+} from 'fhir/r4';
+import { useForm } from 'react-hook-form';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/i18n', async () => {
   const { createUseTranslationsMock } =
@@ -13,104 +23,185 @@ vi.mock('@/i18n', async () => {
   return { useTranslations: createUseTranslationsMock() };
 });
 
-const BATCH_1: StudyFormPreviewBatch = {
-  startDate: '2026-01-01',
-  endDate: '2026-01-31',
-  questionnaireIds: ['phq2']
+vi.mock('@/services/api', () => ({ getAPI: vi.fn() }));
+
+vi.mock('@/services/api/directory', () => ({ fetchDirectory: vi.fn() }));
+
+const QUESTIONNAIRES: QuestionnaireOption[] = [
+  { code: 'phq2', name: 'PHQ-2', duration: 8, category: null },
+  {
+    code: 'big-five-inventory',
+    name: 'Big Five Inventory',
+    duration: 15,
+    category: null
+  }
+];
+
+const DURATIONS: Record<string, number | undefined> = {
+  phq2: 8,
+  'big-five-inventory': 15
 };
 
-const BATCH_2: StudyFormPreviewBatch = {
-  startDate: '2026-02-01',
-  endDate: '2026-02-28',
-  questionnaireIds: ['big-five-inventory']
-};
+const SPONSOR_ID = 'org-sponsor';
+const COLLABORATOR_ID = 'org-collab';
+const PENDING_ORG_KEY = 'new:clinic';
+const ROLE_ID = 'role-1';
 
-/** Base preview props with an empty draft. */
-const BASE_PROPS: StudyFormPreviewProps = {
-  title: '',
-  question: '',
-  description: '',
-  group: 'Klinik Sehat Jiwa',
-  lead: 'Dr. Sari',
+/** Directory resources resolved for the stored party ids of the draft. */
+const DIRECTORY_RESOURCES: Array<
+  Organization | PractitionerRole | Practitioner
+> = [
+  { resourceType: 'Organization', id: SPONSOR_ID, name: 'Klinik Sponsor' },
+  { resourceType: 'Organization', id: COLLABORATOR_ID, name: 'Beta Org' },
+  {
+    resourceType: 'PractitionerRole',
+    id: ROLE_ID,
+    practitioner: { reference: 'Practitioner/prac-1' }
+  },
+  {
+    resourceType: 'Practitioner',
+    id: 'prac-1',
+    name: [{ given: ['Rina'], family: 'Wijaya' }]
+  }
+];
+
+/** Directory keyed by `Type/id`, as the lookup returns it. */
+const DIRECTORY: StudyPartyDirectory = new Map(
+  DIRECTORY_RESOURCES.map(resource => [
+    `${resource.resourceType}/${resource.id}`,
+    resource as Resource
+  ])
+);
+
+/** Live form values of a filled draft. */
+const FORM_VALUES: StudyFormPreviewValues = {
+  title: 'Sleep and mood',
+  researchQuestion: 'How does sleep affect your mood?',
+  description: 'A short study about sleep.',
   whoCanJoin: 'Adults 18+',
-  ethicsStatus: 'applying',
-  sharesFindings: false,
-  batches: [],
-  durations: {}
+  ethicsStatus: 'approved',
+  ethicsReference: 'REC-42',
+  sharesFindings: true,
+  contactEmail: 'team@example.org',
+  targetParticipants: 6,
+  sponsorOrganizationId: SPONSOR_ID,
+  collaboratorRoleIds: [ROLE_ID],
+  collaboratorOrganizationIds: [COLLABORATOR_ID, PENDING_ORG_KEY],
+  newOrganizations: [{ key: PENDING_ORG_KEY, name: 'Pending Clinic' }],
+  batches: [
+    {
+      startDate: '2026-01-01',
+      endDate: '2026-01-31',
+      questionnaireIds: ['phq2']
+    },
+    {
+      startDate: '2026-02-01',
+      endDate: '2026-02-28',
+      questionnaireIds: ['big-five-inventory']
+    }
+  ]
 };
 
 /**
- * Renders the preview with defaults overridden by the given props.
- * @param overrides - props to replace on the base draft
+ * Harness that renders the preview on top of a real form control.
+ * @param values - live form values of the draft
+ * @returns the preview element
  */
-function renderPreview(overrides: Partial<StudyFormPreviewProps> = {}) {
-  render(<StudyFormPreview {...BASE_PROPS} {...overrides} />);
+function Harness({ values }: Readonly<{ values: StudyFormPreviewValues }>) {
+  const { control } = useForm<StudyFormPreviewValues>({
+    defaultValues: values
+  });
+  return (
+    <StudyFormPreview
+      control={control}
+      organizationName='Klinik Sehat Jiwa'
+      leadName='Dr. Sari'
+      durations={DURATIONS}
+      questionnaireOptions={QUESTIONNAIRES}
+    />
+  );
+}
+
+/**
+ * Renders the preview of a draft.
+ * @param values - live form values of the draft
+ */
+async function renderPreview(values: StudyFormPreviewValues = FORM_VALUES) {
+  render(<Harness values={values} />, { wrapper });
+  await screen.findByText('Sleep and mood');
 }
 
 describe('StudyFormPreview', () => {
-  it('shows the section heading and the exact placeholders for an empty draft', () => {
-    renderPreview();
-
-    expect(
-      screen.getByRole('heading', { name: 'What people will see' })
-    ).toBeTruthy();
-    expect(
-      screen.getByRole('heading', { name: 'Your study title' })
-    ).toBeTruthy();
-    expect(
-      screen.getByText('Your research question appears here.')
-    ).toBeTruthy();
+  beforeEach(() => {
+    vi.mocked(getAPI).mockResolvedValue({} as AxiosInstance);
+    vi.mocked(fetchDirectory).mockResolvedValue(DIRECTORY);
   });
 
-  it('shows the typed title, question and description', () => {
-    renderPreview({
-      title: 'Sleep and mood',
-      question: 'How does sleep affect your mood?',
-      description: 'A short study about sleep.'
-    });
+  it('renders the shared study view with one schedule row per batch and questionnaire titles', async () => {
+    await renderPreview();
 
     expect(
-      screen.getByRole('heading', { name: 'Sleep and mood' })
+      screen.getByRole('heading', { level: 3, name: 'Sleep and mood' })
     ).toBeTruthy();
     expect(screen.getByText('How does sleep affect your mood?')).toBeTruthy();
     expect(screen.getByText('A short study about sleep.')).toBeTruthy();
-    expect(screen.queryByText('Your study title')).toBeNull();
+    expect(screen.getByText('Adults 18+')).toBeTruthy();
+    expect(screen.getByText('About 8 minutes')).toBeTruthy();
+    expect(screen.getByText('Repeated, 2 rounds')).toBeTruthy();
+
+    const first = screen.getByTestId('schedule-row-0');
+    expect(first).toHaveTextContent(formatBatchDate('2026-01-01', 'id'));
+    expect(first).toHaveTextContent(formatBatchDate('2026-01-31', 'id'));
+    const second = screen.getByTestId('schedule-row-1');
+    expect(second).toHaveTextContent(formatBatchDate('2026-02-01', 'id'));
+    expect(second).toHaveTextContent(formatBatchDate('2026-02-28', 'id'));
+
+    expect(screen.getByText('PHQ-2')).toBeTruthy();
+    expect(screen.getByText('Big Five Inventory')).toBeTruthy();
   });
 
-  it('follows the form values for dates, kind, time, get-back and ethics', () => {
-    renderPreview({
-      title: 'Sleep and mood',
-      question: 'How does sleep affect your mood?',
-      batches: [BATCH_1, BATCH_2],
-      durations: { phq2: 8, 'big-five-inventory': 15 },
-      ethicsStatus: 'approved',
-      sharesFindings: true
+  it('shows the sponsor as group, collaborator names, ethics with reference and the contact email', async () => {
+    await renderPreview();
+
+    const runBy = screen.getByRole('heading', { name: 'Who runs this study' });
+    const aside = runBy.closest('aside');
+    expect(aside).not.toBeNull();
+    const facts = within(aside as HTMLElement);
+
+    expect(await facts.findByText('Klinik Sponsor')).toBeTruthy();
+    expect(facts.queryByText('Klinik Sehat Jiwa')).toBeNull();
+    expect(facts.getByText('Dr. Sari')).toBeTruthy();
+    expect(await facts.findByText('Beta Org')).toBeTruthy();
+    expect(facts.getByText('Pending Clinic')).toBeTruthy();
+    expect(await facts.findByText('Rina Wijaya')).toBeTruthy();
+    expect(
+      facts.getByText('Approved by an ethics committee · REC-42')
+    ).toBeTruthy();
+    expect(facts.getByRole('link', { name: 'team@example.org' })).toBeTruthy();
+  });
+
+  it('uses the pending sponsor name as group', async () => {
+    await renderPreview({
+      ...FORM_VALUES,
+      sponsorOrganizationId: 'ror:02mhbdp94',
+      newOrganizations: [{ key: 'ror:02mhbdp94', name: 'ROR Sponsor Clinic' }],
+      collaboratorRoleIds: [],
+      collaboratorOrganizationIds: []
     });
 
-    expect(screen.getByText('Batch 1 of 2')).toBeTruthy();
-    expect(screen.getByText('About 8 minutes')).toBeTruthy();
-    expect(
-      screen.getByText('Your own result right after each questionnaire')
-    ).toBeTruthy();
-    expect(
-      screen.getByText('A comparison of your scores across batches')
-    ).toBeTruthy();
-    expect(
-      screen.getByText("The study's findings, in everyday language")
-    ).toBeTruthy();
-    expect(screen.getByText('Approved by an ethics committee')).toBeTruthy();
+    expect(screen.getByText('ROR Sponsor Clinic')).toBeTruthy();
+    expect(screen.queryByText('Klinik Sehat Jiwa')).toBeNull();
+  });
 
-    const first = screen.getByTestId('preview-batch-0');
-    expect(first).toHaveTextContent(
-      `Batch 1 · Start Date: ${formatBatchDate(BATCH_1.startDate, 'id')} · End Date: ${formatBatchDate(BATCH_1.endDate, 'id')}`
-    );
-    expect(first).toHaveTextContent(formatBatchDate(BATCH_1.startDate, 'id'));
-    expect(first).toHaveTextContent(formatBatchDate(BATCH_1.endDate, 'id'));
-    const second = screen.getByTestId('preview-batch-1');
-    expect(second).toHaveTextContent(
-      `Batch 2 · Start Date: ${formatBatchDate(BATCH_2.startDate, 'id')} · End Date: ${formatBatchDate(BATCH_2.endDate, 'id')}`
-    );
-    expect(second).toHaveTextContent(formatBatchDate(BATCH_2.startDate, 'id'));
-    expect(second).toHaveTextContent(formatBatchDate(BATCH_2.endDate, 'id'));
+  it('shows the collective goal as zero of the participant target', async () => {
+    await renderPreview();
+
+    expect(screen.getByText('0 of 6')).toBeTruthy();
+  });
+
+  it('omits the goal when the draft has no participant target', async () => {
+    await renderPreview({ ...FORM_VALUES, targetParticipants: undefined });
+
+    expect(screen.queryByText(/of 6/)).toBeNull();
   });
 });
