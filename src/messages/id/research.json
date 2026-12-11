@@ -153,6 +153,8 @@
     "time_value": "Sekitar {minutes} menit",
     "kind_one_time": "Studi sekali isi",
     "kind_batch": "Batch {index} dari {total}",
+    "kind_repeated": "Berulang, {count} putaran",
+    "schedule_heading": "Jadwal",
     "answer_heading": "Yang akan Anda isi",
     "shared": "Sudah dibagikan",
     "get_back_heading": "Yang Anda dapatkan",

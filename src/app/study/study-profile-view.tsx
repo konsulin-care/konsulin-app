@@ -1,0 +1,138 @@
+import type { ReactNode } from 'react';
+
+import { useTranslations } from '@/i18n';
+import type { GetBackItem, StudyKind } from './study-facts';
+import StudyOverview, { type OverviewQuestionnaire } from './study-overview';
+import { StudyRunBy, type EthicsCode } from './study-run-by';
+import { StudySchedule, type ScheduleBatch } from './study-schedule';
+
+/** Everything the shared study view renders for one study. */
+export interface StudyProfileViewModel {
+  title?: string;
+  question?: string;
+  description?: string;
+  group?: string;
+  lead?: string;
+  minutes?: number;
+  kind?: StudyKind;
+  whoCanJoin?: string;
+  batches: ScheduleBatch[];
+  questionnaires: OverviewQuestionnaire[];
+  getBack: GetBackItem[];
+  collaborators: string[];
+  ethics: EthicsCode | 'not-stated';
+  ethicsReference?: string;
+  contactEmail?: string;
+}
+
+export interface StudyProfileViewProps {
+  profile: StudyProfileViewModel;
+  mode: 'participant' | 'preview';
+  headingLevel?: 'h1' | 'h2' | 'h3';
+  joined?: boolean;
+  goal?: ReactNode;
+  aside?: ReactNode;
+}
+
+type Translate = (
+  key: string,
+  values?: Record<string, string | number>
+) => string;
+
+/**
+ * Resolves a participant or preview title or question.
+ * @param value - typed value, possibly empty
+ * @param placeholderKey - message key used when the value is empty
+ * @param mode - participant or preview rendering
+ * @param t - research translator
+ * @returns the value, or the placeholder in preview mode
+ */
+function fieldText(
+  value: string | undefined,
+  placeholderKey: string,
+  mode: 'participant' | 'preview',
+  t: Translate
+): string | undefined {
+  if (value?.trim()) return value;
+  if (mode === 'preview') return t(placeholderKey);
+  return undefined;
+}
+
+/**
+ * Kind text used by the preview, where several batches are summarised.
+ * @param profile - study profile being previewed
+ * @param t - research translator
+ * @returns the preview kind text, or undefined without a known kind
+ */
+function previewKindText(
+  profile: StudyProfileViewModel,
+  t: Translate
+): string | undefined {
+  if (profile.batches.length > 1) {
+    return t('overview.kind_repeated', { count: profile.batches.length });
+  }
+  if (profile.kind?.kind === 'one-time') return t('overview.kind_one_time');
+  return undefined;
+}
+
+/**
+ * Shared study page for participants and for the researcher review preview.
+ * @param props - study profile, rendering mode and optional side slots
+ * @returns the two-column study layout
+ */
+export default function StudyProfileView(
+  props: Readonly<StudyProfileViewProps>
+) {
+  const t = useTranslations('research');
+  const { profile, mode } = props;
+  const isPreview = mode === 'preview';
+  const kindFact = isPreview ? previewKindText(profile, t) : undefined;
+  return (
+    <div className='grid gap-6 lg:grid-cols-3'>
+      <div className='order-1 flex flex-col gap-6 lg:col-span-2'>
+        <StudyOverview
+          headingLevel={props.headingLevel}
+          title={fieldText(profile.title, 'preview.title_placeholder', mode, t)}
+          question={fieldText(
+            profile.question,
+            'preview.question_placeholder',
+            mode,
+            t
+          )}
+          description={profile.description}
+          group={profile.group}
+          lead={profile.lead}
+          minutes={profile.minutes}
+          kind={isPreview ? undefined : profile.kind}
+          whoCanJoin={profile.whoCanJoin}
+          questionnaires={profile.questionnaires}
+          getBack={profile.getBack}
+          joined={props.joined}
+        />
+        {kindFact ? (
+          <dl className='flex flex-col gap-2 text-sm'>
+            <div>
+              <dt className='text-muted-foreground'>
+                {t('overview.fact_kind')}
+              </dt>
+              <dd>{kindFact}</dd>
+            </div>
+          </dl>
+        ) : null}
+        <StudySchedule batches={profile.batches} />
+      </div>
+      <div className='order-2 flex flex-col gap-4 lg:col-start-3 lg:row-start-1'>
+        {props.aside}
+        <StudyRunBy
+          group={profile.group}
+          lead={profile.lead}
+          collaborators={profile.collaborators}
+          ethics={profile.ethics}
+          ethicsReference={profile.ethicsReference}
+          contactEmail={profile.contactEmail}
+          goal={props.goal}
+        />
+      </div>
+    </div>
+  );
+}

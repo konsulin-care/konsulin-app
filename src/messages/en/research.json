@@ -153,6 +153,8 @@
     "time_value": "About {minutes} minutes",
     "kind_one_time": "One-time study",
     "kind_batch": "Batch {index} of {total}",
+    "kind_repeated": "Repeated, {count} rounds",
+    "schedule_heading": "Schedule",
     "answer_heading": "What you will answer",
     "shared": "Shared",
     "get_back_heading": "What you get back",
