@@ -28,11 +28,6 @@ interface FormPageActionOptions {
   page: FormPage;
   /** Form mode; edit mode always updates the study. */
   mode: 'create' | 'edit';
-  /**
-   * Legacy advance flag. When a caller still passes `false`, Next renders
-   * disabled; omitting it keeps Next enabled.
-   */
-  canAdvance?: boolean;
   /** Callback that advances to the next page. */
   onAdvance: () => void;
   /** Callback that submits the form. */
@@ -50,7 +45,6 @@ interface FormPageActionOptions {
 function formPageAction({
   page,
   mode,
-  canAdvance,
   onAdvance,
   onSubmit,
   t
@@ -78,8 +72,7 @@ function formPageAction({
     return {
       barLabel: t('next_step'),
       icon: ChevronRight,
-      onAction: onAdvance,
-      disabled: canAdvance === false
+      onAction: onAdvance
     };
   }
 
@@ -131,7 +124,6 @@ export function useResearchFabAction({
   // Get form actions from context (returns null if not inside provider)
   const formActions = useResearchFormActionsOrNull();
   const mode = formActions?.mode ?? 'create';
-  const canAdvance = formActions?.canAdvance;
   const onAdvance = formActions?.onAdvance;
   const onSubmit = formActions?.onSubmit;
 
@@ -151,7 +143,6 @@ export function useResearchFabAction({
         config: formPageAction({
           page,
           mode,
-          canAdvance,
           onAdvance,
           onSubmit,
           t: tRef.current
@@ -183,7 +174,6 @@ export function useResearchFabAction({
     isResearchFormPage,
     page,
     mode,
-    canAdvance,
     onAdvance,
     onSubmit
   ]);

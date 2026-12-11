@@ -9,7 +9,6 @@ import type {
   UseFieldArrayReturn,
   UseFormReturn
 } from 'react-hook-form';
-import { canAdvanceOnTitlePage, type TitlePageValues } from './can-advance';
 import { buildEditUrl } from './edit/build-edit-url';
 import type { FormData as EditFormData } from './edit/form-defaults';
 import type { FormPage } from './form-pages';
@@ -53,8 +52,22 @@ interface BatchFormData {
 /** Inputs of the edit form's advance and submit actions. */
 export interface EditFormActionsOptions {
   page: FormPage;
-  values: TitlePageValues;
-  selectedCount: number;
+  /**
+   * @deprecated Title values no longer gate the advance action; kept so
+   * existing callers keep compiling until they drop the prop.
+   */
+  values?: {
+    title: string | undefined;
+    description: string | undefined;
+    target: number | undefined;
+    question: string | undefined;
+    ethicsStatus: string | undefined;
+  };
+  /**
+   * @deprecated The advance action is never disabled; kept so existing callers
+   * keep compiling until they drop the prop.
+   */
+  selectedCount?: number;
   trigger: UseFormReturn<EditFormData>['trigger'];
   router: ReturnType<typeof useRouter>;
   searchParams: ReadonlyURLSearchParams;
@@ -64,19 +77,15 @@ export interface EditFormActionsOptions {
 
 /**
  * Build the edit form's advance and submit actions.
- * @param options - current page, watched values and form callbacks
+ * @param options - current page and form callbacks
  * @returns the memoized form actions
  */
 export function useEditFormActions(options: EditFormActionsOptions): {
-  canAdvance: boolean;
   onAdvance: () => void;
   onSubmit: () => void;
 } {
-  const { page, values, selectedCount, trigger, router, searchParams } =
-    options;
+  const { page, trigger, router, searchParams } = options;
   const { handleSubmit, onSubmitForm } = options;
-  const canAdvance =
-    page === 'title' ? canAdvanceOnTitlePage(values) : selectedCount > 0;
 
   const onAdvance = useCallback(() => {
     if (page === 'title') {
@@ -101,10 +110,7 @@ export function useEditFormActions(options: EditFormActionsOptions): {
     void handleSubmit(onSubmitForm)();
   }, [handleSubmit, onSubmitForm]);
 
-  return useMemo(
-    () => ({ canAdvance, onAdvance, onSubmit }),
-    [canAdvance, onAdvance, onSubmit]
-  );
+  return useMemo(() => ({ onAdvance, onSubmit }), [onAdvance, onSubmit]);
 }
 
 /** Props of the study preview pane shown on the review page. */

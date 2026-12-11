@@ -171,21 +171,16 @@ describe('useResearchFabAction on research form pages', () => {
     setPage('title');
   });
 
-  it.each([true, false])(
-    'dispatches an icon-only next_step action disabled=%s on the title page',
-    async canAdvance => {
-      renderFormState({ canAdvance, onAdvance: vi.fn(), onSubmit: vi.fn() });
+  it('dispatches an icon-only next_step action with no disabled flag on the title page', async () => {
+    renderFormState({ onAdvance: vi.fn(), onSubmit: vi.fn() });
 
-      await waitFor(() => {
-        expect(screen.getByTestId('fab-bar-label')).toHaveTextContent('Next');
-      });
+    await waitFor(() => {
+      expect(screen.getByTestId('fab-bar-label')).toHaveTextContent('Next');
+    });
 
-      expect(screen.getByTestId('fab-label')).toHaveTextContent('none');
-      expect(screen.getByTestId('fab-disabled')).toHaveTextContent(
-        String(!canAdvance)
-      );
-    }
-  );
+    expect(screen.getByTestId('fab-label')).toHaveTextContent('none');
+    expect(screen.getByTestId('fab-disabled')).toHaveTextContent('false');
+  });
 
   it.each(['title', 'questionnaire', 'batch'])(
     'dispatches Next that calls onAdvance when page=%s in create mode',
@@ -195,7 +190,6 @@ describe('useResearchFabAction on research form pages', () => {
       const onAdvance = vi.fn();
       const probe = renderFormAction({
         mode: 'create',
-        canAdvance: true,
         onAdvance,
         onSubmit: vi.fn()
       });
@@ -216,7 +210,6 @@ describe('useResearchFabAction on research form pages', () => {
     const onSubmit = vi.fn();
     const probe = renderFormAction({
       mode: 'create',
-      canAdvance: true,
       onAdvance: vi.fn(),
       onSubmit
     });
@@ -238,7 +231,6 @@ describe('useResearchFabAction on research form pages', () => {
       const onAdvance = vi.fn();
       const probe = renderFormAction({
         mode: 'edit',
-        canAdvance: true,
         onAdvance,
         onSubmit
       });
@@ -256,6 +248,7 @@ describe('useResearchFabAction on research form pages', () => {
       }
 
       expect(probe.current?.secondary?.[0]?.label).toBe('Next');
+      expect(probe.current?.disabled).toBeUndefined();
       probe.current?.secondary?.[0]?.onAction();
       expect(onAdvance).toHaveBeenCalledTimes(1);
     }
@@ -265,7 +258,6 @@ describe('useResearchFabAction on research form pages', () => {
     setPage('title');
 
     const probe = renderFormAction({
-      canAdvance: true,
       onAdvance: vi.fn(),
       onSubmit: vi.fn()
     });
