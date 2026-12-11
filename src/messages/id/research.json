@@ -248,6 +248,18 @@
     "title_placeholder": "Judul studi Anda",
     "question_placeholder": "Pertanyaan penelitian Anda muncul di sini."
   },
+  "review": {
+    "heading": "Periksa sebelum menyimpan",
+    "details": "Detail",
+    "questionnaires": "Kuesioner",
+    "schedule": "Jadwal",
+    "edit": "Ubah",
+    "edit_aria": "Ubah {section}",
+    "title_placeholder": "Judul studi Anda",
+    "picked": "{count} dipilih",
+    "batches_one": "{count} batch",
+    "batches_other": "{count} batch"
+  },
   "parties": {
     "principal_investigator": "Peneliti utama",
     "principal_investigator_option": "Peran Anda · {id}",
