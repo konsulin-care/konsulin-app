@@ -112,6 +112,9 @@ describe('Edit Page', () => {
 
     expect(screen.getByTestId('page-header')).toBeInTheDocument();
     expect(screen.getByTestId('edit-research-form')).toBeInTheDocument();
+    expect(
+      screen.getByTestId('edit-research-form').closest('[data-layout]')
+    ).toHaveAttribute('data-layout', 'wide');
   });
 
   it('renders the not-allowed message and no form for a non-PI researcher', async () => {

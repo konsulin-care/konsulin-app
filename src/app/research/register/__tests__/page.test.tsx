@@ -46,6 +46,16 @@ describe('Register Page', () => {
     expect(screen.getByTestId('research-form')).toBeInTheDocument();
   });
 
+  it('renders the form inside a wide page layout', () => {
+    renderWithQuery(<RegisterPage />);
+
+    const form = screen.getByTestId('research-form');
+    const layout = form.closest('[data-layout]');
+
+    expect(layout).not.toBeNull();
+    expect(layout).toHaveAttribute('data-layout', 'wide');
+  });
+
   it('does not call useResearchFabAction at page level (moved to form)', () => {
     renderWithQuery(<RegisterPage />);
 

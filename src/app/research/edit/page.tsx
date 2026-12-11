@@ -2,6 +2,7 @@
 
 import ContentWraper from '@/components/general/content-wraper';
 import PageHeader from '@/components/page-header';
+import PageLayout from '@/components/page-layout';
 import { Roles } from '@/constants/roles';
 import { useAuth } from '@/context/auth/authContext';
 import { useTranslations } from '@/i18n';
@@ -143,34 +144,34 @@ export default function EditPage() {
 
   if (fetchError) {
     return (
-      <>
+      <PageLayout variant='wide'>
         <PageHeader />
         <ContentWraper className='pt-4'>
           <div className='px-4'>
             <p className='text-foreground text-sm'>{t('result_not_found')}</p>
           </div>
         </ContentWraper>
-      </>
+      </PageLayout>
     );
   }
 
   if (isFetching || rolesLoading || !study) {
     return (
-      <>
+      <PageLayout variant='wide'>
         <PageHeader />
         <ContentWraper className='pt-4'>
           <div className='px-4'>
             <p className='text-muted-foreground text-sm'>{t('loading')}</p>
           </div>
         </ContentWraper>
-      </>
+      </PageLayout>
     );
   }
 
   const roleIds = researcherRoles.map(researcherRole => researcherRole.id);
   if (!isStudyPrincipalInvestigator(study, roleIds, fhirId)) {
     return (
-      <>
+      <PageLayout variant='wide'>
         <PageHeader />
         <ContentWraper className='pt-4'>
           <div className='px-4' data-testid='not-principal-investigator'>
@@ -179,18 +180,18 @@ export default function EditPage() {
             </p>
           </div>
         </ContentWraper>
-      </>
+      </PageLayout>
     );
   }
 
   return (
-    <>
+    <PageLayout variant='wide'>
       <PageHeader />
       <ContentWraper className='pt-4'>
         <div className='px-4'>
           <EditResearchForm study={study} planDefinitions={planDefinitions} />
         </div>
       </ContentWraper>
-    </>
+    </PageLayout>
   );
 }
