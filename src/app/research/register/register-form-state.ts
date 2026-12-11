@@ -4,7 +4,6 @@ import type { ResearcherRole } from '@/services/api/researcher-roles';
 import type { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
-import { canAdvanceOnTitlePage } from '../can-advance';
 import { FORM_PAGES, parseFormPage, type FormPage } from '../form-pages';
 import type { FormData } from './research-form';
 
@@ -255,22 +254,11 @@ export interface RegisterFormActionsOptions {
  * @returns the memoized form actions
  */
 export function useRegisterFormActions(options: RegisterFormActionsOptions): {
-  canAdvance: boolean;
   onAdvance: () => Promise<void>;
   onSubmit: () => void;
 } {
   const { effectivePage, trigger, router, handleSubmit, onSubmitForm } =
     options;
-  const available =
-    effectivePage === 'title'
-      ? canAdvanceOnTitlePage({
-          title: options.title,
-          description: options.description,
-          target: options.target,
-          question: options.question,
-          ethicsStatus: options.ethicsStatus
-        })
-      : options.selectedCount > 0;
 
   const onAdvance = useCallback(async () => {
     if (effectivePage === 'title') {
@@ -293,8 +281,5 @@ export function useRegisterFormActions(options: RegisterFormActionsOptions): {
     void handleSubmit(onSubmitForm)();
   }, [handleSubmit, onSubmitForm]);
 
-  return useMemo(
-    () => ({ canAdvance: available, onAdvance, onSubmit }),
-    [available, onAdvance, onSubmit]
-  );
+  return useMemo(() => ({ onAdvance, onSubmit }), [onAdvance, onSubmit]);
 }

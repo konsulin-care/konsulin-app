@@ -46,20 +46,13 @@ function HookCaller({ push }: { push: { push: (url: string) => void } }) {
   return null;
 }
 
-function Wrapper({
-  canAdvance,
-  children
-}: {
-  canAdvance: boolean;
-  children: ReactNode;
-}) {
+function Wrapper({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
-      canAdvance,
       onAdvance: vi.fn(),
       onSubmit: vi.fn()
     }),
-    [canAdvance]
+    []
   );
 
   return (
@@ -73,11 +66,11 @@ function Wrapper({
 }
 
 describe('useResearchFabAction', () => {
-  it('dispatches Next disabled=true when canAdvance is false', async () => {
+  it('dispatches Next enabled on the title page even when required fields are empty', async () => {
     const push = vi.fn();
 
     render(
-      <Wrapper canAdvance={false}>
+      <Wrapper>
         <HookCaller push={{ push }} />
       </Wrapper>
     );
@@ -87,6 +80,6 @@ describe('useResearchFabAction', () => {
     });
 
     expect(screen.getByTestId('fab-label')).toHaveTextContent('none');
-    expect(screen.getByTestId('fab-disabled')).toHaveTextContent('true');
+    expect(screen.getByTestId('fab-disabled')).toHaveTextContent('false');
   });
 });

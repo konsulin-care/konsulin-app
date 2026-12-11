@@ -5,8 +5,11 @@ import { createContext, useContext, type ReactNode } from 'react';
 export interface ResearchFormActions {
   /** Form mode: creating a new study or editing an existing one. */
   mode?: 'create' | 'edit';
-  /** Whether the current page can advance (validation passes). */
-  canAdvance: boolean;
+  /**
+   * Legacy advance flag. The FAB no longer disables Next, but callers that
+   * still pass this keep their previous rendering. Omit it to always advance.
+   */
+  canAdvance?: boolean;
   /** Advance to the next page. */
   onAdvance: () => void;
   /** Submit the form. */

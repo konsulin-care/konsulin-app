@@ -234,7 +234,13 @@ export default function EditResearchForm({
   });
 
   return (
-    <ResearchFormActionsProvider value={{ ...formActions, mode: 'edit' }}>
+    <ResearchFormActionsProvider
+      value={{
+        mode: 'edit',
+        onAdvance: formActions.onAdvance,
+        onSubmit: formActions.onSubmit
+      }}
+    >
       <ResearchFormFabBridge />
       <TitleStepMetadataProvider
         value={{ groupName: organizationName, control }}
