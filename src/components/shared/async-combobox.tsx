@@ -1,12 +1,15 @@
 'use client';
 
+import { useAppDrawerHost } from '@/components/ui/app-drawer';
+import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger
 } from '@/components/ui/popover';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { ChevronDown, X } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import AsyncComboboxList, {
   type AsyncComboboxListProps,
   type AsyncComboboxOption
@@ -35,6 +38,8 @@ export interface AsyncComboboxProps {
 
 const DEFAULT_MAX_RESULTS = 10;
 const DEFAULT_EMPTY_MESSAGE = 'No results found.';
+/** Below this width the field opens a bottom sheet instead of a popover. */
+const MOBILE_QUERY = '(max-width: 767px)';
 
 /** Field shell styling shared with the Input component. */
 const FIELD_CLASS_NAME =
@@ -70,6 +75,17 @@ export default function AsyncCombobox(props: AsyncComboboxProps): ReactNode {
     maxResults = DEFAULT_MAX_RESULTS
   } = props;
   const [open, setOpen] = useState(false);
+  const isMobile = useMediaQuery(MOBILE_QUERY);
+  const host = useAppDrawerHost();
+
+  // Suspend the host AppDrawer while the mobile sheet is open above it. Every
+  // close path (pick, drag, Escape, backdrop) funnels through `setOpen`, so one
+  // effect covers them all. Outside an AppDrawer the host is a no-op.
+  useEffect(() => {
+    if (!isMobile) return;
+    if (open) host.suspend();
+    else host.resume();
+  }, [isMobile, open, host]);
 
   /** Toggle in multi mode, replace-and-close in single mode. */
   const handlePick = (option: AsyncComboboxOption): void => {
@@ -99,6 +115,23 @@ export default function AsyncCombobox(props: AsyncComboboxProps): ReactNode {
     onPick: handlePick
   };
 
+  const trigger = (
+    <button
+      type='button'
+      id={id}
+      role='combobox'
+      aria-expanded={open}
+      aria-label={label}
+      className='text-muted-foreground flex h-8 min-w-0 flex-1 items-center justify-between gap-2 rounded-md px-1 text-left text-sm outline-none'
+      onClick={() => {
+        setOpen(true);
+      }}
+    >
+      <span className='truncate'>{placeholder}</span>
+      <ChevronDown className='h-4 w-4 shrink-0 opacity-50' />
+    </button>
+  );
+
   return (
     <div className={FIELD_CLASS_NAME}>
       {selected.map(option => (
@@ -119,27 +152,28 @@ export default function AsyncCombobox(props: AsyncComboboxProps): ReactNode {
           </button>
         </span>
       ))}
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <button
-            type='button'
-            id={id}
-            role='combobox'
-            aria-expanded={open}
-            aria-label={label}
-            className='text-muted-foreground flex h-8 min-w-0 flex-1 items-center justify-between gap-2 rounded-md px-1 text-left text-sm outline-none'
+      {isMobile ? (
+        <>
+          {trigger}
+          <Drawer open={open} onOpenChange={setOpen}>
+            <DrawerContent className='min-h-[40dvh]'>
+              <div className='[&_[data-cmdk-input-wrapper]]:bg-card [&_[data-cmdk-input-wrapper]]:sticky [&_[data-cmdk-input-wrapper]]:top-0 [&_[data-cmdk-input-wrapper]]:z-10'>
+                <AsyncComboboxList {...listProps} />
+              </div>
+            </DrawerContent>
+          </Drawer>
+        </>
+      ) : (
+        <Popover open={open} onOpenChange={setOpen}>
+          <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+          <PopoverContent
+            align='start'
+            className='w-[var(--radix-popover-trigger-width)] overflow-hidden p-0'
           >
-            <span className='truncate'>{placeholder}</span>
-            <ChevronDown className='h-4 w-4 shrink-0 opacity-50' />
-          </button>
-        </PopoverTrigger>
-        <PopoverContent
-          align='start'
-          className='w-[var(--radix-popover-trigger-width)] overflow-hidden p-0'
-        >
-          <AsyncComboboxList {...listProps} />
-        </PopoverContent>
-      </Popover>
+            <AsyncComboboxList {...listProps} />
+          </PopoverContent>
+        </Popover>
+      )}
     </div>
   );
 }

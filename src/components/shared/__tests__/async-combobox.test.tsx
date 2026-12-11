@@ -6,7 +6,7 @@ import {
   within
 } from '@testing-library/react';
 import { type ReactNode, useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import AsyncCombobox, { type AsyncComboboxOption } from '../async-combobox';
 
 const ACME: AsyncComboboxOption = {
@@ -89,6 +89,66 @@ function Harness({
 function openList(): void {
   fireEvent.click(screen.getByRole('combobox', { name: 'Organization' }));
 }
+
+/**
+ * Make `(max-width: 767px)` match so the mobile sheet variant renders, like
+ * the shared combobox fixtures do.
+ */
+function stubMobileViewport(): void {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('(max-width: 767px)'),
+    media: query,
+    onchange: null,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn()
+  }));
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('AsyncCombobox (mobile sheet)', () => {
+  it('opens a drawer sheet with the search input and results', async () => {
+    stubMobileViewport();
+    render(<Harness options={[ACME, BETA]} />);
+
+    openList();
+
+    expect(
+      await screen.findByPlaceholderText('Search organizations')
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole('option', { name: /Acme Corp/ })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('option', { name: /Beta Health/ })
+    ).toBeInTheDocument();
+    expect(document.querySelector('[data-vaul-drawer]')).not.toBeNull();
+  });
+
+  it('picks a single option and closes the sheet', async () => {
+    stubMobileViewport();
+    const onSelect = vi.fn();
+    render(<Harness options={[ACME, BETA]} onSelect={onSelect} />);
+
+    openList();
+    fireEvent.click(await screen.findByRole('option', { name: /Acme Corp/ }));
+
+    expect(onSelect).toHaveBeenCalledWith(ACME);
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('option', { name: /Beta Health/ })
+      ).not.toBeInTheDocument();
+    });
+    expect(
+      screen.getByRole('button', { name: 'Remove Acme Corp' })
+    ).toBeInTheDocument();
+  });
+});
 
 describe('AsyncCombobox (single mode)', () => {
   it('picks a result, closes the list and renders a removable pill', async () => {
