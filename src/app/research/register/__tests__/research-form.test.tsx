@@ -6,12 +6,16 @@ import {
   getSharesFindings,
   getWhoCanJoin
 } from '@/utils/fhir/study-metadata';
-import { screen } from '@testing-library/react';
+import { renderHook, screen } from '@testing-library/react';
 import type { Bundle, PlanDefinition, ResearchStudy } from 'fhir/r4';
 import { useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { partiesDefaults, readAuthDefaults } from '../register-form-state';
+import {
+  partiesDefaults,
+  readAuthDefaults,
+  usePartiesDefaults
+} from '../register-form-state';
 import { schema, submitStudy, type FormData } from '../research-form';
 import {
   Step1,
@@ -143,6 +147,25 @@ describe('register defaults', () => {
       collaboratorRoleIds: [],
       collaboratorOrganizationIds: []
     });
+  });
+
+  it('replaces a draft contact email with the signed-in email', () => {
+    const roles = [{ id: 'role-1', organizationId: 'org-1' }];
+
+    const { result } = renderHook(() => {
+      const form = useForm<FormData>({
+        defaultValues: { contactEmail: 'draft.contact@example.org' }
+      });
+      usePartiesDefaults(roles, 'dr.sari@example.org', form);
+      return form;
+    });
+
+    expect(result.current.getValues('contactEmail')).toBe(
+      'dr.sari@example.org'
+    );
+    expect(result.current.getValues('principalInvestigatorRoleId')).toBe(
+      'role-1'
+    );
   });
 });
 

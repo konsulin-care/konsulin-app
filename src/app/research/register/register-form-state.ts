@@ -170,7 +170,10 @@ export function usePartiesDefaults(
         defaults.principalInvestigatorRoleId
       );
     }
-    if (!form.getValues('contactEmail') && defaults.contactEmail) {
+    if (
+      defaults.contactEmail &&
+      form.getValues('contactEmail') !== defaults.contactEmail
+    ) {
       form.setValue('contactEmail', defaults.contactEmail);
     }
     if (
