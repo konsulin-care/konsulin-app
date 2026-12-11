@@ -136,10 +136,13 @@ describe('Edit form study metadata', () => {
       screen.queryByRole('combobox', { name: 'Principal investigator' })
     ).toBeNull();
     expect(screen.getByText('Principal investigator')).toBeInTheDocument();
-    const organizations = screen.getByRole('list', {
-      name: 'Collaborating organizations'
-    });
-    expect(within(organizations).getByText('org-1')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('list', { name: 'Collaborating organizations' })
+    ).toBeNull();
+    expect(screen.getByText('org-1')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Remove org-1' })
+    ).toBeInTheDocument();
     const researchers = screen.getByRole('list', {
       name: 'Collaborating researchers'
     });

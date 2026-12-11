@@ -87,12 +87,12 @@ function formValues(): StudyPartiesFormValues {
 }
 
 /**
- * Types a query into a picker and waits for its result rows.
+ * Opens a combobox field, types a query and picks a result row.
  *
- * @param label - label of the picker search input
- * @param query - text typed into that input
- * @param resultName - name of the result row expected to appear
- * @returns the matching result button
+ * @param label - accessible name of the combobox trigger.
+ * @param query - text typed into the search input.
+ * @param resultName - name of the result row expected to appear.
+ * @returns the picked result option.
  */
 async function pickResult(
   label: string,
@@ -100,12 +100,26 @@ async function pickResult(
   resultName: string
 ): Promise<HTMLElement> {
   const user = userEvent.setup();
-  await user.type(screen.getByLabelText(label), query);
-  const button = await screen.findByRole('button', {
+  const trigger = screen.queryByRole('combobox', { name: label });
+  if (trigger === null) {
+    await user.type(screen.getByLabelText(label), query);
+    const row = await screen.findByRole('button', {
+      name: new RegExp(resultName)
+    });
+    await user.click(row);
+    return row;
+  }
+  await user.click(trigger);
+  const inputs = await screen.findAllByPlaceholderText('Search by name...');
+  const input = inputs[inputs.length - 1];
+  await user.clear(input);
+  await user.type(input, query);
+  const option = await screen.findByRole('option', {
     name: new RegExp(resultName)
   });
-  await user.click(button);
-  return button;
+  await user.click(option);
+  await user.keyboard('{Escape}');
+  return option;
 }
 
 describe('StudyPartiesFields', () => {
@@ -216,6 +230,37 @@ describe('StudyPartiesFields', () => {
     expect(formValues().collaboratorOrganizationIds).toEqual([]);
   });
 
+  it('appends each picked collaborator organization once and removes it by pill', async () => {
+    const user = userEvent.setup();
+    searchOrganizations.mockResolvedValue([
+      { id: 'org-1', name: 'Klinik Sehat Jiwa' },
+      { id: 'org-2', name: 'Klinik Bugar' }
+    ]);
+    render(<Harness />);
+
+    await pickResult(
+      'Collaborating organizations',
+      'Klinik',
+      'Klinik Sehat Jiwa'
+    );
+    await waitFor(() => {
+      expect(formValues().collaboratorOrganizationIds).toEqual(['org-1']);
+    });
+
+    await pickResult('Collaborating organizations', 'Bugar', 'Klinik Bugar');
+    await waitFor(() => {
+      expect(formValues().collaboratorOrganizationIds).toEqual([
+        'org-1',
+        'org-2'
+      ]);
+    });
+
+    await user.click(
+      screen.getByRole('button', { name: 'Remove Klinik Sehat Jiwa' })
+    );
+    expect(formValues().collaboratorOrganizationIds).toEqual(['org-2']);
+  });
+
   it('picks a ROR-only organization for the collaborators as a pending chip', async () => {
     render(<Harness />);
 
@@ -242,8 +287,7 @@ describe('StudyPartiesFields', () => {
     ).toBeInTheDocument();
   });
 
-  it('uses the organization picker for the sponsor and replaces its single chip on a new pick', async () => {
-    const user = userEvent.setup();
+  it('uses the organization combobox for the sponsor and replaces its single pill on a new pick', async () => {
     render(<Harness />);
 
     await pickResult('Sponsor organization', 'Sehat', 'Klinik Sehat Jiwa');
@@ -255,9 +299,7 @@ describe('StudyPartiesFields', () => {
       screen.getByRole('button', { name: 'Remove Klinik Sehat Jiwa' })
     ).toBeInTheDocument();
 
-    await user.click(
-      await screen.findByRole('button', { name: /University of Indonesia/ })
-    );
+    await pickResult('Sponsor organization', 'Univ', 'University of Indonesia');
 
     await waitFor(() => {
       expect(formValues().sponsorOrganizationId).toBe('ror:05abcde12');
@@ -270,7 +312,24 @@ describe('StudyPartiesFields', () => {
     ).toBeInTheDocument();
   });
 
-  it('removing a pending organization chip drops it from newOrganizations', async () => {
+  it('removing the sponsor pill clears the id and drops its pending organization', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    await pickResult('Sponsor organization', 'Univ', 'University of Indonesia');
+    await waitFor(() => {
+      expect(formValues().newOrganizations).toHaveLength(1);
+    });
+
+    await user.click(
+      screen.getByRole('button', { name: 'Remove University of Indonesia' })
+    );
+
+    expect(formValues().sponsorOrganizationId).toBeUndefined();
+    expect(formValues().newOrganizations).toEqual([]);
+  });
+
+  it('removing a pending organization pill drops it from newOrganizations', async () => {
     const user = userEvent.setup();
     render(<Harness />);
 

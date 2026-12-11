@@ -9,8 +9,8 @@ import type { ResearcherRole } from '@/services/api/researcher-roles';
 import { useState } from 'react';
 import type { Control } from 'react-hook-form';
 import { Controller, useController } from 'react-hook-form';
+import OrganizationCombobox from './organization-combobox';
 import type { OrganizationOption } from './organization-options';
-import OrganizationPicker from './organization-picker';
 import PartyChips from './party-chips';
 import type { PartyOption } from './party-picker';
 import PartyPicker from './party-picker';
@@ -94,6 +94,10 @@ export function StudyPartiesFields({
     if (option.pending) addPendingOrganization(option.pending);
   };
 
+  /** Build the combobox selection from bare ids, falling back to the raw id. */
+  const toSelectedOptions = (ids: readonly string[]): OrganizationOption[] =>
+    ids.map(id => ({ id, name: names[id] ?? id }));
+
   /** Search researcher roles through the backend proxy. */
   const searchResearcherOptions = async (
     query: string
@@ -176,20 +180,16 @@ export function StudyPartiesFields({
         control={control}
         name='sponsorOrganizationId'
         render={({ field }) => {
-          const selected = field.value ? [field.value] : [];
+          const selected = field.value ? toSelectedOptions([field.value]) : [];
           return (
             <div className='space-y-2'>
-              <OrganizationPicker
+              <OrganizationCombobox
                 id='parties-sponsor'
                 label={t('parties.sponsor')}
+                selected={selected}
                 onPick={option =>
                   handleOrganizationPick(option, field.onChange)
                 }
-              />
-              <PartyChips
-                label={t('parties.sponsor')}
-                ids={selected}
-                names={names}
                 onRemove={id => {
                   field.onChange();
                   removePendingOrganization(id);
@@ -236,19 +236,16 @@ export function StudyPartiesFields({
           const ids = field.value ?? [];
           return (
             <div className='space-y-2'>
-              <OrganizationPicker
+              <OrganizationCombobox
                 id='parties-collaborator-organizations'
                 label={t('parties.collaborating_organizations')}
+                multiple
+                selected={toSelectedOptions(ids)}
                 onPick={option =>
                   handleOrganizationPick(option, id =>
                     field.onChange(appendId(ids, id))
                   )
                 }
-              />
-              <PartyChips
-                label={t('parties.collaborating_organizations')}
-                ids={ids}
-                names={names}
                 onRemove={id => {
                   field.onChange(ids.filter(value => value !== id));
                   removePendingOrganization(id);
