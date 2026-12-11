@@ -1,6 +1,8 @@
 import type { ActionConfig } from '@/components/fab/types';
 import type { FabAction } from '@/context/fabContext';
 import { setStudyCollaborators } from '@/utils/fhir/study-collaborators';
+import { setEthicsStatus } from '@/utils/fhir/study-metadata';
+import { formatBatchDate } from '@/utils/format-batch-date';
 import { RECRUITMENT_STORAGE_PREFIX } from '@/utils/research-recruitment';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ResearchStudy } from 'fhir/r4';
@@ -13,6 +15,7 @@ let search = 'id=s1';
 let studyResult: { data: unknown; isLoading: boolean; isError: boolean };
 let progressResult: { data: unknown };
 let hasDraft = false;
+let userInfo: Record<string, unknown> = {};
 
 vi.mock('@/i18n', async () => {
   const { createUseTranslationsMock } =
@@ -24,7 +27,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(search)
 }));
 vi.mock('@/context/auth/authContext', () => ({
-  useAuth: () => ({ state: { userInfo: {} }, dispatch: vi.fn() })
+  useAuth: () => ({ state: { userInfo }, dispatch: vi.fn() })
 }));
 vi.mock('@/context/fabContext', () => ({
   useFab: () => ({ state: {}, dispatch })
@@ -43,7 +46,25 @@ vi.mock('@/services/api/research', () => ({
 vi.mock('@/services/api/research-study', () => ({
   useStudyById: () => studyResult
 }));
-vi.mock('../study-side-facts', () => ({ StudySideFacts: () => null }));
+vi.mock('@/services/api/questionnaire-info', () => ({
+  useQuestionnaireTitles: () => ({
+    data: new Map([['q1', { title: 'PHQ-2', durationMinutes: 5 }]])
+  })
+}));
+vi.mock('@/services/api/study-parties', () => ({
+  useStudyCollaboratorNames: () => ({
+    data: [
+      {
+        reference: 'Organization/org-2',
+        kind: 'organization',
+        name: 'Beta Lab'
+      }
+    ]
+  })
+}));
+vi.mock('@/app/research/collective-goal', () => ({
+  CollectiveGoal: () => <div data-testid='collective-goal' />
+}));
 vi.mock('../../research/consent-drawer', () => ({
   default: ({ open, onAgree }: { open: boolean; onAgree: () => void }) =>
     open ? (
@@ -111,6 +132,7 @@ describe('StudyView', () => {
     search = 'id=s1';
     window.localStorage.clear();
     hasDraft = false;
+    userInfo = {};
     window.history.pushState({}, '', '/study?id=s1');
     studyResult = { data: makeProgress(), isLoading: false, isError: false };
     progressResult = { data: undefined };
@@ -296,6 +318,68 @@ describe('StudyView', () => {
     };
     render(<StudyView />);
     expect(storedOrg()).toBeNull();
+  });
+
+  it('shows participant study facts and keeps the side panel and goal', () => {
+    userInfo = { fhirId: 'p1' };
+    const currentBatch = {
+      id: 'b1',
+      start: '2026-01-01',
+      end: '2026-01-31',
+      questionnaireIds: ['q1']
+    };
+    const study = setEthicsStatus(
+      setStudyCollaborators(
+        makeStudy({
+          title: 'Sleep and mood',
+          description: 'A short study about sleep.',
+          sponsor: { reference: 'Organization/org-1', display: 'Alpha Lab' },
+          principalInvestigator: {
+            reference: 'Practitioner/p1',
+            display: 'Dr Sari'
+          },
+          contact: [
+            { telecom: [{ system: 'email', value: 'team@example.org' }] }
+          ]
+        }),
+        [{ reference: 'Organization/org-2' }]
+      ),
+      { code: 'approved', reference: 'REC-42' }
+    );
+    studyResult = {
+      data: makeProgress({
+        study,
+        batches: [currentBatch],
+        currentBatch,
+        totalCount: 1
+      }),
+      isLoading: false,
+      isError: false
+    };
+    render(<StudyView />);
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Sleep and mood' })
+    ).toBeInTheDocument();
+    expect(screen.getByText('About 5 minutes')).toBeInTheDocument();
+    expect(screen.getByText('PHQ-2')).toBeInTheDocument();
+    const row = screen.getByTestId('schedule-row-0');
+    expect(row).toHaveTextContent(formatBatchDate('2026-01-01', 'id'));
+    expect(row).toHaveTextContent(formatBatchDate('2026-01-31', 'id'));
+    expect(screen.getByText('Beta Lab')).toBeInTheDocument();
+    expect(
+      screen.getByText('Approved by an ethics committee · REC-42')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'team@example.org' })
+    ).toHaveAttribute('href', 'mailto:team@example.org');
+
+    expect(
+      screen.getByText(
+        'You will read what taking part means before anything is shared.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('collective-goal')).toBeInTheDocument();
   });
 
   it('shows the referral notice and still dispatches the study action', async () => {

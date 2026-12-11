@@ -1,5 +1,6 @@
 'use client';
 
+import { CollectiveGoal } from '@/app/research/collective-goal';
 import { useRuntimeConfig } from '@/components/general/runtime-config-provider';
 import ReferralNotice from '@/components/research/referral-notice';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -12,7 +13,6 @@ import { useTranslations } from '@/i18n';
 import { useResearchProgress } from '@/services/api/research';
 import { useStudyById } from '@/services/api/research-study';
 import type { StudyProgress } from '@/utils/fhir/research';
-import { readStudyProfile } from '@/utils/fhir/study-profile';
 import { captureRecruitmentOrg } from '@/utils/research-recruitment';
 import type { ResearchStudy } from 'fhir/r4';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -22,12 +22,11 @@ import { useConsent } from '../research/use-consent';
 import { useParticipate } from '../research/use-participate';
 import type { StudyAction } from './study-action';
 import { resolveStudyAction } from './study-action';
-import { getBackItems, studyKind } from './study-facts';
 import { StudyNotFound } from './study-not-found';
-import StudyOverview from './study-overview';
-import { StudySideFacts } from './study-side-facts';
+import StudyProfileView from './study-profile-view';
 import { TakePartPanel } from './take-part-panel';
 import { useStudyFabAction } from './use-study-fab-action';
+import { useStudyProfileViewModel } from './use-study-profile-view-model';
 
 const EMPTY_IDS: string[] = [];
 
@@ -176,7 +175,7 @@ function StudyBody(props: BodyProps) {
   } = props;
   const study = data.study;
   useRecruitmentCapture(study);
-  const profile = readStudyProfile(study, konsulinOrganizationId ?? '');
+  const profile = useStudyProfileViewModel(data, konsulinOrganizationId ?? '');
   const isLead =
     authState?.userInfo?.role_name === Roles.Researcher &&
     study.principalInvestigator?.reference === `Practitioner/${fhirId}`;
@@ -198,50 +197,39 @@ function StudyBody(props: BodyProps) {
   });
 
   return (
-    <div className='grid gap-6 lg:grid-cols-3'>
-      <div className='order-1 lg:col-span-2'>
-        <ReferralNotice />
-        <StudyOverview
-          title={study.title}
-          headingLevel='h1'
-          group={profile.groupName}
-          lead={profile.leadName}
-          question={profile.question}
-          description={study.description}
-          kind={studyKind(data)}
-          whoCanJoin={profile.whoCanJoin}
-          getBack={getBackItems(data, profile)}
-          joined={consented}
-        />
-      </div>
-      <div className='order-2 flex flex-col gap-4 lg:col-start-3 lg:row-start-1'>
-        <TakePartPanel
-          studyId={study.id ?? ''}
-          isJoined={consented}
-          isClosed={study.status !== 'active'}
-          isLead={isLead}
-          batchComplete={action.kind === 'report'}
-        />
-        <StudySideFacts
-          study={study}
-          isPatient={isPatient}
-          isConsented={consented}
-          group={profile.groupName}
-          lead={profile.leadName}
-          ethics={profile.ethics === 'not-stated' ? undefined : profile.ethics}
-        />
-      </div>
+    <>
+      <ReferralNotice />
+      <StudyProfileView
+        profile={profile}
+        mode='participant'
+        headingLevel='h1'
+        joined={consented}
+        aside={
+          <TakePartPanel
+            studyId={study.id ?? ''}
+            isJoined={consented}
+            isClosed={study.status !== 'active'}
+            isLead={isLead}
+            batchComplete={action.kind === 'report'}
+          />
+        }
+        goal={
+          isPatient ? (
+            <CollectiveGoal study={study} isConsented={consented} />
+          ) : undefined
+        }
+      />
       <ConsentDrawer
         open={pending !== null}
         onClose={() => setPending(null)}
         onAgree={handleAgree}
         profile={{
           title: study.title ?? '',
-          groupName: profile.groupName ?? 'Konsulin',
-          leadName: profile.leadName ?? '',
+          groupName: profile.group ?? 'Konsulin',
+          leadName: profile.lead ?? '',
           batchCount: data.batches.length
         }}
       />
-    </div>
+    </>
   );
 }
