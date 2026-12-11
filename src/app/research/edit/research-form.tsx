@@ -266,12 +266,14 @@ export default function EditResearchForm({
             remove,
             lockedBatchIndices
           })}
-          <StudyPartiesFields
-            // @type the edit form carries the party keys with the study fields
-            control={control as unknown as Control<StudyPartiesFormValues>}
-            researcherRoles={researcherRoles}
-            piLocked
-          />
+          {effectivePage === 'title' && (
+            <StudyPartiesFields
+              // @type the edit form carries the party keys with the study fields
+              control={control as unknown as Control<StudyPartiesFormValues>}
+              researcherRoles={researcherRoles}
+              piLocked
+            />
+          )}
         </div>
       </TitleStepMetadataProvider>
       <StudyUploadDrawer
