@@ -67,18 +67,27 @@ describe('EditResearchForm - study party fields placement', () => {
   it('renders the party fields on the title page', () => {
     renderPage('title');
 
-    expect(screen.getByLabelText('Contact email')).toBeInTheDocument();
+    expect(screen.getByText('Principal investigator')).toBeInTheDocument();
+    expect(
+      screen.getByRole('combobox', { name: 'Sponsor organization' })
+    ).toBeInTheDocument();
   });
 
   it('does not render the party fields on the questionnaire page', () => {
     renderPage('questionnaire');
 
-    expect(screen.queryByLabelText('Contact email')).toBeNull();
+    expect(screen.queryByText('Principal investigator')).toBeNull();
+    expect(
+      screen.queryByRole('combobox', { name: 'Sponsor organization' })
+    ).toBeNull();
   });
 
   it('does not render the party fields on the batch page', () => {
     renderPage('batch');
 
-    expect(screen.queryByLabelText('Contact email')).toBeNull();
+    expect(screen.queryByText('Principal investigator')).toBeNull();
+    expect(
+      screen.queryByRole('combobox', { name: 'Sponsor organization' })
+    ).toBeNull();
   });
 });

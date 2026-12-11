@@ -54,12 +54,17 @@ const ROLES: ResearcherRole[] = [
  */
 function Harness({
   piLocked,
+  contactEmail = '',
   researcherRoles = ROLES
-}: Readonly<{ piLocked?: boolean; researcherRoles?: ResearcherRole[] }>) {
+}: Readonly<{
+  piLocked?: boolean;
+  contactEmail?: string;
+  researcherRoles?: ResearcherRole[];
+}>) {
   const { control } = useForm<StudyPartiesFormValues>({
     defaultValues: {
       principalInvestigatorRoleId: '',
-      contactEmail: '',
+      contactEmail,
       sponsorOrganizationId: undefined,
       collaboratorRoleIds: [],
       collaboratorOrganizationIds: [],
@@ -138,7 +143,7 @@ describe('StudyPartiesFields', () => {
     findOrganizationsByRorIds.mockResolvedValue(new Map());
   });
 
-  it('renders the principal investigator select limited to the given roles and a contact email input', async () => {
+  it('renders the principal investigator select limited to the given roles without a contact email input', async () => {
     const user = userEvent.setup();
     render(<Harness />);
 
@@ -152,10 +157,15 @@ describe('StudyPartiesFields', () => {
     await user.selectOptions(select, 'role-2');
     expect(formValues().principalInvestigatorRoleId).toBe('role-2');
 
-    const email = screen.getByLabelText('Contact email');
-    expect(email).toHaveAttribute('type', 'email');
-    await user.type(email, 'lead@konsulin.care');
-    expect(formValues().contactEmail).toBe('lead@konsulin.care');
+    expect(screen.queryByRole('textbox', { name: 'Contact email' })).toBeNull();
+  });
+
+  it('shows the form contact email as read-only text labelled Contact email', () => {
+    render(<Harness contactEmail='lead@konsulin.care' />);
+
+    const contact = screen.getByLabelText('Contact email');
+    expect(contact.tagName).toBe('OUTPUT');
+    expect(contact).toHaveTextContent('lead@konsulin.care');
   });
 
   it('renders the locked principal investigator as static text without a select', () => {

@@ -1,6 +1,5 @@
 'use client';
 
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useTranslations } from '@/i18n';
 import { getAPI } from '@/services/api';
@@ -8,7 +7,7 @@ import { searchResearchers } from '@/services/api/party-search';
 import type { ResearcherRole } from '@/services/api/researcher-roles';
 import { useState } from 'react';
 import type { Control } from 'react-hook-form';
-import { Controller, useController } from 'react-hook-form';
+import { Controller, useController, useWatch } from 'react-hook-form';
 import OrganizationCombobox from './organization-combobox';
 import type { OrganizationOption } from './organization-options';
 import PartyChips from './party-chips';
@@ -31,9 +30,10 @@ interface StudyPartiesFieldsProps {
 }
 
 /**
- * Study parties fields: principal investigator, contact email, sponsor and
- * collaborating researchers and organizations.
+ * Study parties fields: principal investigator, read-only contact email,
+ * sponsor and collaborating researchers and organizations.
  *
+ * The contact email is displayed from the form value and never edited here.
  * Only bare ids are written to the form. Organizations picked from the ROR
  * registry that are not stored yet are kept as pending organizations until
  * submit. Names shown in chips come from the search results seen in this
@@ -57,6 +57,7 @@ export function StudyPartiesFields({
     name: 'newOrganizations'
   });
   const newOrganizations = newOrganizationsField.value ?? [];
+  const contactEmail = useWatch({ control, name: 'contactEmail' }) ?? '';
 
   /** Remember the display name of a picked option for its chip. */
   const rememberName = (option: PartyOption | OrganizationOption) => {
@@ -156,26 +157,17 @@ export function StudyPartiesFields({
           )
         }
       />
-      <Controller
-        control={control}
-        name='contactEmail'
-        render={({ field }) => (
-          <div className='space-y-2'>
-            <Label htmlFor='parties-contact-email'>
-              {t('parties.contact_email')}
-            </Label>
-            <Input
-              id='parties-contact-email'
-              type='email'
-              value={field.value ?? ''}
-              placeholder={t('parties.contact_email_placeholder')}
-              className='text-foreground'
-              onBlur={field.onBlur}
-              onChange={event => field.onChange(event.target.value)}
-            />
-          </div>
-        )}
-      />
+      <div className='space-y-2'>
+        <Label id='parties-contact-email-label'>
+          {t('parties.contact_email')}
+        </Label>
+        <output
+          aria-labelledby='parties-contact-email-label'
+          className='text-foreground block text-sm'
+        >
+          {contactEmail}
+        </output>
+      </div>
       <Controller
         control={control}
         name='sponsorOrganizationId'

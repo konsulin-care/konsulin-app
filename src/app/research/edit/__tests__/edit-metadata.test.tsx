@@ -129,7 +129,8 @@ describe('Edit form study metadata', () => {
   it('prefills contact and collaborators from the stored study and shows the principal investigator as static text', () => {
     renderTitleStep(studyWithParties);
 
-    expect(screen.getByLabelText('Contact email')).toHaveValue(
+    expect(screen.queryByRole('textbox', { name: 'Contact email' })).toBeNull();
+    expect(screen.getByLabelText('Contact email')).toHaveTextContent(
       'pi@example.com'
     );
     expect(
