@@ -1,11 +1,13 @@
 'use client';
 
+import type { ActionConfig } from '@/components/fab/types';
 import { useFab } from '@/context/fabContext';
 import { useTranslations } from '@/i18n';
 import type { StudyProgress } from '@/utils/fhir/research';
 import { Check, ChevronRight, FlaskConical } from 'lucide-react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useRef } from 'react';
+import { parseFormPage, type FormPage } from './form-pages';
 import {
   useResearchFormActions,
   type ResearchFormActions
@@ -20,9 +22,70 @@ function useResearchFormActionsOrNull(): ResearchFormActions | null {
   }
 }
 
-type Page = 'title' | 'questionnaire' | 'batch';
+/** Inputs for building the FAB action of a researcher form page. */
+interface FormPageActionOptions {
+  /** Current wizard page. */
+  page: FormPage;
+  /** Form mode; edit mode always updates the study. */
+  mode: 'create' | 'edit';
+  /** Whether the current create-mode page can advance. */
+  canAdvance: boolean;
+  /** Callback that advances to the next page. */
+  onAdvance: () => void;
+  /** Callback that submits the form. */
+  onSubmit: () => void;
+  /** Translation lookup for the research namespace. */
+  t: (key: string) => string;
+}
 
-const VALID_PAGES = new Set<Page>(['title', 'questionnaire', 'batch']);
+/**
+ * Build the FAB action for a researcher form page.
+ *
+ * @param options - Page, mode, callbacks and translation lookup
+ * @returns The action config for the current page
+ */
+function formPageAction({
+  page,
+  mode,
+  canAdvance,
+  onAdvance,
+  onSubmit,
+  t
+}: FormPageActionOptions): ActionConfig {
+  if (mode === 'edit') {
+    const secondary =
+      page === 'review'
+        ? undefined
+        : [
+            {
+              label: t('next_step'),
+              icon: ChevronRight,
+              onAction: onAdvance
+            }
+          ];
+    return {
+      label: t('manage.update_study'),
+      icon: Check,
+      onAction: onSubmit,
+      secondary
+    };
+  }
+
+  if (page !== 'review') {
+    return {
+      barLabel: t('next_step'),
+      icon: ChevronRight,
+      onAction: onAdvance,
+      disabled: !canAdvance
+    };
+  }
+
+  return {
+    label: t('submit'),
+    icon: Check,
+    onAction: onSubmit
+  };
+}
 
 /**
  * Sets up the FAB action for research pages.
@@ -60,13 +123,11 @@ export function useResearchFabAction({
     pathname === '/research/register' || pathname === '/research/edit';
 
   // Get page from URL params
-  const rawPage = searchParams.get('page');
-  const page: Page = VALID_PAGES.has(rawPage as Page)
-    ? (rawPage as Page)
-    : 'title';
+  const page = parseFormPage(searchParams.get('page'));
 
   // Get form actions from context (returns null if not inside provider)
   const formActions = useResearchFormActionsOrNull();
+  const mode = formActions?.mode ?? 'create';
   const canAdvance = formActions?.canAdvance ?? false;
   const onAdvance = formActions?.onAdvance;
   const onSubmit = formActions?.onSubmit;
@@ -82,26 +143,16 @@ export function useResearchFabAction({
   useEffect(() => {
     // Research form pages: use page-level FAB
     if (isResearchFormPage && onAdvance && onSubmit) {
-      if (page === 'title' || page === 'questionnaire') {
-        dispatch({
-          type: 'SET_ACTION',
-          config: {
-            barLabel: tRef.current('next_step'),
-            icon: ChevronRight,
-            onAction: onAdvance,
-            disabled: !canAdvance
-          }
-        });
-        return () => dispatch({ type: 'SET_ACTION', config: null });
-      }
-
       dispatch({
         type: 'SET_ACTION',
-        config: {
-          label: tRef.current('submit'),
-          icon: Check,
-          onAction: onSubmit
-        }
+        config: formPageAction({
+          page,
+          mode,
+          canAdvance,
+          onAdvance,
+          onSubmit,
+          t: tRef.current
+        })
       });
       return () => dispatch({ type: 'SET_ACTION', config: null });
     }
@@ -128,6 +179,7 @@ export function useResearchFabAction({
     isResearcher,
     isResearchFormPage,
     page,
+    mode,
     canAdvance,
     onAdvance,
     onSubmit

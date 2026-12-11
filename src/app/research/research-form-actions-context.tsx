@@ -3,6 +3,8 @@
 import { createContext, useContext, type ReactNode } from 'react';
 
 export interface ResearchFormActions {
+  /** Form mode: creating a new study or editing an existing one. */
+  mode?: 'create' | 'edit';
   /** Whether the current page can advance (validation passes). */
   canAdvance: boolean;
   /** Advance to the next page. */
