@@ -96,6 +96,12 @@
   "section": {
     "study": "Studi"
   },
+  "sections": {
+    "about": "Tentang studi",
+    "participants": "Peserta",
+    "ethics": "Etik & transparansi",
+    "team": "Tim"
+  },
   "batch_line": {
     "current": "Batch {index} dari {total} · Tutup {date}",
     "completed": "Batch {index} dari {total} selesai · Tutup {date}"

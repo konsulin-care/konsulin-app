@@ -5,6 +5,7 @@ import QuestionnaireChip from '@/components/shared/questionnaire-chip';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { useTranslations } from '@/i18n';
 import type { ResearcherRole } from '@/services/api/researcher-roles';
 import { createContext, useContext, type ReactNode } from 'react';
@@ -15,12 +16,17 @@ import type {
   UseFieldArrayReturn,
   UseFormReturn
 } from 'react-hook-form';
+import { FormSection } from '../form-section';
 import type { QuestionnaireOption } from '../shared';
 import { renderOptionWithMetadata } from '../shared-components';
 import type { StudyMetadataFormValues } from '../study-metadata-schema';
 import { StudyPartiesFields } from '../study-parties-fields';
 import type { StudyPartiesFormValues } from '../study-parties-schema';
-import { TitleStepMetadataFields } from '../title-step-metadata-fields';
+import {
+  EthicsFields,
+  ResearchQuestionField,
+  WhoCanJoinField
+} from '../title-step-metadata-fields';
 import { BatchItem } from './batch-item';
 import type { FormData } from './research-form';
 
@@ -60,73 +66,101 @@ export function Step1({
 }>) {
   const t = useTranslations('research');
   const metadata = useContext(TitleStepMetadataContext);
+  const metadataRegister =
+    register as unknown as UseFormReturn<StudyMetadataFormValues>['register'];
+  const metadataControl =
+    metadata?.control as unknown as Control<StudyMetadataFormValues>;
+  const metadataErrors =
+    errors as unknown as FieldErrors<StudyMetadataFormValues>;
   return (
     <div className='space-y-4'>
-      <div className='space-y-2'>
-        <Label htmlFor='title'>{t('title_label')}</Label>
-        <Input
-          id='title'
-          {...register('title')}
-          placeholder={t('study_title_placeholder')}
-          className='bg-card text-foreground'
-        />
-        {errors.title && (
-          <p className='text-danger text-sm'>{t(errors.title.message ?? '')}</p>
-        )}
-      </div>
-      <div className='space-y-2'>
-        <Label htmlFor='description'>{t('description_label')}</Label>
-        <textarea
-          id='description'
-          {...register('description')}
-          placeholder={t('study_description_placeholder')}
-          className='focus:ring-primary border-border bg-card text-foreground block w-full rounded-lg border px-3 py-2 text-sm focus:ring-2 focus:outline-none'
-          rows={3}
-        />
-      </div>
-      <div className='space-y-2'>
-        <Label htmlFor='targetParticipants'>
-          {t('target_participants_label')}
-        </Label>
-        <Input
-          id='targetParticipants'
-          type='number'
-          min={1}
-          inputMode='numeric'
-          {...register('targetParticipants', {
-            setValueAs: v => (v === '' ? undefined : Number(v))
-          })}
-          placeholder={t('target_participants_placeholder')}
-          className='text-foreground'
-        />
-        {errors.targetParticipants && (
-          <p className='text-danger text-sm'>
-            {t(errors.targetParticipants.message ?? '')}
-          </p>
-        )}
-      </div>
       {metadata && (
-        <TitleStepMetadataFields
-          groupName={metadata.groupName}
-          // @type the title step form carries the metadata keys with the study fields
-          register={
-            register as unknown as UseFormReturn<StudyMetadataFormValues>['register']
-          }
-          control={
-            metadata.control as unknown as Control<StudyMetadataFormValues>
-          }
-          // @type field errors of the combined form cover the metadata keys
-          errors={errors}
-        />
+        <div className='space-y-1'>
+          <span
+            id='metadata-group-label'
+            className='text-muted-foreground block text-xs font-medium'
+          >
+            {t('metadata.group')}
+          </span>
+          <output
+            aria-labelledby='metadata-group-label'
+            className='text-foreground block text-sm'
+          >
+            {metadata.groupName}
+          </output>
+        </div>
+      )}
+      <FormSection title={t('sections.about')}>
+        <div className='space-y-2'>
+          <Label htmlFor='title'>{t('title_label')}</Label>
+          <Input
+            id='title'
+            {...register('title')}
+            placeholder={t('study_title_placeholder')}
+            className='bg-card text-foreground'
+          />
+          {errors.title && (
+            <p className='text-danger text-sm'>
+              {t(errors.title.message ?? '')}
+            </p>
+          )}
+        </div>
+        {metadata && (
+          <ResearchQuestionField
+            register={metadataRegister}
+            errors={metadataErrors}
+          />
+        )}
+        <div className='space-y-2'>
+          <Label htmlFor='description'>{t('description_label')}</Label>
+          <Textarea
+            id='description'
+            {...register('description')}
+            placeholder={t('study_description_placeholder')}
+            className='bg-card text-foreground'
+            rows={3}
+          />
+        </div>
+      </FormSection>
+      <FormSection title={t('sections.participants')}>
+        <div className='space-y-2'>
+          <Label htmlFor='targetParticipants'>
+            {t('target_participants_label')}
+          </Label>
+          <Input
+            id='targetParticipants'
+            type='number'
+            min={1}
+            inputMode='numeric'
+            {...register('targetParticipants', {
+              setValueAs: v => (v === '' ? undefined : Number(v))
+            })}
+            placeholder={t('target_participants_placeholder')}
+            className='text-foreground'
+          />
+          {errors.targetParticipants && (
+            <p className='text-danger text-sm'>
+              {t(errors.targetParticipants.message ?? '')}
+            </p>
+          )}
+        </div>
+        {metadata && <WhoCanJoinField register={metadataRegister} />}
+      </FormSection>
+      {metadata && (
+        <FormSection title={t('sections.ethics')}>
+          <EthicsFields register={metadataRegister} control={metadataControl} />
+        </FormSection>
       )}
       {metadata?.researcherRoles && (
-        <StudyPartiesFields
-          // @type the combined form carries the party keys with the study fields
-          control={
-            metadata.control as unknown as Control<StudyPartiesFormValues>
-          }
-          researcherRoles={metadata.researcherRoles}
-        />
+        <FormSection title={t('sections.team')}>
+          <StudyPartiesFields
+            // @type the combined form carries the party keys with the study fields
+            control={
+              metadata.control as unknown as Control<StudyPartiesFormValues>
+            }
+            researcherRoles={metadata.researcherRoles}
+          />
+        </FormSection>
       )}
     </div>
   );

@@ -96,6 +96,12 @@
   "section": {
     "study": "Study"
   },
+  "sections": {
+    "about": "About the study",
+    "participants": "Participants",
+    "ethics": "Ethics & transparency",
+    "team": "Team"
+  },
   "batch_line": {
     "current": "Batch {index} of {total} · Closes {date}",
     "completed": "Batch {index} of {total} completed · Closes {date}"
