@@ -3,8 +3,19 @@
 import type { ResearcherRole } from '@/services/api/researcher-roles';
 import type { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import type { UseFormReturn } from 'react-hook-form';
-import { FORM_PAGES, parseFormPage, type FormPage } from '../form-pages';
+import type {
+  FieldErrors,
+  FieldPath,
+  FieldValues,
+  UseFormReturn
+} from 'react-hook-form';
+import {
+  FORM_PAGES,
+  nextFormPage,
+  parseFormPage,
+  type FormPage
+} from '../form-pages';
+import { firstInvalidPage, STEP_FIELDS } from '../step-validation';
 import type { FormData } from './research-form';
 
 /** Pages of the register flow. */
@@ -233,53 +244,103 @@ export function useDraftPersistence(
   }, [values, page, storageKey]);
 }
 
-/** Inputs of the register form's FAB actions. */
-export interface RegisterFormActionsOptions {
-  effectivePage: RegisterPage;
-  title: string | undefined;
-  description: string | undefined;
-  target: number | undefined;
-  question: string | undefined;
-  ethicsStatus: string | undefined;
-  selectedCount: number;
-  trigger: UseFormReturn<FormData>['trigger'];
-  router: ReturnType<typeof useRouter>;
-  handleSubmit: UseFormReturn<FormData>['handleSubmit'];
-  onSubmitForm: (data: FormData) => Promise<void>;
+/**
+ * Read the fields validated on a wizard page.
+ * @param page - current wizard page
+ * @returns the field names, or an empty list for pages without validation
+ */
+function stepFields<T extends FieldValues>(page: FormPage): FieldPath<T>[] {
+  return (
+    page === 'title' || page === 'batch' ? STEP_FIELDS[page] : []
+  ) as FieldPath<T>[];
 }
 
 /**
- * Build the register form's advance and submit actions.
- * @param options - page, watched values and form callbacks
+ * Find the first invalid field of a wizard page.
+ * @param errors - form errors keyed by field path
+ * @param page - page whose first invalid field is wanted
+ * @returns the first matching field path, or undefined
+ */
+function firstErrorField<T extends FieldValues>(
+  errors: FieldErrors<T>,
+  page: FormPage
+): FieldPath<T> | undefined {
+  const fields = stepFields<T>(page);
+  return Object.keys(errors).find(name =>
+    fields.some(field => name === field || name.startsWith(`${field}.`))
+  ) as FieldPath<T> | undefined;
+}
+
+/** Inputs of the register form's FAB actions. */
+export interface RegisterFormActionsOptions<T extends FieldValues = FormData> {
+  effectivePage: RegisterPage;
+  trigger: UseFormReturn<T>['trigger'];
+  setFocus?: UseFormReturn<T>['setFocus'];
+  router: ReturnType<typeof useRouter>;
+  handleSubmit: UseFormReturn<T>['handleSubmit'];
+  onSubmitForm: (data: T) => void | Promise<void>;
+  /** Optional page navigation; defaults to the register URL. */
+  navigate?: (page: RegisterPage) => void;
+  /** @deprecated Title values no longer gate the advance action. */
+  title?: string;
+  /** @deprecated Title values no longer gate the advance action. */
+  description?: string;
+  /** @deprecated Title values no longer gate the advance action. */
+  target?: number;
+  /** @deprecated Title values no longer gate the advance action. */
+  question?: string;
+  /** @deprecated Title values no longer gate the advance action. */
+  ethicsStatus?: string;
+  /** @deprecated The advance action is never disabled. */
+  selectedCount?: number;
+}
+
+/**
+ * Build the form's advance and submit actions.
+ * @param options - page, form callbacks and page navigation
  * @returns the memoized form actions
  */
-export function useRegisterFormActions(options: RegisterFormActionsOptions): {
+export function useRegisterFormActions<T extends FieldValues = FormData>(
+  options: RegisterFormActionsOptions<T>
+): {
   onAdvance: () => Promise<void>;
   onSubmit: () => void;
 } {
-  const { effectivePage, trigger, router, handleSubmit, onSubmitForm } =
-    options;
+  const { effectivePage, trigger, setFocus, router, handleSubmit } = options;
+  const { onSubmitForm, navigate } = options;
+
+  const goTo = useCallback(
+    (page: FormPage) => {
+      if (navigate) {
+        navigate(page);
+        return;
+      }
+      router.push(`/research/register?page=${page}`);
+    },
+    [navigate, router]
+  );
 
   const onAdvance = useCallback(async () => {
-    if (effectivePage === 'title') {
-      const valid = await trigger(['title', 'description']);
-      if (valid) {
-        router.push('/research/register?page=questionnaire');
-      }
-      return;
+    const valid = await trigger(stepFields<T>(effectivePage), {
+      shouldFocus: true
+    });
+    if (valid) {
+      if (effectivePage === 'review') return;
+      goTo(nextFormPage(effectivePage));
     }
-    if (effectivePage === 'questionnaire') {
-      router.push('/research/register?page=batch');
-      return;
-    }
-    if (effectivePage === 'batch') {
-      router.push('/research/register?page=review');
-    }
-  }, [effectivePage, trigger, router]);
+  }, [effectivePage, trigger, goTo]);
 
   const onSubmit = useCallback(() => {
-    void handleSubmit(onSubmitForm)();
-  }, [handleSubmit, onSubmitForm]);
+    void handleSubmit(onSubmitForm, errors => {
+      const target = firstInvalidPage(errors);
+      if (!target) return;
+      goTo(target);
+      const field = firstErrorField<T>(errors, target);
+      if (field && setFocus) {
+        setTimeout(() => setFocus(field), 0);
+      }
+    })();
+  }, [handleSubmit, onSubmitForm, goTo, setFocus]);
 
   return useMemo(() => ({ onAdvance, onSubmit }), [onAdvance, onSubmit]);
 }

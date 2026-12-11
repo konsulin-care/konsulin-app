@@ -16,6 +16,7 @@ import {
   type Resolver
 } from 'react-hook-form';
 import { parseFormPage, type FormPage } from '../form-pages';
+import { useRegisterFormActions } from '../register/register-form-state';
 import { TitleStepMetadataProvider } from '../register/research-form-steps';
 import { ResearchFormActionsProvider } from '../research-form-actions-context';
 import { ResearchFormFabBridge } from '../research-form-fab-bridge';
@@ -27,7 +28,6 @@ import {
 import {
   EditSteps,
   StudyUploadDrawer,
-  useEditFormActions,
   type StudyPreviewPaneProps
 } from '../shared-components';
 import { StudyPartiesFields } from '../study-parties-fields';
@@ -100,6 +100,7 @@ export default function EditResearchForm({
     watch,
     setValue,
     trigger,
+    setFocus,
     handleSubmit,
     getValues,
     formState: { errors }
@@ -110,13 +111,6 @@ export default function EditResearchForm({
   });
 
   const title = useWatch({ control, name: 'title' });
-  const description = useWatch({ control, name: 'description' });
-  const targetParticipants = useWatch({
-    control,
-    name: 'targetParticipants'
-  });
-  const researchQuestion = useWatch({ control, name: 'researchQuestion' });
-  const ethicsStatus = useWatch({ control, name: 'ethicsStatus' });
   // Read batches from the form values like the register form does. A separate
   // useWatch subscription can lag behind the field array and hand Step3 an
   // undefined row.
@@ -216,28 +210,25 @@ export default function EditResearchForm({
     [router, searchParams]
   );
 
-  const formActions = useEditFormActions({
-    page: effectivePage,
-    values: {
-      title,
-      description,
-      target: targetParticipants,
-      question: researchQuestion,
-      ethicsStatus
-    },
-    selectedCount: selectedIds.length,
+  const formActions = useRegisterFormActions({
+    effectivePage,
     trigger,
+    setFocus,
     router,
-    searchParams,
     handleSubmit,
-    onSubmitForm
+    onSubmitForm,
+    navigate: target => {
+      router.push(buildEditUrl(searchParams, target));
+    }
   });
 
   return (
     <ResearchFormActionsProvider
       value={{
         mode: 'edit',
-        onAdvance: formActions.onAdvance,
+        onAdvance: () => {
+          void formActions.onAdvance();
+        },
         onSubmit: formActions.onSubmit
       }}
     >
