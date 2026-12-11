@@ -2,22 +2,26 @@
 
 import { Label } from '@/components/ui/label';
 import { useTranslations } from '@/i18n';
-import { getAPI } from '@/services/api';
-import { searchResearchers } from '@/services/api/party-search';
 import type { ResearcherRole } from '@/services/api/researcher-roles';
 import { useState } from 'react';
 import type { Control } from 'react-hook-form';
 import { Controller, useController, useWatch } from 'react-hook-form';
+import CollaboratorResearcherField from './collaborator-researcher-field';
 import OrganizationCombobox from './organization-combobox';
 import type { OrganizationOption } from './organization-options';
-import PartyChips from './party-chips';
-import type { PartyOption } from './party-picker';
-import PartyPicker from './party-picker';
 import {
   isPendingOrganizationId,
   type PendingOrganization
 } from './pending-organization';
 import type { StudyPartiesFormValues } from './study-parties-schema';
+
+/** A named selection reduced to its bare id and display name. */
+interface NamedOption {
+  /** Bare resource id written to the form. */
+  readonly id: string;
+  /** Display name used for the chip label. */
+  readonly name: string;
+}
 
 /** Props of the study parties field group. */
 interface StudyPartiesFieldsProps {
@@ -60,7 +64,7 @@ export function StudyPartiesFields({
   const contactEmail = useWatch({ control, name: 'contactEmail' }) ?? '';
 
   /** Remember the display name of a picked option for its chip. */
-  const rememberName = (option: PartyOption | OrganizationOption) => {
+  const rememberName = (option: NamedOption) => {
     setNames(previous =>
       previous[option.id] === option.name
         ? previous
@@ -99,14 +103,9 @@ export function StudyPartiesFields({
   const toSelectedOptions = (ids: readonly string[]): OrganizationOption[] =>
     ids.map(id => ({ id, name: names[id] ?? id }));
 
-  /** Search researcher roles through the backend proxy. */
-  const searchResearcherOptions = async (
-    query: string
-  ): Promise<PartyOption[]> => {
-    const API = await getAPI();
-    const results = await searchResearchers(API, query);
-    return results.map(result => ({ id: result.roleId, name: result.name }));
-  };
+  /** Build the researcher field selection from bare ids and known names. */
+  const toSelectedResearchers = (ids: readonly string[]): NamedOption[] =>
+    ids.map(id => ({ id, name: names[id] ?? id }));
 
   /** Append an id to a selection, ignoring duplicates. */
   const appendId = (ids: readonly string[], id: string): string[] =>
@@ -198,21 +197,14 @@ export function StudyPartiesFields({
           const ids = field.value ?? [];
           return (
             <div className='space-y-2'>
-              <PartyPicker
+              <CollaboratorResearcherField
                 id='parties-collaborator-researchers'
                 label={t('parties.collaborating_researchers')}
-                searchPlaceholder={t('parties.search_placeholder')}
-                emptyMessage={t('parties.no_results')}
-                search={searchResearcherOptions}
+                selected={toSelectedResearchers(ids)}
                 onPick={option => {
                   rememberName(option);
                   field.onChange(appendId(ids, option.id));
                 }}
-              />
-              <PartyChips
-                label={t('parties.collaborating_researchers')}
-                ids={ids}
-                names={names}
                 onRemove={id =>
                   field.onChange(ids.filter(value => value !== id))
                 }

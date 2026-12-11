@@ -19,17 +19,26 @@ vi.mock('@/services/api', () => ({
 }));
 
 const searchOrganizations = vi.hoisted(() => vi.fn());
-const searchResearchers = vi.hoisted(() => vi.fn());
 const findOrganizationsByRorIds = vi.hoisted(() => vi.fn());
 const searchRor = vi.hoisted(() => vi.fn());
 
 vi.mock('@/services/api/party-search', () => ({
   searchOrganizations,
-  searchResearchers,
   findOrganizationsByRorIds
 }));
 
 vi.mock('@/services/api/ror-search', () => ({ searchRor }));
+
+const lookupResearcherByEmail = vi.hoisted(() => vi.fn());
+
+vi.mock('@/services/api/researcher-directory', () => ({
+  lookupResearcherByEmail,
+  registerResearcher: vi.fn()
+}));
+
+vi.mock('@/hooks/useDebounce', () => ({
+  useDebounce: (value: string) => value
+}));
 
 const ROR_ONLY = {
   rorId: '05abcde12',
@@ -44,6 +53,19 @@ const ROLES: ResearcherRole[] = [
   { id: 'role-1', organizationId: 'org-1' },
   { id: 'role-2' }
 ];
+
+const RESEARCHER_LOOKUP = {
+  status: 'researcher' as const,
+  practitionerId: 'Practitioner/9',
+  name: 'Budi Santoso',
+  affiliations: [
+    {
+      practitionerRoleId: 'PractitionerRole/9',
+      organizationId: 'org-1',
+      organizationName: 'Klinik Sehat Jiwa'
+    }
+  ]
+};
 
 /**
  * Renders the field group with a live view of the form values.
@@ -130,15 +152,13 @@ async function pickResult(
 describe('StudyPartiesFields', () => {
   beforeEach(() => {
     searchOrganizations.mockReset();
-    searchResearchers.mockReset();
     findOrganizationsByRorIds.mockReset();
     searchRor.mockReset();
+    lookupResearcherByEmail.mockReset();
     searchOrganizations.mockResolvedValue([
       { id: 'org-1', name: 'Klinik Sehat Jiwa' }
     ]);
-    searchResearchers.mockResolvedValue([
-      { roleId: 'role-9', name: 'Budi Santoso' }
-    ]);
+    lookupResearcherByEmail.mockResolvedValue(RESEARCHER_LOOKUP);
     searchRor.mockResolvedValue([ROR_ONLY]);
     findOrganizationsByRorIds.mockResolvedValue(new Map());
   });
@@ -204,15 +224,32 @@ describe('StudyPartiesFields', () => {
     expect(screen.queryByText('You')).toBeNull();
   });
 
-  it('appends a searched researcher id and drops it when its chip is removed', async () => {
+  it('appends a collaborating researcher practitioner role id and drops it when its pill is removed', async () => {
     const user = userEvent.setup();
     render(<Harness />);
 
-    await pickResult('Collaborating researchers', 'Budi', 'Budi Santoso');
-    await waitFor(() => {
-      expect(formValues().collaboratorRoleIds).toEqual(['role-9']);
+    const trigger = screen.getByRole('combobox', {
+      name: 'Collaborating researchers'
     });
-    expect(searchResearchers).toHaveBeenCalledWith({}, 'Budi');
+    await user.click(trigger);
+    await user.type(
+      await screen.findByPlaceholderText('Search by email...'),
+      'budi@example.com'
+    );
+
+    const row = await screen.findByRole('option', { name: /Budi Santoso/ });
+    await user.click(row);
+
+    await waitFor(() => {
+      expect(formValues().collaboratorRoleIds).toEqual(['PractitionerRole/9']);
+    });
+    expect(lookupResearcherByEmail).toHaveBeenCalledWith(
+      {},
+      'budi@example.com'
+    );
+    expect(
+      screen.getByRole('button', { name: 'Remove Budi Santoso' })
+    ).toBeInTheDocument();
 
     await user.click(
       screen.getByRole('button', { name: 'Remove Budi Santoso' })

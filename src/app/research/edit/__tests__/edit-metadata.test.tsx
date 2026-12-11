@@ -5,7 +5,7 @@ import {
   setSharesFindings,
   setWhoCanJoin
 } from '@/utils/fhir/study-metadata';
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import type { PlanDefinition, ResearchStudy } from 'fhir/r4';
 import { useSearchParams } from 'next/navigation';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -144,9 +144,14 @@ describe('Edit form study metadata', () => {
     expect(
       screen.getByRole('button', { name: 'Remove org-1' })
     ).toBeInTheDocument();
-    const researchers = screen.getByRole('list', {
-      name: 'Collaborating researchers'
-    });
-    expect(within(researchers).getByText('role-2')).toBeInTheDocument();
+    expect(
+      screen.getByRole('combobox', { name: 'Collaborating researchers' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('list', { name: 'Collaborating researchers' })
+    ).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Remove role-2' })
+    ).toBeInTheDocument();
   });
 });
