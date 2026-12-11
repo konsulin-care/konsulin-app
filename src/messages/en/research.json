@@ -256,7 +256,19 @@
     "search_placeholder": "Search by name...",
     "no_results": "No match found.",
     "none_selected": "None selected",
-    "remove": "Remove"
+    "remove": "Remove",
+    "add_org": {
+      "title": "Add organization",
+      "description": "This organization is saved together with the study.",
+      "name": "Organization name",
+      "country": "Country",
+      "website": "Website",
+      "website_placeholder": "https://",
+      "optional": "Optional",
+      "name_required": "Enter an organization name",
+      "duplicate_warning": "An organization named \"{name}\" is already listed. You can still add this one.",
+      "save": "Add organization"
+    }
   },
   "study": {
     "collaborators": "Collaborators",

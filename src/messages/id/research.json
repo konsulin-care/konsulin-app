@@ -256,7 +256,19 @@
     "search_placeholder": "Cari berdasarkan nama...",
     "no_results": "Tidak ada yang cocok.",
     "none_selected": "Belum ada yang dipilih",
-    "remove": "Hapus"
+    "remove": "Hapus",
+    "add_org": {
+      "title": "Tambah organisasi",
+      "description": "Organisasi ini disimpan bersama studi.",
+      "name": "Nama organisasi",
+      "country": "Negara",
+      "website": "Situs web",
+      "website_placeholder": "https://",
+      "optional": "Opsional",
+      "name_required": "Isi nama organisasi",
+      "duplicate_warning": "Organisasi bernama \"{name}\" sudah terdaftar. Anda tetap dapat menambahkannya.",
+      "save": "Tambah organisasi"
+    }
   },
   "study": {
     "collaborators": "Kolaborator",
