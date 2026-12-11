@@ -1,5 +1,11 @@
 import { wrapper } from '@/__tests__/react-test-utils';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within
+} from '@testing-library/react';
 import type { PlanDefinition, ResearchStudy } from 'fhir/r4';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import EditResearchForm from '../edit/research-form';
@@ -182,16 +188,18 @@ describe('research form preview wiring', () => {
     ).toBeTruthy();
   });
 
-  it('advances from the register batch page to the review page', () => {
+  it('advances from the register batch page to the review page', async () => {
     seedRegisterDraft('page=batch');
 
     render(<ResearchForm />, { wrapper });
     fireEvent.click(screen.getByRole('button', { name: 'Advance' }));
 
-    expect(nav.push).toHaveBeenCalledWith('/research/register?page=review');
+    await waitFor(() => {
+      expect(nav.push).toHaveBeenCalledWith('/research/register?page=review');
+    });
   });
 
-  it('advances from the edit batch page to the review page', () => {
+  it('advances from the edit batch page to the review page', async () => {
     nav.search = 'id=study-1&page=batch';
 
     render(<EditResearchForm study={STUDY} planDefinitions={[PLAN]} />, {
@@ -199,8 +207,10 @@ describe('research form preview wiring', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Advance' }));
 
-    expect(nav.push).toHaveBeenCalledWith(
-      '/research/edit?id=study-1&page=review'
-    );
+    await waitFor(() => {
+      expect(nav.push).toHaveBeenCalledWith(
+        '/research/edit?id=study-1&page=review'
+      );
+    });
   });
 });
