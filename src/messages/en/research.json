@@ -179,6 +179,8 @@
     "participants_other": "{count} participants"
   },
   "side_facts": {
+    "heading": "Who runs this study",
+    "contact": "Contact",
     "run_by": "Run by",
     "lead": "Lead researcher",
     "ethics": "Ethics status",

@@ -179,6 +179,8 @@
     "participants_other": "{count} peserta"
   },
   "side_facts": {
+    "heading": "Siapa yang menjalankan studi ini",
+    "contact": "Kontak",
     "run_by": "Diselenggarakan oleh",
     "lead": "Peneliti utama",
     "ethics": "Status etik",
