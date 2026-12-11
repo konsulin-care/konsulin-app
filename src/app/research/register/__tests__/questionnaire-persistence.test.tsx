@@ -72,12 +72,13 @@ describe('Questionnaire persistence - dual state bug', () => {
     renderWithQuery(<ResearchForm />);
 
     await waitFor(() => {
-      expect(screen.getByText('PHQ-9')).toBeInTheDocument();
+      expect(screen.getAllByText('PHQ-9').length).toBeGreaterThanOrEqual(1);
     });
 
     expect(screen.getByText('Selected (2)')).toBeInTheDocument();
-    expect(screen.getByText('PHQ-9')).toBeInTheDocument();
-    expect(screen.getByText('GAD-7')).toBeInTheDocument();
+    // The live preview in the title/questionnaire aside lists the same titles.
+    expect(screen.getAllByText('PHQ-9').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('GAD-7').length).toBeGreaterThanOrEqual(1);
   });
 
   it('selections persist across component remount (navigation simulation)', async () => {
