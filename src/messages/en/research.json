@@ -274,7 +274,8 @@
     "questionnaires": "Questionnaires",
     "schedule": "Schedule",
     "review": "Review",
-    "progress": "{index} / {total} · {label}",
+    "progress": "Step {index} of {total} · {label}",
+    "complete": "completed",
     "error": "has an error"
   },
   "parties": {

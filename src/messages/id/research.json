@@ -274,7 +274,8 @@
     "questionnaires": "Kuesioner",
     "schedule": "Jadwal",
     "review": "Tinjau",
-    "progress": "{index} / {total} · {label}",
+    "progress": "Langkah {index} dari {total} · {label}",
+    "complete": "selesai",
     "error": "memiliki kesalahan"
   },
   "parties": {
