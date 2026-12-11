@@ -16,7 +16,17 @@ vi.mock('@/i18n', async () =>
 );
 
 vi.mock('@/context/auth/authContext', async () => ({
-  ...(await import('@/__tests__/mocks/research-form')).researcherAuthMock
+  ...(await import('@/__tests__/mocks/research-form')).researcherAuthMock,
+  useAuth: () => ({
+    state: {
+      userInfo: {
+        fhirId: 'test-practitioner-id',
+        role_name: 'Researcher',
+        email: 'pi-account@example.org'
+      }
+    },
+    isLoading: false
+  })
 }));
 
 vi.mock('@/services/api', () => ({
@@ -126,11 +136,14 @@ describe('Edit form study metadata', () => {
     ).not.toBeChecked();
   });
 
-  it('prefills contact and collaborators from the stored study and shows the principal investigator as static text', () => {
+  it('prefills collaborators from the stored study and shows the signed-in PI account as contact', () => {
     renderTitleStep(studyWithParties);
 
     expect(screen.queryByRole('textbox', { name: 'Contact email' })).toBeNull();
     expect(screen.getByLabelText('Contact email')).toHaveTextContent(
+      'pi-account@example.org'
+    );
+    expect(screen.getByLabelText('Contact email')).not.toHaveTextContent(
       'pi@example.com'
     );
     expect(

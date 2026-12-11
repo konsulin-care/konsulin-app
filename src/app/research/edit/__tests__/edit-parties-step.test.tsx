@@ -1,5 +1,5 @@
 import { renderWithQuery } from '@/__tests__/react-test-utils';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import type { PlanDefinition, ResearchStudy } from 'fhir/r4';
 import { useSearchParams } from 'next/navigation';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -64,12 +64,17 @@ describe('EditResearchForm - study party fields placement', () => {
     localStorage.clear();
   });
 
-  it('renders the party fields on the title page', () => {
+  it('renders the party fields inside the Team section of the title page', () => {
     renderPage('title');
 
-    expect(screen.getByText('Principal investigator')).toBeInTheDocument();
+    const teamHeading = screen.getByRole('heading', { name: 'Team' });
+    const teamSection = teamHeading.closest('.bg-card');
+    expect(teamSection).not.toBeNull();
+
+    const team = within(teamSection as HTMLElement);
+    expect(team.getByText('Principal investigator')).toBeInTheDocument();
     expect(
-      screen.getByRole('combobox', { name: 'Sponsor organization' })
+      team.getByRole('combobox', { name: 'Sponsor organization' })
     ).toBeInTheDocument();
   });
 

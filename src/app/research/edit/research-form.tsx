@@ -12,7 +12,6 @@ import {
   useFieldArray,
   useForm,
   useWatch,
-  type Control,
   type Resolver
 } from 'react-hook-form';
 import { parseFormPage, type FormPage } from '../form-pages';
@@ -30,8 +29,6 @@ import {
   StudyUploadDrawer,
   type StudyPreviewPaneProps
 } from '../shared-components';
-import { StudyPartiesFields } from '../study-parties-fields';
-import type { StudyPartiesFormValues } from '../study-parties-schema';
 import { buildEditUrl } from './build-edit-url';
 import {
   computeLockedBatchIndices,
@@ -68,12 +65,17 @@ export default function EditResearchForm({
   );
   const { initialData, planIds, lockedBatchIndices } = useMemo(() => {
     const data = mapToFormData(study, planDefinitions);
+    // The study contact is always the signed-in PI's account email; the
+    // stored contact is only a fallback when the auth profile has none.
+    const withContact = userInfo?.email
+      ? { ...data, contactEmail: userInfo.email }
+      : data;
     return {
-      initialData: data,
+      initialData: withContact,
       planIds: mapToPlanIds(study, planDefinitions),
       lockedBatchIndices: computeLockedBatchIndices(data.batches)
     };
-  }, [study, planDefinitions]);
+  }, [study, planDefinitions, userInfo?.email]);
 
   const rawPage = searchParams.get('page');
   const page = parseFormPage(rawPage);
@@ -234,7 +236,12 @@ export default function EditResearchForm({
     >
       <ResearchFormFabBridge />
       <TitleStepMetadataProvider
-        value={{ groupName: organizationName, control }}
+        value={{
+          groupName: organizationName,
+          control,
+          researcherRoles,
+          piLocked: true
+        }}
       >
         <div className='space-y-6'>
           {EditSteps({
@@ -266,14 +273,6 @@ export default function EditResearchForm({
             remove,
             lockedBatchIndices
           })}
-          {effectivePage === 'title' && (
-            <StudyPartiesFields
-              // @type the edit form carries the party keys with the study fields
-              control={control as unknown as Control<StudyPartiesFormValues>}
-              researcherRoles={researcherRoles}
-              piLocked
-            />
-          )}
         </div>
       </TitleStepMetadataProvider>
       <StudyUploadDrawer

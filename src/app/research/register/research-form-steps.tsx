@@ -34,6 +34,7 @@ interface TitleStepMetadata {
   groupName: string;
   control: Control<FormData>;
   researcherRoles?: ResearcherRole[];
+  piLocked?: boolean;
 }
 
 const TitleStepMetadataContext = createContext<TitleStepMetadata | null>(null);
@@ -159,6 +160,7 @@ export function Step1({
               metadata.control as unknown as Control<StudyPartiesFormValues>
             }
             researcherRoles={metadata.researcherRoles}
+            piLocked={metadata.piLocked}
           />
         </FormSection>
       )}
