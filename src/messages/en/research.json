@@ -288,6 +288,7 @@
     "collaborating_researchers": "Collaborating researchers",
     "collaborating_organizations": "Collaborating organizations",
     "search_placeholder": "Search by name...",
+    "researcher_email_placeholder": "Search by email...",
     "no_results": "No match found.",
     "none_selected": "None selected",
     "remove": "Remove",
@@ -316,6 +317,7 @@
       "affiliations": "Affiliations",
       "default_affiliation_hint": "No affiliation picked: Konsulin is used.",
       "submit": "Send invite",
+      "row": "Invite {email} as researcher",
       "failed": "Could not invite the researcher. Try again."
     }
   },

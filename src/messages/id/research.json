@@ -288,6 +288,7 @@
     "collaborating_researchers": "Peneliti kolaborator",
     "collaborating_organizations": "Organisasi kolaborator",
     "search_placeholder": "Cari berdasarkan nama...",
+    "researcher_email_placeholder": "Cari berdasarkan email...",
     "no_results": "Tidak ada yang cocok.",
     "none_selected": "Belum ada yang dipilih",
     "remove": "Hapus",
@@ -316,6 +317,7 @@
       "affiliations": "Afiliasi",
       "default_affiliation_hint": "Tidak ada afiliasi dipilih: Konsulin digunakan.",
       "submit": "Kirim undangan",
+      "row": "Undang {email} sebagai peneliti",
       "failed": "Gagal mengundang peneliti. Coba lagi."
     }
   },
