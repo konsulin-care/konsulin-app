@@ -247,6 +247,7 @@
   "parties": {
     "principal_investigator": "Principal investigator",
     "principal_investigator_option": "Your role · {id}",
+    "principal_investigator_you": "You",
     "principal_investigator_locked": "The study keeps your own researcher role. It cannot be transferred.",
     "contact_email": "Contact email",
     "contact_email_placeholder": "name@example.org",

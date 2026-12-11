@@ -49,6 +49,8 @@ export function StudyPartiesFields({
   piLocked = false
 }: Readonly<StudyPartiesFieldsProps>) {
   const t = useTranslations('research');
+  const showStaticPrincipalInvestigator =
+    piLocked || researcherRoles.length === 1;
   const [names, setNames] = useState<Record<string, string>>({});
   const { field: newOrganizationsField } = useController({
     control,
@@ -110,35 +112,45 @@ export function StudyPartiesFields({
       <Controller
         control={control}
         name='principalInvestigatorRoleId'
-        render={({ field }) => (
-          <div className='space-y-2'>
-            <Label htmlFor='parties-principal-investigator'>
-              {t('parties.principal_investigator')}
-            </Label>
-            <select
-              id='parties-principal-investigator'
-              className='border-border bg-card text-foreground block min-h-9 w-full rounded-lg border px-3 py-2 text-sm'
-              value={field.value ?? ''}
-              disabled={piLocked}
-              onBlur={field.onBlur}
-              onChange={event => field.onChange(event.target.value)}
-            >
-              <option value='' disabled>
-                {t('parties.none_selected')}
-              </option>
-              {researcherRoles.map(role => (
-                <option key={role.id} value={role.id}>
-                  {t('parties.principal_investigator_option', { id: role.id })}
-                </option>
-              ))}
-            </select>
-            {piLocked && (
-              <p className='text-muted-foreground text-sm'>
+        render={({ field }) =>
+          showStaticPrincipalInvestigator ? (
+            <div className='space-y-2'>
+              <p className='text-foreground text-sm font-medium'>
+                {t('parties.principal_investigator')}
+              </p>
+              <p className='text-foreground text-sm'>
+                {t('parties.principal_investigator_you')}
+              </p>
+              <p className='text-muted-foreground text-xs'>
                 {t('parties.principal_investigator_locked')}
               </p>
-            )}
-          </div>
-        )}
+            </div>
+          ) : (
+            <div className='space-y-2'>
+              <Label htmlFor='parties-principal-investigator'>
+                {t('parties.principal_investigator')}
+              </Label>
+              <select
+                id='parties-principal-investigator'
+                className='border-border bg-card text-foreground block min-h-9 w-full rounded-lg border px-3 py-2 text-sm'
+                value={field.value ?? ''}
+                onBlur={field.onBlur}
+                onChange={event => field.onChange(event.target.value)}
+              >
+                <option value='' disabled>
+                  {t('parties.none_selected')}
+                </option>
+                {researcherRoles.map(role => (
+                  <option key={role.id} value={role.id}>
+                    {t('parties.principal_investigator_option', {
+                      id: role.id
+                    })}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )
+        }
       />
       <Controller
         control={control}

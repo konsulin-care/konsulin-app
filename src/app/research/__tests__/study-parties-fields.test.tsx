@@ -48,10 +48,14 @@ const ROLES: ResearcherRole[] = [
 /**
  * Renders the field group with a live view of the form values.
  *
- * @param props - optional lock flag for the principal investigator select
+ * @param props - optional lock flag and researcher roles for the principal
+ * investigator field
  * @returns the rendered field group and its value probe
  */
-function Harness({ piLocked }: Readonly<{ piLocked?: boolean }>) {
+function Harness({
+  piLocked,
+  researcherRoles = ROLES
+}: Readonly<{ piLocked?: boolean; researcherRoles?: ResearcherRole[] }>) {
   const { control } = useForm<StudyPartiesFormValues>({
     defaultValues: {
       principalInvestigatorRoleId: '',
@@ -68,7 +72,7 @@ function Harness({ piLocked }: Readonly<{ piLocked?: boolean }>) {
     <QueryClientProvider client={createQueryClient()}>
       <StudyPartiesFields
         control={control}
-        researcherRoles={ROLES}
+        researcherRoles={researcherRoles}
         piLocked={piLocked}
       />
       <output data-testid='form-values'>{JSON.stringify(values)}</output>
@@ -140,10 +144,40 @@ describe('StudyPartiesFields', () => {
     expect(formValues().contactEmail).toBe('lead@konsulin.care');
   });
 
-  it('disables the principal investigator select when the role is locked', () => {
+  it('renders the locked principal investigator as static text without a select', () => {
     render(<Harness piLocked />);
 
-    expect(screen.getByLabelText('Principal investigator')).toBeDisabled();
+    expect(screen.getByText('Principal investigator')).toBeInTheDocument();
+    expect(screen.getByText('You')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'The study keeps your own researcher role. It cannot be transferred.'
+      )
+    ).toBeInTheDocument();
+    expect(document.querySelector('select')).toBeNull();
+    expect(screen.queryByText(/role-1/)).toBeNull();
+    expect(screen.queryByText(/role-2/)).toBeNull();
+  });
+
+  it('renders the principal investigator as static text when exactly one role is given', () => {
+    render(<Harness researcherRoles={[ROLES[0]]} />);
+
+    expect(screen.getByText('Principal investigator')).toBeInTheDocument();
+    expect(screen.getByText('You')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'The study keeps your own researcher role. It cannot be transferred.'
+      )
+    ).toBeInTheDocument();
+    expect(document.querySelector('select')).toBeNull();
+    expect(screen.queryByText(/role-1/)).toBeNull();
+  });
+
+  it('keeps the principal investigator select when several roles are given', () => {
+    render(<Harness researcherRoles={ROLES} />);
+
+    expect(screen.getByLabelText('Principal investigator')).toBeEnabled();
+    expect(screen.queryByText('You')).toBeNull();
   });
 
   it('appends a searched researcher id and drops it when its chip is removed', async () => {

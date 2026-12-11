@@ -247,6 +247,7 @@
   "parties": {
     "principal_investigator": "Peneliti utama",
     "principal_investigator_option": "Peran Anda · {id}",
+    "principal_investigator_you": "Anda",
     "principal_investigator_locked": "Studi ini memakai peran peneliti Anda sendiri. Peran ini tidak dapat dialihkan.",
     "contact_email": "Email kontak",
     "contact_email_placeholder": "nama@contoh.org",
