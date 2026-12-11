@@ -100,7 +100,9 @@
     "about": "Tentang studi",
     "participants": "Peserta",
     "ethics": "Etik & transparansi",
-    "team": "Tim"
+    "team": "Tim",
+    "questionnaires_hint": "Pilih apa yang akan dijawab peserta.",
+    "schedule_hint": "Atur kapan setiap batch dibuka dan ditutup."
   },
   "batch_line": {
     "current": "Batch {index} dari {total} · Tutup {date}",

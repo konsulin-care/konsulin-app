@@ -100,7 +100,9 @@
     "about": "About the study",
     "participants": "Participants",
     "ethics": "Ethics & transparency",
-    "team": "Team"
+    "team": "Team",
+    "questionnaires_hint": "Pick what participants will answer.",
+    "schedule_hint": "Set when each batch opens and closes."
   },
   "batch_line": {
     "current": "Batch {index} of {total} · Closes {date}",

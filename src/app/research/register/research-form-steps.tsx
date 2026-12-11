@@ -189,8 +189,10 @@ export function Step2({
   };
 
   return (
-    <div className='space-y-4'>
-      <h2 className='text-md font-bold'>{t('questionnaire_selection')}</h2>
+    <FormSection
+      title={t('questionnaire_selection')}
+      hint={t('sections.questionnaires_hint')}
+    >
       <Combobox
         multiple
         options={libraryOptions}
@@ -227,7 +229,7 @@ export function Step2({
           </div>
         </div>
       )}
-    </div>
+    </FormSection>
   );
 }
 
@@ -276,8 +278,10 @@ export function Step3({
   };
 
   return (
-    <div className='space-y-4'>
-      <h2 className='text-md font-bold'>{t('batch_configuration')}</h2>
+    <FormSection
+      title={t('batch_configuration')}
+      hint={t('sections.schedule_hint')}
+    >
       {hasQuestionnaires && (
         <Button type='button' variant='outline' onClick={handleSelectAll}>
           {t('select_all')}
@@ -300,6 +304,6 @@ export function Step3({
       <Button type='button' variant='outline' onClick={onAddBatch}>
         {t('add_batch')}
       </Button>
-    </div>
+    </FormSection>
   );
 }
