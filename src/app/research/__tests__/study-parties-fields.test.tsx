@@ -20,11 +20,25 @@ vi.mock('@/services/api', () => ({
 
 const searchOrganizations = vi.hoisted(() => vi.fn());
 const searchResearchers = vi.hoisted(() => vi.fn());
+const findOrganizationsByRorIds = vi.hoisted(() => vi.fn());
+const searchRor = vi.hoisted(() => vi.fn());
 
 vi.mock('@/services/api/party-search', () => ({
   searchOrganizations,
-  searchResearchers
+  searchResearchers,
+  findOrganizationsByRorIds
 }));
+
+vi.mock('@/services/api/ror-search', () => ({ searchRor }));
+
+const ROR_ONLY = {
+  rorId: '05abcde12',
+  name: 'University of Indonesia',
+  aliases: [],
+  city: 'Depok',
+  country: 'Indonesia',
+  types: ['education']
+};
 
 const ROLES: ResearcherRole[] = [
   { id: 'role-1', organizationId: 'org-1' },
@@ -44,7 +58,8 @@ function Harness({ piLocked }: Readonly<{ piLocked?: boolean }>) {
       contactEmail: '',
       sponsorOrganizationId: undefined,
       collaboratorRoleIds: [],
-      collaboratorOrganizationIds: []
+      collaboratorOrganizationIds: [],
+      newOrganizations: []
     }
   });
   const values = useWatch({ control });
@@ -82,7 +97,9 @@ async function pickResult(
 ): Promise<HTMLElement> {
   const user = userEvent.setup();
   await user.type(screen.getByLabelText(label), query);
-  const button = await screen.findByRole('button', { name: resultName });
+  const button = await screen.findByRole('button', {
+    name: new RegExp(resultName)
+  });
   await user.click(button);
   return button;
 }
@@ -91,12 +108,16 @@ describe('StudyPartiesFields', () => {
   beforeEach(() => {
     searchOrganizations.mockReset();
     searchResearchers.mockReset();
+    findOrganizationsByRorIds.mockReset();
+    searchRor.mockReset();
     searchOrganizations.mockResolvedValue([
       { id: 'org-1', name: 'Klinik Sehat Jiwa' }
     ]);
     searchResearchers.mockResolvedValue([
       { roleId: 'role-9', name: 'Budi Santoso' }
     ]);
+    searchRor.mockResolvedValue([ROR_ONLY]);
+    findOrganizationsByRorIds.mockResolvedValue(new Map());
   });
 
   it('renders the principal investigator select limited to the given roles and a contact email input', async () => {
@@ -161,7 +182,34 @@ describe('StudyPartiesFields', () => {
     expect(formValues().collaboratorOrganizationIds).toEqual([]);
   });
 
-  it('sets the sponsor id when an organization is picked from the sponsor picker', async () => {
+  it('picks a ROR-only organization for the collaborators as a pending chip', async () => {
+    render(<Harness />);
+
+    await pickResult(
+      'Collaborating organizations',
+      'Univ',
+      'University of Indonesia'
+    );
+
+    await waitFor(() => {
+      expect(formValues().collaboratorOrganizationIds).toEqual([
+        'ror:05abcde12'
+      ]);
+    });
+    expect(formValues().newOrganizations).toEqual([
+      expect.objectContaining({
+        key: 'ror:05abcde12',
+        name: 'University of Indonesia',
+        rorId: '05abcde12'
+      })
+    ]);
+    expect(
+      screen.getByRole('button', { name: 'Remove University of Indonesia' })
+    ).toBeInTheDocument();
+  });
+
+  it('uses the organization picker for the sponsor and replaces its single chip on a new pick', async () => {
+    const user = userEvent.setup();
     render(<Harness />);
 
     await pickResult('Sponsor organization', 'Sehat', 'Klinik Sehat Jiwa');
@@ -169,5 +217,43 @@ describe('StudyPartiesFields', () => {
     await waitFor(() => {
       expect(formValues().sponsorOrganizationId).toBe('org-1');
     });
+    expect(
+      screen.getByRole('button', { name: 'Remove Klinik Sehat Jiwa' })
+    ).toBeInTheDocument();
+
+    await user.click(
+      await screen.findByRole('button', { name: /University of Indonesia/ })
+    );
+
+    await waitFor(() => {
+      expect(formValues().sponsorOrganizationId).toBe('ror:05abcde12');
+    });
+    expect(
+      screen.queryByRole('button', { name: 'Remove Klinik Sehat Jiwa' })
+    ).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Remove University of Indonesia' })
+    ).toBeInTheDocument();
+  });
+
+  it('removing a pending organization chip drops it from newOrganizations', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    await pickResult(
+      'Collaborating organizations',
+      'Univ',
+      'University of Indonesia'
+    );
+    await waitFor(() => {
+      expect(formValues().newOrganizations).toHaveLength(1);
+    });
+
+    await user.click(
+      screen.getByRole('button', { name: 'Remove University of Indonesia' })
+    );
+
+    expect(formValues().collaboratorOrganizationIds).toEqual([]);
+    expect(formValues().newOrganizations).toEqual([]);
   });
 });
