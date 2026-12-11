@@ -44,17 +44,24 @@ function formValues(): StudyMetadataFormValues {
 }
 
 describe('TitleStepMetadataFields', () => {
-  it('shows the organization name as a read-only research group', () => {
+  it('shows the organization name as static text, not a research group input', () => {
     render(<Harness />);
 
-    const group = screen.getByLabelText('Research group');
-    expect(group).toHaveValue(GROUP_NAME);
-    expect(group).toHaveAttribute('readonly');
+    expect(
+      screen.queryByRole('textbox', { name: 'Research group' })
+    ).toBeNull();
+    expect(screen.getByText(GROUP_NAME)).toBeInTheDocument();
   });
 
-  it('shows the approval reference only when ethics status is approved', async () => {
+  it('renders ethics as option cards and reveals the reference when approved', async () => {
     const user = userEvent.setup();
     render(<Harness />);
+
+    const radios = screen.getAllByRole('radio');
+    expect(radios).toHaveLength(3);
+    for (const radio of radios) {
+      expect(radio.closest('label')).toHaveClass('min-h-11');
+    }
 
     expect(screen.queryByLabelText('Approval reference (optional)')).toBeNull();
 
@@ -70,16 +77,28 @@ describe('TitleStepMetadataFields', () => {
     expect(screen.queryByLabelText('Approval reference (optional)')).toBeNull();
   });
 
+  it('links the hint elements through aria-describedby and tags who can join optional', () => {
+    render(<Harness />);
+
+    const question = screen.getByLabelText('Research question');
+    const questionHint = document.getElementById(
+      question.getAttribute('aria-describedby') ?? ''
+    );
+    expect(questionHint).toHaveTextContent('One sentence, in everyday words.');
+
+    const who = screen.getByLabelText('Who can join');
+    const whoHint = document.getElementById(
+      who.getAttribute('aria-describedby') ?? ''
+    );
+    expect(whoHint).toHaveTextContent('For example: adults aged 18 and over');
+    expect(screen.getByText('Optional')).toBeInTheDocument();
+  });
+
   it('updates the form values for who can join and the findings checkbox', async () => {
     const user = userEvent.setup();
     render(<Harness />);
 
-    await user.type(
-      screen.getByLabelText(
-        'Who can join (optional). For example: adults aged 18 and over'
-      ),
-      'Adults 18+'
-    );
+    await user.type(screen.getByLabelText('Who can join'), 'Adults 18+');
     expect(formValues().whoCanJoin).toBe('Adults 18+');
 
     const findings = screen.getByRole('checkbox', {

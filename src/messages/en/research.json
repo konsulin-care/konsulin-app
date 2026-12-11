@@ -310,8 +310,11 @@
   "target_required": "Enter a target of at least 1 participant",
   "metadata": {
     "group": "Research group",
-    "question": "Research question. One sentence, in everyday words.",
-    "who": "Who can join (optional). For example: adults aged 18 and over",
+    "question": "Research question",
+    "question_hint": "One sentence, in everyday words.",
+    "who": "Who can join",
+    "who_hint": "For example: adults aged 18 and over",
+    "optional": "Optional",
     "findings": "I will share the findings with participants in everyday language",
     "ethics": "Ethics status",
     "ethics_reference": "Approval reference (optional)"

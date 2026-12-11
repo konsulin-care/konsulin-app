@@ -92,16 +92,10 @@ describe('Edit form study metadata', () => {
   it('prefills question, who can join, ethics and findings from the study', () => {
     renderTitleStep(studyWithMetadata);
 
-    expect(
-      screen.getByLabelText(
-        'Research question. One sentence, in everyday words.'
-      )
-    ).toHaveValue('Does sleep help?');
-    expect(
-      screen.getByLabelText(
-        'Who can join (optional). For example: adults aged 18 and over'
-      )
-    ).toHaveValue('Adults 18+');
+    expect(screen.getByLabelText('Research question')).toHaveValue(
+      'Does sleep help?'
+    );
+    expect(screen.getByLabelText('Who can join')).toHaveValue('Adults 18+');
     expect(
       screen.getByRole('radio', { name: 'Approved by an ethics committee' })
     ).toBeChecked();
@@ -118,12 +112,12 @@ describe('Edit form study metadata', () => {
   it('renders the metadata fields on the title step', () => {
     renderTitleStep(baseStudy);
 
-    expect(screen.getByLabelText('Research group')).toBeInTheDocument();
     expect(
-      screen.getByLabelText(
-        'Research question. One sentence, in everyday words.'
-      )
-    ).toHaveValue('Does sleep help?');
+      screen.queryByRole('textbox', { name: 'Research group' })
+    ).toBeNull();
+    expect(screen.getByLabelText('Research question')).toHaveValue(
+      'Does sleep help?'
+    );
     expect(
       screen.getByRole('radio', { name: 'Approval is being applied for' })
     ).toBeChecked();
@@ -132,13 +126,16 @@ describe('Edit form study metadata', () => {
     ).not.toBeChecked();
   });
 
-  it('prefills contact and collaborators from the stored study and locks the principal investigator', () => {
+  it('prefills contact and collaborators from the stored study and shows the principal investigator as static text', () => {
     renderTitleStep(studyWithParties);
 
     expect(screen.getByLabelText('Contact email')).toHaveValue(
       'pi@example.com'
     );
-    expect(screen.getByLabelText('Principal investigator')).toBeDisabled();
+    expect(
+      screen.queryByRole('combobox', { name: 'Principal investigator' })
+    ).toBeNull();
+    expect(screen.getByText('Principal investigator')).toBeInTheDocument();
     const organizations = screen.getByRole('list', {
       name: 'Collaborating organizations'
     });
