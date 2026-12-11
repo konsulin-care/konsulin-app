@@ -5,17 +5,14 @@ import type { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import { canAdvanceOnTitlePage } from '../can-advance';
+import { FORM_PAGES, parseFormPage, type FormPage } from '../form-pages';
 import type { FormData } from './research-form';
 
 /** Pages of the register flow. */
-export type RegisterPage = 'title' | 'questionnaire' | 'batch';
+export type RegisterPage = FormPage;
 
 /** Pages accepted by the `?page=` query. */
-export const VALID_PAGES = new Set<RegisterPage>([
-  'title',
-  'questionnaire',
-  'batch'
-]);
+export const VALID_PAGES = new Set<RegisterPage>(FORM_PAGES);
 
 /** Empty register form, including empty study parties. */
 export const EMPTY_FORM: FormData = {
@@ -199,9 +196,7 @@ export function usePageGuards(
   title: string | undefined,
   router: ReturnType<typeof useRouter>
 ) {
-  const page = VALID_PAGES.has(rawPage as RegisterPage)
-    ? (rawPage as RegisterPage)
-    : 'title';
+  const page = parseFormPage(rawPage);
   const needsCanonicalize = rawPage !== page;
   const shouldRedirect = page !== 'title' && !title;
   useEffect(() => {
@@ -287,6 +282,10 @@ export function useRegisterFormActions(options: RegisterFormActionsOptions): {
     }
     if (effectivePage === 'questionnaire') {
       router.push('/research/register?page=batch');
+      return;
+    }
+    if (effectivePage === 'batch') {
+      router.push('/research/register?page=review');
     }
   }, [effectivePage, trigger, router]);
 

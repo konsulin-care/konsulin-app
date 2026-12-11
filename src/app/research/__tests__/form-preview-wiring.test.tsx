@@ -1,7 +1,7 @@
 import { wrapper } from '@/__tests__/react-test-utils';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { PlanDefinition, ResearchStudy } from 'fhir/r4';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import EditResearchForm from '../edit/research-form';
 import ResearchForm from '../register/research-form';
 
@@ -16,10 +16,16 @@ vi.mock('@tanstack/react-query', async importOriginal => {
   return { ...actual, useQuery: () => ({ data: [] }) };
 });
 
+const nav = vi.hoisted(() => ({
+  push: vi.fn(),
+  replace: vi.fn(),
+  search: 'page=title'
+}));
+
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push: nav.push, replace: nav.replace }),
   usePathname: () => '/research/register',
-  useSearchParams: () => new URLSearchParams('page=title')
+  useSearchParams: () => new URLSearchParams(nav.search)
 }));
 
 vi.mock('@/context/auth/authContext', () => ({
@@ -42,9 +48,20 @@ vi.mock('@/components/shared/questionnaire-upload-drawer', () => ({
   default: () => null
 }));
 
-vi.mock('../research-form-fab-bridge', () => ({
-  ResearchFormFabBridge: () => null
-}));
+vi.mock('../research-form-fab-bridge', async () => {
+  const { useResearchFormActions } =
+    await import('../research-form-actions-context');
+  return {
+    ResearchFormFabBridge: function ResearchFormFabBridge() {
+      const actions = useResearchFormActions();
+      return (
+        <button type='button' onClick={actions.onAdvance}>
+          Advance
+        </button>
+      );
+    }
+  };
+});
 
 const STUDY: ResearchStudy = {
   resourceType: 'ResearchStudy',
@@ -61,36 +78,114 @@ const PLAN: PlanDefinition = {
   action: [{ definitionCanonical: 'Questionnaire/phq2' }]
 };
 
+const STORAGE_KEY = 'research-form-practitioner-1';
+
+/**
+ * Store a draft with a title so non-title register pages keep rendering.
+ * @param search - the page query to render
+ */
+function seedRegisterDraft(search: string): void {
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify({ title: 'Sleep and mood' })
+  );
+  nav.search = search;
+}
+
 describe('research form preview wiring', () => {
-  it('renders the preview with the live title on the register form', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    nav.push.mockClear();
+    nav.replace.mockClear();
+    nav.search = 'page=title';
+  });
+
+  it('does not render the preview on the register title, questionnaire or batch page', () => {
+    render(<ResearchForm />, { wrapper });
+    expect(
+      screen.queryByRole('heading', { name: 'What people will see' })
+    ).toBeNull();
+
+    seedRegisterDraft('page=questionnaire');
+    render(<ResearchForm />, { wrapper });
+    expect(
+      screen.queryByRole('heading', { name: 'What people will see' })
+    ).toBeNull();
+
+    nav.search = 'page=batch';
+    render(<ResearchForm />, { wrapper });
+    expect(
+      screen.queryByRole('heading', { name: 'What people will see' })
+    ).toBeNull();
+  });
+
+  it('does not render the preview on the edit title, questionnaire or batch page', () => {
+    for (const search of [
+      'id=study-1&page=title',
+      'id=study-1&page=questionnaire',
+      'id=study-1&page=batch'
+    ]) {
+      nav.search = search;
+      render(<EditResearchForm study={STUDY} planDefinitions={[PLAN]} />, {
+        wrapper
+      });
+      expect(
+        screen.queryByRole('heading', { name: 'What people will see' })
+      ).toBeNull();
+    }
+  });
+
+  it('renders the review checklist and preview on the register review page', () => {
+    seedRegisterDraft('page=review');
+
     render(<ResearchForm />, { wrapper });
 
+    expect(screen.getByTestId('review-step')).toBeTruthy();
     expect(
-      screen.getByRole('heading', { name: 'What people will see' })
+      screen.getByRole('heading', { name: 'Check before saving' })
     ).toBeTruthy();
+    const preview = screen.getByTestId('review-preview');
     expect(
-      screen.getByRole('heading', { name: 'Your study title' })
-    ).toBeTruthy();
-
-    fireEvent.change(screen.getByLabelText('Title'), {
-      target: { value: 'Sleep and mood' }
-    });
-
-    expect(
-      screen.getByRole('heading', { name: 'Sleep and mood' })
+      within(preview).getByRole('heading', { name: 'What people will see' })
     ).toBeTruthy();
   });
 
-  it('renders the preview on the edit form', () => {
+  it('renders the review checklist and preview on the edit review page', () => {
+    nav.search = 'id=study-1&page=review';
+
     render(<EditResearchForm study={STUDY} planDefinitions={[PLAN]} />, {
       wrapper
     });
 
+    expect(screen.getByTestId('review-step')).toBeTruthy();
     expect(
-      screen.getByRole('heading', { name: 'What people will see' })
+      screen.getByRole('heading', { name: 'Check before saving' })
     ).toBeTruthy();
+    const preview = screen.getByTestId('review-preview');
     expect(
-      screen.getByRole('heading', { name: 'Sleep and mood' })
+      within(preview).getByRole('heading', { name: 'What people will see' })
     ).toBeTruthy();
+  });
+
+  it('advances from the register batch page to the review page', () => {
+    seedRegisterDraft('page=batch');
+
+    render(<ResearchForm />, { wrapper });
+    fireEvent.click(screen.getByRole('button', { name: 'Advance' }));
+
+    expect(nav.push).toHaveBeenCalledWith('/research/register?page=review');
+  });
+
+  it('advances from the edit batch page to the review page', () => {
+    nav.search = 'id=study-1&page=batch';
+
+    render(<EditResearchForm study={STUDY} planDefinitions={[PLAN]} />, {
+      wrapper
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Advance' }));
+
+    expect(nav.push).toHaveBeenCalledWith(
+      '/research/edit?id=study-1&page=review'
+    );
   });
 });

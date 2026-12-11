@@ -14,6 +14,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { useFieldArray, useForm, type Resolver } from 'react-hook-form';
 import { toast } from 'react-toastify';
 import { z } from 'zod';
+import type { FormPage } from '../form-pages';
 import { ResearchFormActionsProvider } from '../research-form-actions-context';
 import { ResearchFormFabBridge } from '../research-form-fab-bridge';
 import {
@@ -197,6 +198,11 @@ export default function ResearchForm() {
     [authDefaults.storageKey, router, tToast]
   );
 
+  const handleNavigate = useCallback(
+    (target: FormPage) => router.push(`/research/register?page=${target}`),
+    [router]
+  );
+
   const formActions = useRegisterFormActions({
     effectivePage,
     title: formValues.title,
@@ -217,10 +223,27 @@ export default function ResearchForm() {
       <TitleStepMetadataProvider
         value={{ groupName: organizationName, control, researcherRoles }}
       >
-        <div className='grid gap-6 lg:grid-cols-2 lg:items-start'>
+        <div className='space-y-6'>
           {RenderStep({
             effectivePage,
             title: 'Register New Research',
+            studyTitle: formValues.title,
+            onNavigate: handleNavigate,
+            preview: (
+              <StudyFormPreview
+                title={formValues.title}
+                question={previewFacts.question}
+                description={formValues.description}
+                group={organizationName}
+                lead={previewFacts.lead}
+                whoCanJoin={formValues.whoCanJoin}
+                ethicsStatus={previewFacts.ethicsStatus}
+                ethicsReference={formValues.ethicsReference}
+                sharesFindings={previewFacts.sharesFindings}
+                batches={formValues.batches}
+                durations={preview.durations}
+              />
+            ),
             register,
             errors,
             libraryOptions: preview.library,
@@ -236,19 +259,6 @@ export default function ResearchForm() {
             append,
             remove
           })}
-          <StudyFormPreview
-            title={formValues.title}
-            question={previewFacts.question}
-            description={formValues.description}
-            group={organizationName}
-            lead={previewFacts.lead}
-            whoCanJoin={formValues.whoCanJoin}
-            ethicsStatus={previewFacts.ethicsStatus}
-            ethicsReference={formValues.ethicsReference}
-            sharesFindings={previewFacts.sharesFindings}
-            batches={formValues.batches}
-            durations={preview.durations}
-          />
         </div>
       </TitleStepMetadataProvider>
       <QuestionnaireUploadDrawer

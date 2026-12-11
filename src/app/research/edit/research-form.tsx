@@ -1,6 +1,5 @@
 'use client';
 
-import QuestionnaireUploadDrawer from '@/components/shared/questionnaire-upload-drawer';
 import { useAuth } from '@/context/auth/authContext';
 import { useOrganizationName } from '@/services/api/organization';
 import { useResearcherRoles } from '@/services/api/researcher-roles';
@@ -16,7 +15,7 @@ import {
   type Control,
   type Resolver
 } from 'react-hook-form';
-import { canAdvanceOnTitlePage } from '../can-advance';
+import { parseFormPage, type FormPage } from '../form-pages';
 import { TitleStepMetadataProvider } from '../register/research-form-steps';
 import { ResearchFormActionsProvider } from '../research-form-actions-context';
 import { ResearchFormFabBridge } from '../research-form-fab-bridge';
@@ -25,8 +24,11 @@ import {
   libraryOptionsFromQuery,
   type QuestionnaireOption
 } from '../shared';
-import { RenderStep } from '../shared-components';
-import StudyFormPreview from '../study-form-preview';
+import {
+  EditSteps,
+  StudyUploadDrawer,
+  useEditFormActions
+} from '../shared-components';
 import { StudyPartiesFields } from '../study-parties-fields';
 import type { StudyPartiesFormValues } from '../study-parties-schema';
 import { buildEditUrl } from './build-edit-url';
@@ -34,11 +36,8 @@ import {
   computeLockedBatchIndices,
   durationsFrom,
   editSchema,
-  isWrongDeepLink,
   mapToFormData,
   mapToPlanIds,
-  resolvePage,
-  visiblePage,
   type FormData
 } from './form-defaults';
 import { submitEditStudy } from './submit-helpers';
@@ -66,22 +65,17 @@ export default function EditResearchForm({
   const { data: organizationName = '' } = useOrganizationName(
     userInfo?.organizationId
   );
-  const initialData = useMemo(
-    () => mapToFormData(study, planDefinitions),
-    [study, planDefinitions]
-  );
-  const planIds = useMemo(
-    () => mapToPlanIds(study, planDefinitions),
-    [study, planDefinitions]
-  );
-  const lockedBatchIndices = useMemo(
-    () => computeLockedBatchIndices(initialData.batches),
-    [initialData.batches]
-  );
+  const { initialData, planIds, lockedBatchIndices } = useMemo(() => {
+    const data = mapToFormData(study, planDefinitions);
+    return {
+      initialData: data,
+      planIds: mapToPlanIds(study, planDefinitions),
+      lockedBatchIndices: computeLockedBatchIndices(data.batches)
+    };
+  }, [study, planDefinitions]);
 
-  // Derive page from URL params
   const rawPage = searchParams.get('page');
-  const page = resolvePage(rawPage);
+  const page = parseFormPage(rawPage);
 
   // Canonicalize: redirect to ?page=title when missing or invalid, preserving id
   const needsCanonicalize = rawPage !== page;
@@ -91,7 +85,7 @@ export default function EditResearchForm({
     }
   }, [needsCanonicalize, router, searchParams]);
 
-  const [isUploadDrawerOpen, setIsUploadDrawerOpen] = useState(false);
+  const [isUploadDrawerOpen, setUploadDrawerOpen] = useState(false);
 
   const form = useForm<FormData>({
     // @type the strict edit schema validates metadata keys FormData keeps optional
@@ -140,7 +134,7 @@ export default function EditResearchForm({
   );
 
   // Deep link guard
-  const shouldRedirect = isWrongDeepLink(page, title);
+  const shouldRedirect = page !== 'title' && !title;
   useEffect(() => {
     if (shouldRedirect) router.replace(buildEditUrl(searchParams, 'title'));
   }, [shouldRedirect, router, searchParams]);
@@ -159,16 +153,13 @@ export default function EditResearchForm({
     [libraryQs]
   );
 
-  // Merge library and custom questionnaires for batch step
-  const allQuestionnaireOptions = useMemo(
-    () => [...libraryOptions, ...customQuestionnaires],
-    [libraryOptions, customQuestionnaires]
-  );
-
-  const previewDurations = useMemo(
-    () => durationsFrom(allQuestionnaireOptions),
-    [allQuestionnaireOptions]
-  );
+  const { allQuestionnaireOptions, previewDurations } = useMemo(() => {
+    const all = [...libraryOptions, ...customQuestionnaires];
+    return {
+      allQuestionnaireOptions: all,
+      previewDurations: durationsFrom(all)
+    };
+  }, [libraryOptions, customQuestionnaires]);
 
   const [selectedIds, setSelectedIds] = useState<string[]>(() =>
     getValues('batches').flatMap(b => b.questionnaireIds)
@@ -218,52 +209,32 @@ export default function EditResearchForm({
   );
 
   const handleOpenUploadDrawer = useCallback(() => {
-    setIsUploadDrawerOpen(true);
+    setUploadDrawerOpen(true);
   }, []);
 
-  // Don't render wrong page while redirecting
-  const effectivePage = visiblePage(page, shouldRedirect);
+  const effectivePage: FormPage = shouldRedirect ? 'title' : page;
 
-  // Actions for the FAB (memoized to prevent infinite re-render in bridge)
-  const formActions = useMemo(
-    () => ({
-      canAdvance:
-        effectivePage === 'title'
-          ? canAdvanceOnTitlePage({
-              title,
-              description,
-              target: targetParticipants,
-              question: researchQuestion,
-              ethicsStatus
-            })
-          : selectedIds.length > 0,
-      onAdvance: () => {
-        if (effectivePage === 'title') {
-          void trigger(['title', 'description']).then(valid => {
-            if (valid) router.push(buildEditUrl(searchParams, 'questionnaire'));
-            return valid;
-          });
-        } else if (effectivePage === 'questionnaire') {
-          router.push(buildEditUrl(searchParams, 'batch'));
-        }
-      },
-      onSubmit: () => void handleSubmit(onSubmitForm)()
-    }),
-    [
-      effectivePage,
+  const handleNavigate = useCallback(
+    (target: FormPage) => router.push(buildEditUrl(searchParams, target)),
+    [router, searchParams]
+  );
+
+  const formActions = useEditFormActions({
+    page: effectivePage,
+    values: {
       title,
       description,
-      targetParticipants,
-      researchQuestion,
-      ethicsStatus,
-      selectedIds.length,
-      trigger,
-      router,
-      searchParams,
-      handleSubmit,
-      onSubmitForm
-    ]
-  );
+      target: targetParticipants,
+      question: researchQuestion,
+      ethicsStatus
+    },
+    selectedCount: selectedIds.length,
+    trigger,
+    router,
+    searchParams,
+    handleSubmit,
+    onSubmitForm
+  });
 
   return (
     <ResearchFormActionsProvider value={formActions}>
@@ -271,58 +242,53 @@ export default function EditResearchForm({
       <TitleStepMetadataProvider
         value={{ groupName: organizationName, control }}
       >
-        <div className='grid gap-6 lg:grid-cols-2 lg:items-start'>
-          <div className='space-y-6'>
-            {RenderStep({
-              effectivePage,
-              title: 'Edit Research',
-              register,
-              errors,
-              libraryOptions,
-              availableQuestionnaires: allQuestionnaireOptions.filter(q =>
-                selectedIds.includes(q.code)
-              ),
-              selectedIds,
-              handleSelectLibrary,
-              handleOpenUploadDrawer,
-              fields,
+        <div className='space-y-6'>
+          {EditSteps({
+            effectivePage,
+            title: 'Edit Research',
+            studyTitle: title ?? '',
+            onNavigate: handleNavigate,
+            previewValues: {
+              title,
+              question: researchQuestion,
+              description,
+              group: organizationName,
+              lead: userInfo?.fullname,
+              whoCanJoin,
+              ethicsStatus,
+              ethicsReference,
+              sharesFindings,
               batches,
-              setValue,
-              append,
-              remove,
-              lockedBatchIndices
-            })}
-            <StudyPartiesFields
-              // @type the edit form carries the party keys with the study fields
-              control={control as unknown as Control<StudyPartiesFormValues>}
-              researcherRoles={researcherRoles}
-              piLocked
-            />
-          </div>
-          <StudyFormPreview
-            title={title ?? ''}
-            question={researchQuestion ?? ''}
-            description={description}
-            group={organizationName}
-            lead={userInfo?.fullname ?? ''}
-            whoCanJoin={whoCanJoin}
-            ethicsStatus={ethicsStatus ?? 'applying'}
-            ethicsReference={ethicsReference}
-            sharesFindings={sharesFindings ?? false}
-            batches={batches}
-            durations={previewDurations}
+              durations: previewDurations
+            },
+            register,
+            errors,
+            libraryOptions,
+            availableQuestionnaires: allQuestionnaireOptions.filter(q =>
+              selectedIds.includes(q.code)
+            ),
+            selectedIds,
+            handleSelectLibrary,
+            handleOpenUploadDrawer,
+            fields,
+            batches,
+            setValue,
+            append,
+            remove,
+            lockedBatchIndices
+          })}
+          <StudyPartiesFields
+            // @type the edit form carries the party keys with the study fields
+            control={control as unknown as Control<StudyPartiesFormValues>}
+            researcherRoles={researcherRoles}
+            piLocked
           />
         </div>
       </TitleStepMetadataProvider>
-      <QuestionnaireUploadDrawer
+      <StudyUploadDrawer
         open={isUploadDrawerOpen}
-        onClose={() => {
-          setIsUploadDrawerOpen(false);
-        }}
+        onClose={() => setUploadDrawerOpen(false)}
         onUploaded={handleUploaded}
-        showFee={false}
-        showImage={false}
-        context='research'
         resolvePublisher={() => userInfo?.fullname ?? 'Researcher'}
       />
     </ResearchFormActionsProvider>
