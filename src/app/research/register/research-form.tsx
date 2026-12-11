@@ -11,7 +11,12 @@ import { useQuery } from '@tanstack/react-query';
 import type { Questionnaire } from 'fhir/r4';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { useFieldArray, useForm, type Resolver } from 'react-hook-form';
+import {
+  useFieldArray,
+  useForm,
+  type Control,
+  type Resolver
+} from 'react-hook-form';
 import { toast } from 'react-toastify';
 import { z } from 'zod';
 import type { FormPage } from '../form-pages';
@@ -23,7 +28,9 @@ import {
   type QuestionnaireOption
 } from '../shared';
 import { RenderStep } from '../shared-components';
-import StudyFormPreview from '../study-form-preview';
+import StudyFormPreview, {
+  type StudyFormPreviewValues
+} from '../study-form-preview';
 import { studyMetadataShape } from '../study-metadata-schema';
 import { studyPartiesShape } from '../study-parties-schema';
 import {
@@ -231,17 +238,12 @@ export default function ResearchForm() {
             onNavigate: handleNavigate,
             preview: (
               <StudyFormPreview
-                title={formValues.title}
-                question={previewFacts.question}
-                description={formValues.description}
-                group={organizationName}
-                lead={previewFacts.lead}
-                whoCanJoin={formValues.whoCanJoin}
-                ethicsStatus={previewFacts.ethicsStatus}
-                ethicsReference={formValues.ethicsReference}
-                sharesFindings={previewFacts.sharesFindings}
-                batches={formValues.batches}
+                // @type the preview reads a superset of the register form values
+                control={control as unknown as Control<StudyFormPreviewValues>}
+                organizationName={organizationName}
+                leadName={previewFacts.lead}
                 durations={preview.durations}
+                questionnaireOptions={preview.all}
               />
             ),
             register,

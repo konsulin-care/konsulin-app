@@ -63,26 +63,6 @@ export interface StudyFormPreviewProps {
   leadName?: string;
   durations?: Record<string, number | undefined>;
   questionnaireOptions?: QuestionnaireOption[];
-  /** @deprecated legacy flat preview props, removed once callers are rewired */
-  title?: string;
-  /** @deprecated legacy flat preview props, removed once callers are rewired */
-  question?: string;
-  /** @deprecated legacy flat preview props, removed once callers are rewired */
-  description?: string;
-  /** @deprecated legacy flat preview props, removed once callers are rewired */
-  group?: string;
-  /** @deprecated legacy flat preview props, removed once callers are rewired */
-  lead?: string;
-  /** @deprecated legacy flat preview props, removed once callers are rewired */
-  whoCanJoin?: string;
-  /** @deprecated legacy flat preview props, removed once callers are rewired */
-  ethicsStatus?: EthicsCode;
-  /** @deprecated legacy flat preview props, removed once callers are rewired */
-  ethicsReference?: string;
-  /** @deprecated legacy flat preview props, removed once callers are rewired */
-  sharesFindings?: boolean;
-  /** @deprecated legacy flat preview props, removed once callers are rewired */
-  batches?: StudyFormPreviewBatch[];
 }
 
 /** The draft study used to read stored party references. */

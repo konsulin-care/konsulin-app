@@ -1,4 +1,3 @@
-import type { EthicsCode } from '@/app/study/study-side-facts';
 import QuestionnaireUploadDrawer from '@/components/shared/questionnaire-upload-drawer';
 import type { Questionnaire } from 'fhir/r4';
 import type { ReadonlyURLSearchParams, useRouter } from 'next/navigation';
@@ -110,22 +109,16 @@ export function useEditFormActions(options: EditFormActionsOptions): {
 
 /** Props of the study preview pane shown on the review page. */
 export interface StudyPreviewPaneProps {
-  title?: string;
-  question?: string;
-  description?: string;
-  group: string;
-  lead?: string;
-  whoCanJoin?: string;
-  ethicsStatus?: EthicsCode;
-  ethicsReference?: string;
-  sharesFindings?: boolean;
-  batches: StudyFormPreviewProps['batches'];
-  durations: StudyFormPreviewProps['durations'];
+  control?: StudyFormPreviewProps['control'];
+  organizationName?: string;
+  leadName?: string;
+  durations?: StudyFormPreviewProps['durations'];
+  questionnaireOptions?: StudyFormPreviewProps['questionnaireOptions'];
 }
 
 /**
- * Render the participant preview with fallbacks for blank draft values.
- * @param props - draft preview fields plus the resolved group
+ * Render the participant preview from the live form values.
+ * @param props - live form control, names, durations and questionnaire options
  * @returns the participant-facing study preview
  */
 export function StudyPreviewPane(
@@ -133,17 +126,11 @@ export function StudyPreviewPane(
 ): ReactNode {
   return (
     <StudyFormPreview
-      title={props.title ?? ''}
-      question={props.question ?? ''}
-      description={props.description}
-      group={props.group}
-      lead={props.lead ?? ''}
-      whoCanJoin={props.whoCanJoin}
-      ethicsStatus={props.ethicsStatus ?? 'applying'}
-      ethicsReference={props.ethicsReference}
-      sharesFindings={props.sharesFindings ?? false}
-      batches={props.batches}
+      control={props.control}
+      organizationName={props.organizationName}
+      leadName={props.leadName}
       durations={props.durations}
+      questionnaireOptions={props.questionnaireOptions}
     />
   );
 }

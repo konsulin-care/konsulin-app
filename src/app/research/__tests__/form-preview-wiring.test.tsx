@@ -87,7 +87,16 @@ const STORAGE_KEY = 'research-form-practitioner-1';
 function seedRegisterDraft(search: string): void {
   localStorage.setItem(
     STORAGE_KEY,
-    JSON.stringify({ title: 'Sleep and mood' })
+    JSON.stringify({
+      title: 'Sleep and mood',
+      batches: [
+        {
+          startDate: '2026-01-01',
+          endDate: '2026-01-31',
+          questionnaireIds: ['Questionnaire/phq2']
+        }
+      ]
+    })
   );
   nav.search = search;
 }
@@ -148,6 +157,9 @@ describe('research form preview wiring', () => {
     expect(
       within(preview).getByRole('heading', { name: 'What people will see' })
     ).toBeTruthy();
+    expect(
+      within(preview).getByRole('heading', { name: 'Sleep and mood' })
+    ).toBeTruthy();
   });
 
   it('renders the review checklist and preview on the edit review page', () => {
@@ -164,6 +176,9 @@ describe('research form preview wiring', () => {
     const preview = screen.getByTestId('review-preview');
     expect(
       within(preview).getByRole('heading', { name: 'What people will see' })
+    ).toBeTruthy();
+    expect(
+      within(preview).getByRole('heading', { name: 'Sleep and mood' })
     ).toBeTruthy();
   });
 

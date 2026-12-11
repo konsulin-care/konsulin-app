@@ -27,7 +27,8 @@ import {
 import {
   EditSteps,
   StudyUploadDrawer,
-  useEditFormActions
+  useEditFormActions,
+  type StudyPreviewPaneProps
 } from '../shared-components';
 import { StudyPartiesFields } from '../study-parties-fields';
 import type { StudyPartiesFormValues } from '../study-parties-schema';
@@ -116,10 +117,6 @@ export default function EditResearchForm({
   });
   const researchQuestion = useWatch({ control, name: 'researchQuestion' });
   const ethicsStatus = useWatch({ control, name: 'ethicsStatus' });
-  const [whoCanJoin, ethicsReference, sharesFindings] = useWatch({
-    control,
-    name: ['whoCanJoin', 'ethicsReference', 'sharesFindings']
-  });
   // Read batches from the form values like the register form does. A separate
   // useWatch subscription can lag behind the field array and hand Step3 an
   // undefined row.
@@ -249,17 +246,12 @@ export default function EditResearchForm({
             studyTitle: title ?? '',
             onNavigate: handleNavigate,
             previewValues: {
-              title,
-              question: researchQuestion,
-              description,
-              group: organizationName,
-              lead: userInfo?.fullname,
-              whoCanJoin,
-              ethicsStatus,
-              ethicsReference,
-              sharesFindings,
-              batches,
-              durations: previewDurations
+              // @type the preview reads a superset of the edit form values
+              control: control as unknown as StudyPreviewPaneProps['control'],
+              organizationName,
+              leadName: userInfo?.fullname,
+              durations: previewDurations,
+              questionnaireOptions: allQuestionnaireOptions
             },
             register,
             errors,
