@@ -260,6 +260,15 @@
     "batches_one": "{count} batch",
     "batches_other": "{count} batches"
   },
+  "steps": {
+    "aria": "Form steps",
+    "details": "Details",
+    "questionnaires": "Questionnaires",
+    "schedule": "Schedule",
+    "review": "Review",
+    "progress": "{index} / {total} · {label}",
+    "error": "has an error"
+  },
   "parties": {
     "principal_investigator": "Principal investigator",
     "principal_investigator_option": "Your role · {id}",

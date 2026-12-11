@@ -260,6 +260,15 @@
     "batches_one": "{count} batch",
     "batches_other": "{count} batch"
   },
+  "steps": {
+    "aria": "Langkah formulir",
+    "details": "Detail",
+    "questionnaires": "Kuesioner",
+    "schedule": "Jadwal",
+    "review": "Tinjau",
+    "progress": "{index} / {total} · {label}",
+    "error": "memiliki kesalahan"
+  },
   "parties": {
     "principal_investigator": "Peneliti utama",
     "principal_investigator_option": "Peran Anda · {id}",

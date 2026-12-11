@@ -15,6 +15,8 @@ import type { FormPage } from './form-pages';
 import { Step1, Step2, Step3 } from './register/research-form-steps';
 import ReviewStep from './review-step';
 import type { QuestionnaireOption } from './shared';
+import StepIndicator from './step-indicator';
+import { pagesWithErrors } from './step-validation';
 import StudyFormPreview, {
   type StudyFormPreviewProps
 } from './study-form-preview';
@@ -253,6 +255,10 @@ export function RenderStep(
 
   return (
     <div className='space-y-4'>
+      <StepIndicator
+        page={effectivePage}
+        errorPages={pagesWithErrors(errors)}
+      />
       <h1 className='text-lg font-bold'>{title}</h1>
       {effectivePage === 'title' && (
         <Step1 register={register} errors={errors} />
