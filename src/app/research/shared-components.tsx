@@ -13,6 +13,7 @@ import { buildEditUrl } from './edit/build-edit-url';
 import type { FormData as EditFormData } from './edit/form-defaults';
 import type { FormPage } from './form-pages';
 import { Step1, Step2, Step3 } from './register/research-form-steps';
+import ResearchFormLayout from './research-form-layout';
 import ReviewStep from './review-step';
 import type { QuestionnaireOption } from './shared';
 import StepIndicator from './step-indicator';
@@ -54,10 +55,6 @@ interface BatchFormData {
 /** Inputs of the edit form's advance and submit actions. */
 export interface EditFormActionsOptions {
   page: FormPage;
-  /**
-   * @deprecated Title values no longer gate the advance action; kept so
-   * existing callers keep compiling until they drop the prop.
-   */
   values?: {
     title: string | undefined;
     description: string | undefined;
@@ -65,10 +62,6 @@ export interface EditFormActionsOptions {
     question: string | undefined;
     ethicsStatus: string | undefined;
   };
-  /**
-   * @deprecated The advance action is never disabled; kept so existing callers
-   * keep compiling until they drop the prop.
-   */
   selectedCount?: number;
   trigger: UseFormReturn<EditFormData>['trigger'];
   router: ReturnType<typeof useRouter>;
@@ -254,11 +247,16 @@ export function RenderStep(
   } = props;
 
   return (
-    <div className='space-y-4'>
-      <StepIndicator
-        page={effectivePage}
-        errorPages={pagesWithErrors(errors)}
-      />
+    <ResearchFormLayout
+      stepper={
+        <StepIndicator
+          page={effectivePage}
+          errorPages={pagesWithErrors(errors)}
+        />
+      }
+      preview={preview}
+      showPreview={effectivePage !== 'review'}
+    >
       <h1 className='text-lg font-bold'>{title}</h1>
       {effectivePage === 'title' && (
         <Step1 register={register} errors={errors} />
@@ -295,6 +293,6 @@ export function RenderStep(
           preview={preview}
         />
       )}
-    </div>
+    </ResearchFormLayout>
   );
 }

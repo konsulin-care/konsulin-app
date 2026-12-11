@@ -1,5 +1,6 @@
 import { wrapper } from '@/__tests__/react-test-utils';
 import {
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -115,26 +116,21 @@ describe('research form preview wiring', () => {
     nav.search = 'page=title';
   });
 
-  it('does not render the preview on the register title, questionnaire or batch page', () => {
-    render(<ResearchForm />, { wrapper });
-    expect(
-      screen.queryByRole('heading', { name: 'What people will see' })
-    ).toBeNull();
+  it('renders the preview inside the live-preview aside on the register title, questionnaire or batch page', () => {
+    for (const search of ['page=title', 'page=questionnaire', 'page=batch']) {
+      seedRegisterDraft(search);
+      render(<ResearchForm />, { wrapper });
 
-    seedRegisterDraft('page=questionnaire');
-    render(<ResearchForm />, { wrapper });
-    expect(
-      screen.queryByRole('heading', { name: 'What people will see' })
-    ).toBeNull();
-
-    nav.search = 'page=batch';
-    render(<ResearchForm />, { wrapper });
-    expect(
-      screen.queryByRole('heading', { name: 'What people will see' })
-    ).toBeNull();
+      const aside = screen.getByTestId('live-preview');
+      expect(
+        within(aside).getByRole('heading', { name: 'Sleep and mood' })
+      ).toBeTruthy();
+      expect(screen.queryByTestId('review-preview')).toBeNull();
+      cleanup();
+    }
   });
 
-  it('does not render the preview on the edit title, questionnaire or batch page', () => {
+  it('renders the preview inside the live-preview aside on the edit title, questionnaire or batch page', () => {
     for (const search of [
       'id=study-1&page=title',
       'id=study-1&page=questionnaire',
@@ -144,9 +140,13 @@ describe('research form preview wiring', () => {
       render(<EditResearchForm study={STUDY} planDefinitions={[PLAN]} />, {
         wrapper
       });
+
+      const aside = screen.getByTestId('live-preview');
       expect(
-        screen.queryByRole('heading', { name: 'What people will see' })
-      ).toBeNull();
+        within(aside).getByRole('heading', { name: 'Sleep and mood' })
+      ).toBeTruthy();
+      expect(screen.queryByTestId('review-preview')).toBeNull();
+      cleanup();
     }
   });
 
@@ -166,6 +166,7 @@ describe('research form preview wiring', () => {
     expect(
       within(preview).getByRole('heading', { name: 'Sleep and mood' })
     ).toBeTruthy();
+    expect(screen.queryByTestId('live-preview')).toBeNull();
   });
 
   it('renders the review checklist and preview on the edit review page', () => {
@@ -186,6 +187,7 @@ describe('research form preview wiring', () => {
     expect(
       within(preview).getByRole('heading', { name: 'Sleep and mood' })
     ).toBeTruthy();
+    expect(screen.queryByTestId('live-preview')).toBeNull();
   });
 
   it('advances from the register batch page to the review page', async () => {
