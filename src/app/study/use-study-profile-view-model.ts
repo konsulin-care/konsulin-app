@@ -1,7 +1,10 @@
 import { useTranslations } from '@/i18n';
-import { useQuestionnaireTitles } from '@/services/api/questionnaire-info';
+import {
+  useQuestionnaireTitles,
+  type QuestionnaireInfo
+} from '@/services/api/questionnaire-info';
 import { useStudyCollaboratorNames } from '@/services/api/study-parties';
-import type { StudyProgress } from '@/utils/fhir/research';
+import type { ResearchBatch, StudyProgress } from '@/utils/fhir/research';
 import type { StudyCollaboratorName } from '@/utils/fhir/study-party-names';
 import { readStudyProfile } from '@/utils/fhir/study-profile';
 import { getBackItems, studyKind, timeNeeded } from './study-facts';
@@ -10,15 +13,64 @@ import type { StudyProfileViewModel } from './study-profile-view';
 
 const EMPTY_COLLABORATORS: StudyCollaboratorName[] = [];
 
+/** What a participant answers now and how long it takes. */
+export interface AnswerPlan {
+  /** Questionnaires of the batch the participant answers now. */
+  questionnaires: OverviewQuestionnaire[];
+  /** Total minutes for that batch, or undefined when a duration is unknown. */
+  minutes?: number;
+  /** 1-based position of that batch, only set for multi-batch studies. */
+  answerBatch?: { index: number; total: number };
+}
+
 /**
- * Lists the questionnaire ids of every batch of a study, in order.
+ * Picks the batch a participant answers today.
  * @param progress - study progress with batches
- * @returns unique questionnaire ids in batch order
+ * @returns the open batch, or the first batch as a fallback
  */
-function questionnaireIdsOf(progress: StudyProgress): string[] {
-  return [
-    ...new Set(progress.batches.flatMap(batch => batch.questionnaireIds))
-  ];
+function answerBatchOf(
+  progress: Pick<StudyProgress, 'batches' | 'currentBatch'>
+): ResearchBatch | undefined {
+  return progress.currentBatch ?? progress.batches[0];
+}
+
+/**
+ * Builds the participant answer plan from the current batch only.
+ *
+ * Each entry carries the resolved title and duration minutes; the total and
+ * the 1-based batch position are derived from the same batch.
+ *
+ * @param progress - study progress with batches and the open batch
+ * @param titles - resolved questionnaire info by id, may be undefined
+ * @returns the questionnaires, total minutes and batch position to answer
+ */
+export function buildAnswerPlan(
+  progress: Pick<StudyProgress, 'batches' | 'currentBatch'>,
+  titles: ReadonlyMap<string, QuestionnaireInfo> | undefined
+): AnswerPlan {
+  const batch = answerBatchOf(progress);
+  if (!batch) return { questionnaires: [] };
+
+  const durations: Record<string, number | undefined> = {};
+  const questionnaires: OverviewQuestionnaire[] = [];
+  for (const id of batch.questionnaireIds) {
+    const info = titles?.get(id);
+    durations[id] = info?.durationMinutes ?? undefined;
+    questionnaires.push({
+      id,
+      title: info?.title ?? id,
+      minutes: durations[id]
+    });
+  }
+
+  const total = progress.batches.length;
+  const index = progress.batches.findIndex(entry => entry.id === batch.id);
+  return {
+    questionnaires,
+    minutes: timeNeeded(batch, durations),
+    answerBatch:
+      total > 1 && index !== -1 ? { index: index + 1, total } : undefined
+  };
 }
 
 /**
@@ -30,6 +82,18 @@ function contactEmailOf(progress: StudyProgress): string | undefined {
   return progress.study.contact
     ?.flatMap(contact => contact.telecom ?? [])
     .find(telecom => telecom.system === 'email')?.value;
+}
+
+/**
+ * Lists the questionnaire ids of the batch a participant answers now.
+ * @param progress - study progress with batches
+ * @returns unique questionnaire ids in batch order
+ */
+function answerQuestionnaireIds(
+  progress: Pick<StudyProgress, 'batches' | 'currentBatch'>
+): string[] {
+  const batch = answerBatchOf(progress);
+  return [...new Set(batch?.questionnaireIds)];
 }
 
 /**
@@ -48,35 +112,29 @@ export function useStudyProfileViewModel(
   konsulinOrgId: string
 ): StudyProfileViewModel {
   const t = useTranslations('research');
-  const questionnaireIds = questionnaireIdsOf(progress);
-  const { data: titles } = useQuestionnaireTitles(questionnaireIds);
+  const { data: titles } = useQuestionnaireTitles(
+    answerQuestionnaireIds(progress)
+  );
   const { data: collaborators = EMPTY_COLLABORATORS } =
     useStudyCollaboratorNames(progress.study);
   const profile = readStudyProfile(progress.study, konsulinOrgId);
+  const plan = buildAnswerPlan(progress, titles);
 
-  const durations: Record<string, number | undefined> = {};
-  const questionnaires: OverviewQuestionnaire[] = [];
-  for (const id of questionnaireIds) {
-    const info = titles?.get(id);
-    durations[id] = info?.durationMinutes ?? undefined;
-    questionnaires.push({ id, title: info?.title ?? id });
-  }
-
-  const batch = progress.currentBatch ?? progress.batches[0];
   return {
     title: progress.study.title,
     question: profile.question,
     description: progress.study.description,
     group: profile.groupName,
     lead: profile.leadName,
-    minutes: batch ? timeNeeded(batch, durations) : undefined,
+    minutes: plan.minutes,
     kind: studyKind(progress),
+    answerBatch: plan.answerBatch,
     whoCanJoin: profile.whoCanJoin,
     batches: progress.batches.map(entry => ({
       start: entry.start,
       end: entry.end
     })),
-    questionnaires,
+    questionnaires: plan.questionnaires,
     getBack: getBackItems(progress, profile),
     collaborators: collaborators.map(
       collaborator => collaborator.name ?? t('study.unknown_party')
