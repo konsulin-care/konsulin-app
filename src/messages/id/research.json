@@ -53,6 +53,7 @@
   "consent_rights": "Anda dapat meninjau data Anda, menarik persetujuan, atau meminta penghapusan kapan saja, sesuai dengan GDPR dan Undang-Undang Pelindungan Data Pribadi (UU PDP) Indonesia. Penarikan tidak memengaruhi pemrosesan yang dilakukan sebelum penarikan.",
   "widget_note": "Setiap kuesioner yang Anda selesaikan dihitung untuk studi yang sedang berlangsung",
   "add_questionnaire_placeholder": "Tambah kuesioner...",
+  "batch_selected_count": "{selected} dari {total} terpilih",
   "combobox_search_placeholder": "Cari...",
   "no_questionnaires": "Kuesioner tidak ditemukan.",
   "study_title_placeholder": "Masukkan judul studi",

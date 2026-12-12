@@ -53,6 +53,7 @@
   "consent_rights": "You can review your data, withdraw your consent, or request deletion at any time, in accordance with the GDPR and Indonesia's Personal Data Protection Law (UU PDP). Withdrawal does not affect processing carried out before withdrawal.",
   "widget_note": "Every questionnaire you complete counts toward the ongoing study",
   "add_questionnaire_placeholder": "Add questionnaire...",
+  "batch_selected_count": "{selected} of {total} selected",
   "combobox_search_placeholder": "Search...",
   "no_questionnaires": "No questionnaires found.",
   "study_title_placeholder": "Enter study title",

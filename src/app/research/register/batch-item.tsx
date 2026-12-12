@@ -84,6 +84,14 @@ export function BatchItem({
 }>) {
   const t = useTranslations('research');
   const hasQuestionnaires = availableQuestionnaires.length > 0;
+  const selectedCount = batchValues.questionnaireIds.length;
+  const summary =
+    selectedCount > 0
+      ? t('batch_selected_count', {
+          selected: selectedCount,
+          total: availableQuestionnaires.length
+        })
+      : undefined;
 
   const handleQuestionnaireSelect = (ids: string[]) => {
     // skipcq: JS-0098 - fire-and-forget validation
@@ -152,6 +160,7 @@ export function BatchItem({
               options={availableQuestionnaires}
               value={batchValues.questionnaireIds}
               onSelect={handleQuestionnaireSelect}
+              summary={summary}
               placeholder={t('add_questionnaire_placeholder')}
               searchPlaceholder={t('combobox_search_placeholder')}
               emptyMessage={t('no_questionnaires')}

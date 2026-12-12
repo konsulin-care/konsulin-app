@@ -165,6 +165,45 @@ describe('Step3 - Batch Configuration', () => {
     );
   });
 
+  it('shows selected count summary in the combobox trigger', () => {
+    renderWithQuery(
+      <Step3
+        fields={[MOCK_FIELD]}
+        errors={{}}
+        batches={[{ ...MOCK_BATCH, questionnaireIds: ['phq9', 'gad7'] }]}
+        setValue={vi.fn()}
+        onAddBatch={vi.fn()}
+        onRemoveBatch={vi.fn()}
+        availableQuestionnaires={[
+          ...MOCK_QUESTIONNAIRES,
+          { code: 'who5', name: 'WHO-5', duration: 4, category: 'Wellbeing' }
+        ]}
+        selectedQuestionnaireIds={['phq9', 'gad7', 'who5']}
+      />
+    );
+
+    expect(screen.getByRole('combobox')).toHaveTextContent('2 of 3 selected');
+  });
+
+  it('shows the placeholder when a batch has no questionnaires', () => {
+    renderWithQuery(
+      <Step3
+        fields={[MOCK_FIELD]}
+        errors={{}}
+        batches={[MOCK_BATCH]}
+        setValue={vi.fn()}
+        onAddBatch={vi.fn()}
+        onRemoveBatch={vi.fn()}
+        availableQuestionnaires={MOCK_QUESTIONNAIRES}
+        selectedQuestionnaireIds={['phq9', 'gad7']}
+      />
+    );
+
+    expect(screen.getByRole('combobox')).toHaveTextContent(
+      'Add questionnaire...'
+    );
+  });
+
   it('renders multiple batches with separate comboboxes', () => {
     const mockField2 = {
       id: '2',
