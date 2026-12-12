@@ -1,3 +1,4 @@
+import { Roles } from '@/constants/roles';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/utils/redirect-intent', () => ({
@@ -61,35 +62,105 @@ import { resolveActiveRole } from '../authContext';
 describe('resolveActiveRole', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(hasPendingAssessmentClaimIntent).mockReturnValue(false);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+
+  it('resolves Researcher for a researcher-only account', () => {
+    expect(resolveActiveRole({ superTokensRoles: [Roles.Researcher] })).toBe(
+      Roles.Researcher
+    );
+  });
+
+  it('resolves Patient + Researcher to Researcher', () => {
+    expect(
+      resolveActiveRole({
+        superTokensRoles: [Roles.Patient, Roles.Researcher]
+      })
+    ).toBe(Roles.Researcher);
   });
 
   it('resolves Patient when a pending claim intent exists and roles include Patient', () => {
     vi.mocked(hasPendingAssessmentClaimIntent).mockReturnValue(true);
 
-    expect(resolveActiveRole(undefined, ['Patient', 'Practitioner'])).toBe(
-      'Patient'
-    );
+    expect(
+      resolveActiveRole({
+        superTokensRoles: [Roles.Patient, Roles.Practitioner]
+      })
+    ).toBe(Roles.Patient);
   });
 
-  it('keeps the cookie role when provided', () => {
+  it('keeps a granted cookie role over the claim', () => {
+    expect(
+      resolveActiveRole({
+        cookieRole: Roles.Practitioner,
+        claimRole: Roles.ClinicAdmin,
+        superTokensRoles: [Roles.Patient, Roles.Practitioner, Roles.ClinicAdmin]
+      })
+    ).toBe(Roles.Practitioner);
+  });
+
+  it('keeps the cookie role even when a claim intent is pending', () => {
     vi.mocked(hasPendingAssessmentClaimIntent).mockReturnValue(true);
 
-    expect(resolveActiveRole('Practitioner', ['Patient', 'Practitioner'])).toBe(
-      'Practitioner'
+    expect(
+      resolveActiveRole({
+        cookieRole: Roles.Practitioner,
+        superTokensRoles: [Roles.Patient, Roles.Practitioner]
+      })
+    ).toBe(Roles.Practitioner);
+  });
+
+  it('uses the claim when no cookie role is stored', () => {
+    expect(
+      resolveActiveRole({
+        claimRole: Roles.ClinicAdmin,
+        superTokensRoles: [Roles.Patient, Roles.ClinicAdmin]
+      })
+    ).toBe(Roles.ClinicAdmin);
+  });
+
+  it('ignores an un-granted cookie role and falls back to the claim', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    expect(
+      resolveActiveRole({
+        cookieRole: Roles.Patient,
+        claimRole: Roles.Researcher,
+        superTokensRoles: [Roles.Researcher]
+      })
+    ).toBe(Roles.Researcher);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('un-granted cookie role'),
+      Roles.Patient,
+      [Roles.Researcher]
     );
   });
 
-  it('keeps the Practitioner default when no pending claim intent', () => {
-    vi.mocked(hasPendingAssessmentClaimIntent).mockReturnValue(false);
+  it('ignores an un-granted claim role and resolves by priority', () => {
+    expect(
+      resolveActiveRole({
+        claimRole: Roles.ClinicAdmin,
+        superTokensRoles: [Roles.Patient, Roles.Researcher]
+      })
+    ).toBe(Roles.Researcher);
+  });
 
-    expect(resolveActiveRole(undefined, ['Patient', 'Practitioner'])).toBe(
-      'Practitioner'
-    );
+  it('keeps the Practitioner default when no cookie or claim role exists', () => {
+    expect(
+      resolveActiveRole({
+        superTokensRoles: [Roles.Patient, Roles.Practitioner]
+      })
+    ).toBe(Roles.Practitioner);
   });
 
   it('resolves Patient for patient-only roles', () => {
-    vi.mocked(hasPendingAssessmentClaimIntent).mockReturnValue(false);
+    expect(resolveActiveRole({ superTokensRoles: [Roles.Patient] })).toBe(
+      Roles.Patient
+    );
+  });
 
-    expect(resolveActiveRole(undefined, ['Patient'])).toBe('Patient');
+  it('falls back to Patient without any role information', () => {
+    expect(resolveActiveRole({})).toBe(Roles.Patient);
   });
 });

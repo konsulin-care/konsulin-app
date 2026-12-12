@@ -1,3 +1,4 @@
+import { Roles } from '@/constants/roles';
 import { hasPendingAssessmentClaimIntent } from '@/utils/redirect-intent';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -73,23 +74,38 @@ describe('isCacheUsable', () => {
 });
 
 describe('resolveActiveRole', () => {
-  it('returns cookie role when present', () => {
-    expect(resolveActiveRole('Practitioner', ['Patient'])).toBe('Practitioner');
+  it('returns cookie role when present and granted', () => {
+    expect(
+      resolveActiveRole({
+        cookieRole: Roles.Practitioner,
+        superTokensRoles: [Roles.Patient, Roles.Practitioner]
+      })
+    ).toBe(Roles.Practitioner);
   });
 
   it('returns Patient for guest with assessment claim', () => {
     vi.mocked(hasPendingAssessmentClaimIntent).mockReturnValue(true);
-    expect(resolveActiveRole(undefined, ['Patient'])).toBe('Patient');
+    expect(resolveActiveRole({ superTokensRoles: [Roles.Patient] })).toBe(
+      Roles.Patient
+    );
     vi.mocked(hasPendingAssessmentClaimIntent).mockReturnValue(false);
   });
 
   it('returns Practitioner when in roles', () => {
-    expect(resolveActiveRole(undefined, ['Practitioner', 'Patient'])).toBe(
-      'Practitioner'
+    expect(
+      resolveActiveRole({
+        superTokensRoles: [Roles.Practitioner, Roles.Patient]
+      })
+    ).toBe(Roles.Practitioner);
+  });
+
+  it('returns Researcher for a researcher-only account', () => {
+    expect(resolveActiveRole({ superTokensRoles: [Roles.Researcher] })).toBe(
+      Roles.Researcher
     );
   });
 
   it('returns Patient as fallback', () => {
-    expect(resolveActiveRole(undefined, undefined)).toBe('Patient');
+    expect(resolveActiveRole({})).toBe(Roles.Patient);
   });
 });

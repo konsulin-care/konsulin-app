@@ -1,4 +1,4 @@
-import { Roles } from '@/constants/roles';
+import { type UserRole } from '@/constants/roles';
 import type { UserProfile } from '@/services/api';
 import {
   type ProfileResource,
@@ -6,14 +6,9 @@ import {
 } from '@/services/role-profiles';
 import { mergeNames } from '@/utils/helper';
 import { isProfileCompleteFromFHIR } from '@/utils/profileCompleteness';
-import { hasPendingAssessmentClaimIntent } from '@/utils/redirect-intent';
 import { roleToFhirResource } from '@/utils/role-fhir';
+import { isUserRole, pickClaimRole } from '@/utils/role-priority';
 import type { IStateUserInfo } from './authTypes';
-
-type UserRole =
-  | typeof Roles.Practitioner
-  | typeof Roles.ClinicAdmin
-  | typeof Roles.Patient;
 
 /**
  * Extract the photo URL from a FHIR profile.
@@ -113,28 +108,74 @@ export function isCacheUsable(
 }
 
 /**
- * Resolve the active user role from cookie or SuperTokens claims.
+ * Accept a stored cookie or claim role only when the account actually holds it.
  *
- * @param cookieRole - Role from the auth cookie.
- * @param superTokensRoles - Roles from SuperTokens claims.
+ * A role that is not in the SuperTokens role list cannot drive the session, so
+ * it is dropped with a warning instead of being adopted silently.
+ *
+ * @param source - Where the candidate role came from, used for logging.
+ * @param role - The candidate role name, if any.
+ * @param superTokensRoles - Roles granted to the account.
+ * @returns The granted UserRole, or undefined when rejected or absent.
+ */
+function acceptGrantedRole(
+  source: 'cookie' | 'claim',
+  role: string | undefined,
+  superTokensRoles: string[] | undefined
+): UserRole | undefined {
+  if (!role) return undefined;
+  if (!isGranted(role, superTokensRoles)) {
+    console.warn(
+      `[auth] ignoring un-granted ${source} role`,
+      role,
+      superTokensRoles
+    );
+    return undefined;
+  }
+  return isUserRole(role) ? role : undefined;
+}
+
+/**
+ * True when the role is in the account's SuperTokens role list.
+ *
+ * @param role - The role to check.
+ * @param superTokensRoles - Roles granted to the account.
+ * @returns True if the account holds the role.
+ */
+function isGranted(
+  role: string,
+  superTokensRoles: string[] | undefined
+): boolean {
+  return Array.isArray(superTokensRoles) && superTokensRoles.includes(role);
+}
+
+/**
+ * Resolve the active user role from the stored cookie role, the verified
+ * `st-active-role` claim, and the SuperTokens role list.
+ *
+ * A granted cookie role is the user's expressed choice and wins. The claim is
+ * the backend-authoritative fallback, and the shared priority list decides for
+ * accounts that have neither — so a Researcher is never resolved to Patient.
+ *
+ * @param params.cookieRole - Role persisted in the BFF auth cookie.
+ * @param params.claimRole - Verified `st-active-role` claim (`active_role`).
+ * @param params.superTokensRoles - Roles from the SuperTokens role claim.
  * @returns The resolved UserRole.
  */
-export function resolveActiveRole(
-  cookieRole: string | undefined,
-  superTokensRoles: string[] | undefined
-): UserRole {
-  if (cookieRole) return cookieRole as UserRole;
-  if (Array.isArray(superTokensRoles)) {
-    if (
-      superTokensRoles.includes(Roles.Patient) &&
-      hasPendingAssessmentClaimIntent()
-    ) {
-      return Roles.Patient;
-    }
-    if (superTokensRoles.includes(Roles.Practitioner))
-      return Roles.Practitioner;
-    if (superTokensRoles.includes(Roles.ClinicAdmin)) return Roles.ClinicAdmin;
-    if (superTokensRoles.includes(Roles.Patient)) return Roles.Patient;
-  }
-  return Roles.Patient;
+export function resolveActiveRole({
+  cookieRole,
+  claimRole,
+  superTokensRoles
+}: {
+  cookieRole?: string;
+  claimRole?: string;
+  superTokensRoles?: string[];
+}): UserRole {
+  return (
+    acceptGrantedRole('cookie', cookieRole, superTokensRoles) ??
+    acceptGrantedRole('claim', claimRole, superTokensRoles) ??
+    pickClaimRole(superTokensRoles)
+  );
 }
+
+export { type UserRole } from '@/constants/roles';
