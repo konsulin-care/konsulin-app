@@ -16,6 +16,7 @@ import {
   type StudyPartyDirectory
 } from '@/utils/fhir/study-party-names';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { format } from 'date-fns';
 import type { ResearchStudy } from 'fhir/r4';
 import type { Control } from 'react-hook-form';
 import { useWatch } from 'react-hook-form';
@@ -24,6 +25,7 @@ import {
   isPendingOrganizationId,
   type PendingOrganization
 } from './pending-organization';
+import { pickCurrentBatch } from './preview-current-batch';
 import type { QuestionnaireOption } from './shared';
 import {
   applyStudyParties,
@@ -75,6 +77,14 @@ const DRAFT_STUDY: ResearchStudy = {
 const EMPTY_DIRECTORY: StudyPartyDirectory = new Map();
 
 /**
+ * Today's local date, the reference for picking the current batch.
+ * @returns the local calendar date as yyyy-mm-dd
+ */
+function today(): string {
+  return format(new Date(), 'yyyy-MM-dd');
+}
+
+/**
  * Converts draft form batches to the study facts shape.
  * @param batches - draft batches with startDate/endDate fields
  * @returns batches shaped like stored ResearchStudy batches
@@ -92,18 +102,18 @@ function toResearchBatches(
 
 /**
  * Questionnaire titles of the draft, resolved from the picker options.
- * @param batches - draft batches as stored-shape batches
+ * @param batch - current batch of the draft, if any
  * @param options - questionnaire picker options
  * @returns one entry per selected questionnaire id, in batch order
  */
 function questionnaireTitles(
-  batches: ResearchBatch[],
+  batch: ResearchBatch | undefined,
   options: QuestionnaireOption[]
 ): OverviewQuestionnaire[] {
   const titleByCode = new Map(options.map(o => [o.code, o.name]));
   const seen = new Set<string>();
   const entries: OverviewQuestionnaire[] = [];
-  for (const id of batches.flatMap(batch => batch.questionnaireIds)) {
+  for (const id of batch?.questionnaireIds ?? []) {
     if (seen.has(id)) continue;
     seen.add(id);
     entries.push({ id, title: titleByCode.get(id) ?? id });
@@ -236,7 +246,7 @@ function buildProfile(
   pending: PendingOrganization[]
 ): StudyProfileViewModel {
   const batches = toResearchBatches(values.batches);
-  const currentBatch = batches[0];
+  const currentBatch = pickCurrentBatch(batches, today())?.batch;
   return {
     title: values.title,
     question: values.researchQuestion,
@@ -248,7 +258,7 @@ function buildProfile(
     whoCanJoin: values.whoCanJoin,
     batches: batches.map(batch => ({ start: batch.start, end: batch.end })),
     questionnaires: questionnaireTitles(
-      batches,
+      currentBatch,
       props.questionnaireOptions ?? []
     ),
     getBack: getBackItems(

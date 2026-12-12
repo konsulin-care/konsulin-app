@@ -8,6 +8,7 @@ import type { StudyPartyDirectory } from '@/utils/fhir/study-party-names';
 import { formatBatchDate } from '@/utils/format-batch-date';
 import { render, screen, within } from '@testing-library/react';
 import type { AxiosInstance } from 'axios';
+import { addDays, format } from 'date-fns';
 import type {
   Organization,
   Practitioner,
@@ -46,6 +47,17 @@ const SPONSOR_ID = 'org-sponsor';
 const COLLABORATOR_ID = 'org-collab';
 const PENDING_ORG_KEY = 'new:clinic';
 const ROLE_ID = 'role-1';
+
+/** Formats a date offset from today as local yyyy-mm-dd. */
+function dayOffset(days: number): string {
+  return format(addDays(new Date(), days), 'yyyy-MM-dd');
+}
+
+/** Dates of the open first batch and the upcoming second batch. */
+const FIRST_START = dayOffset(-10);
+const FIRST_END = dayOffset(10);
+const SECOND_START = dayOffset(20);
+const SECOND_END = dayOffset(30);
 
 /** Directory resources resolved for the stored party ids of the draft. */
 const DIRECTORY_RESOURCES: Array<
@@ -90,13 +102,13 @@ const FORM_VALUES: StudyFormPreviewValues = {
   newOrganizations: [{ key: PENDING_ORG_KEY, name: 'Pending Clinic' }],
   batches: [
     {
-      startDate: '2026-01-01',
-      endDate: '2026-01-31',
+      startDate: FIRST_START,
+      endDate: FIRST_END,
       questionnaireIds: ['phq2']
     },
     {
-      startDate: '2026-02-01',
-      endDate: '2026-02-28',
+      startDate: SECOND_START,
+      endDate: SECOND_END,
       questionnaireIds: ['big-five-inventory']
     }
   ]
@@ -137,7 +149,7 @@ describe('StudyFormPreview', () => {
     vi.mocked(fetchDirectory).mockResolvedValue(DIRECTORY);
   });
 
-  it('renders the shared study view with one schedule row per batch and questionnaire titles', async () => {
+  it('renders the shared study view with one schedule row per batch and the current batch questionnaires', async () => {
     await renderPreview();
 
     expect(
@@ -150,14 +162,62 @@ describe('StudyFormPreview', () => {
     expect(screen.getByText('Repeated, 2 rounds')).toBeTruthy();
 
     const first = screen.getByTestId('schedule-row-0');
-    expect(first).toHaveTextContent(formatBatchDate('2026-01-01', 'id'));
-    expect(first).toHaveTextContent(formatBatchDate('2026-01-31', 'id'));
+    expect(first).toHaveTextContent(formatBatchDate(FIRST_START, 'id'));
+    expect(first).toHaveTextContent(formatBatchDate(FIRST_END, 'id'));
     const second = screen.getByTestId('schedule-row-1');
-    expect(second).toHaveTextContent(formatBatchDate('2026-02-01', 'id'));
-    expect(second).toHaveTextContent(formatBatchDate('2026-02-28', 'id'));
+    expect(second).toHaveTextContent(formatBatchDate(SECOND_START, 'id'));
+    expect(second).toHaveTextContent(formatBatchDate(SECOND_END, 'id'));
 
-    expect(screen.getByText('PHQ-2')).toBeTruthy();
+    const answerHeading = screen.getByRole('heading', {
+      name: 'What you will answer'
+    });
+    const answerSection = within(answerHeading.parentElement as HTMLElement);
+    expect(answerSection.getByText('PHQ-2')).toBeTruthy();
+    expect(answerSection.queryByText('Big Five Inventory')).toBeNull();
+  });
+
+  it('lists the earliest upcoming batch when no batch is open today', async () => {
+    await renderPreview({
+      ...FORM_VALUES,
+      batches: [
+        {
+          startDate: dayOffset(20),
+          endDate: dayOffset(30),
+          questionnaireIds: ['big-five-inventory']
+        },
+        {
+          startDate: dayOffset(40),
+          endDate: dayOffset(50),
+          questionnaireIds: ['phq2']
+        }
+      ]
+    });
+
+    expect(screen.getByText('About 15 minutes')).toBeTruthy();
     expect(screen.getByText('Big Five Inventory')).toBeTruthy();
+    expect(screen.queryByText('PHQ-2')).toBeNull();
+  });
+
+  it('falls back to the first batch when every batch has ended', async () => {
+    await renderPreview({
+      ...FORM_VALUES,
+      batches: [
+        {
+          startDate: dayOffset(-40),
+          endDate: dayOffset(-30),
+          questionnaireIds: ['big-five-inventory']
+        },
+        {
+          startDate: dayOffset(-20),
+          endDate: dayOffset(-10),
+          questionnaireIds: ['phq2']
+        }
+      ]
+    });
+
+    expect(screen.getByText('About 15 minutes')).toBeTruthy();
+    expect(screen.getByText('Big Five Inventory')).toBeTruthy();
+    expect(screen.queryByText('PHQ-2')).toBeNull();
   });
 
   it('shows the sponsor as group, collaborator names, ethics with reference and the contact email', async () => {
