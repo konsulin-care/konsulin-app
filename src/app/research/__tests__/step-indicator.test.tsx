@@ -29,6 +29,22 @@ function stepIcon(page: string, icon: string): Element | null {
   return screen.getByTestId(`step-${page}`).querySelector(`svg.lucide-${icon}`);
 }
 
+/**
+ * Finds the circular badge span inside a step item.
+ *
+ * @param page - Step page whose badge is searched
+ * @returns The badge element
+ */
+function stepBadge(page: string): Element {
+  const badge = screen
+    .getByTestId(`step-${page}`)
+    .querySelector('span.rounded-full');
+  if (!badge) {
+    throw new Error(`step-${page} has no badge`);
+  }
+  return badge;
+}
+
 describe('StepIndicator', () => {
   beforeEach(() => {
     nav.pathname = '/research/register';
@@ -107,6 +123,34 @@ describe('StepIndicator', () => {
     const done = screen.getByTestId('step-title');
     expect(done.querySelector('svg.lucide-circle-check')).toBeTruthy();
     expect(within(done).getByText('completed')).toBeTruthy();
+  });
+
+  it('marks the current badge with tint and a turquoise ring, not solid primary', () => {
+    render(<StepIndicator page='batch' errorPages={[]} />);
+
+    const badge = stepBadge('batch');
+    expect(badge).toHaveClass('bg-accent');
+    expect(badge).toHaveClass('ring-ring/30');
+    expect(badge).not.toHaveClass('bg-primary');
+  });
+
+  it('gives upcoming badges an opaque card fill', () => {
+    render(<StepIndicator page='title' errorPages={[]} />);
+
+    expect(stepBadge('review')).toHaveClass('bg-card');
+  });
+
+  it('centers connector lines on the badge edges', () => {
+    render(<StepIndicator page='title' errorPages={[]} />);
+
+    const connectors = screen.getAllByTestId('step-connector');
+    expect(connectors).toHaveLength(3);
+    for (const connector of connectors) {
+      expect(connector).toHaveClass('left-4.5');
+      expect(connector).toHaveClass('-translate-x-1/2');
+      expect(connector).toHaveClass('top-9');
+      expect(connector).toHaveClass('-bottom-2');
+    }
   });
 
   it('shows the compact header with the current step progress bar', () => {

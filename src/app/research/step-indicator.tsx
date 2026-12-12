@@ -4,34 +4,26 @@ import { useTranslations } from '@/i18n';
 import {
   CalendarDays,
   CircleAlert,
-  CircleCheck,
   ClipboardList,
   FileText,
   ListChecks
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import type { ComponentType, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { FORM_PAGES, formPageUrl, type FormPage } from './form-pages';
+import {
+  resolveState,
+  StepBadge,
+  type StepDefinition,
+  type StepState
+} from './step-badge';
 
 /** Props of the wizard step indicator at the top of the study form. */
 export interface StepIndicatorProps {
   page: FormPage;
   errorPages: FormPage[];
 }
-
-/** Lucide icon rendered for a wizard step. */
-type StepIcon = ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
-
-/** One wizard step in form order. */
-interface StepDefinition {
-  page: FormPage;
-  labelKey: string;
-  icon: StepIcon;
-}
-
-/** Visual state of a step badge. */
-type StepState = 'current' | 'done' | 'error' | 'upcoming';
 
 /** Wizard steps in form order, with their message keys and icons. */
 const STEPS: StepDefinition[] = [
@@ -49,59 +41,6 @@ const STEPS: StepDefinition[] = [
 const EDIT_PATHNAME = '/research/edit';
 
 const TOTAL_STEPS = FORM_PAGES.length;
-
-const BADGE_BASE =
-  'flex size-7 shrink-0 items-center justify-center rounded-full border';
-
-const BADGE_CLASS: Record<StepState, string> = {
-  current:
-    'border-primary bg-primary text-primary-foreground ring-2 ring-primary/30',
-  done: 'border-primary/40 bg-primary/10 text-primary',
-  error: 'border-destructive/40 text-destructive',
-  upcoming: 'border-border text-muted-foreground'
-};
-
-/**
- * Resolve the visual state of one step.
- *
- * @param index - Zero-based step index
- * @param currentIndex - Zero-based index of the current step
- * @param hasError - Whether the step carries validation errors
- * @returns The badge state
- */
-function resolveState(
-  index: number,
-  currentIndex: number,
-  hasError: boolean
-): StepState {
-  if (hasError) {
-    return 'error';
-  }
-  if (index === currentIndex) {
-    return 'current';
-  }
-  return index < currentIndex ? 'done' : 'upcoming';
-}
-
-interface StepBadgeProps {
-  step: StepDefinition;
-  state: StepState;
-}
-
-/**
- * Circular icon badge of one step.
- *
- * @param props - step definition and its resolved state
- * @returns The step badge
- */
-function StepBadge({ step, state }: Readonly<StepBadgeProps>) {
-  const Icon = state === 'done' ? CircleCheck : step.icon;
-  return (
-    <span aria-hidden='true' className={`${BADGE_BASE} ${BADGE_CLASS[state]}`}>
-      <Icon className='size-4' aria-hidden={true} />
-    </span>
-  );
-}
 
 interface StepErrorProps {
   page: FormPage;
@@ -255,7 +194,8 @@ export default function StepIndicator({
               {index < STEPS.length - 1 && (
                 <span
                   aria-hidden='true'
-                  className='bg-border absolute top-8 left-3.5 h-full w-px'
+                  data-testid='step-connector'
+                  className='bg-border absolute top-9 -bottom-2 left-4.5 w-px -translate-x-1/2'
                 />
               )}
               <div className='relative flex-1'>
