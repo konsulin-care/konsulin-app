@@ -15,7 +15,17 @@ const ROOT_CLASSES = [
   'xl:grid-cols-[13rem_minmax(0,42rem)_minmax(0,1fr)]'
 ];
 
-const STEPPER_CLASSES = ['lg:sticky', 'lg:top-4', 'lg:self-start'];
+const STEPPER_CLASSES = [
+  'bg-background',
+  'sticky',
+  'top-0',
+  'z-10',
+  'lg:top-0',
+  'lg:flex',
+  'lg:h-dvh',
+  'lg:items-center',
+  'lg:self-start'
+];
 
 const FORM_CLASSES = ['min-w-0', 'max-w-2xl', 'space-y-4'];
 
@@ -54,6 +64,7 @@ describe('ResearchFormLayout', () => {
 
     const stepper = screen.getByTestId('form-stepper');
     expect(stepper).toHaveClass(...STEPPER_CLASSES);
+    expect(stepper).not.toHaveClass('lg:top-4');
     expect(within(stepper).getByTestId('steps')).toBeTruthy();
 
     const form = screen.getByTestId('form-fields');
@@ -68,6 +79,18 @@ describe('ResearchFormLayout', () => {
     expect(aside).toHaveClass(...PREVIEW_CLASSES);
     expect(aside).toHaveAttribute('aria-label', 'What people will see');
     expect(within(aside).getByTestId('preview-body')).toBeTruthy();
+  });
+
+  it('wraps the preview in a bordered card with a visible heading', () => {
+    renderLayout();
+
+    const aside = screen.getByTestId('live-preview');
+    const card = within(aside).getByTestId('preview-card');
+    expect(card).toHaveClass('bg-card', 'rounded-lg', 'border', 'p-4');
+    expect(
+      within(card).getByRole('heading', { name: 'What people will see' })
+    ).toBeTruthy();
+    expect(within(card).getByTestId('preview-body')).toBeTruthy();
   });
 
   it('omits the live-preview aside when the preview is hidden', () => {

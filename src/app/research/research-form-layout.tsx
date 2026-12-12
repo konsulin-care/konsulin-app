@@ -14,12 +14,18 @@ export interface ResearchFormLayoutProps {
 const ROOT_CLASS =
   'lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8 xl:grid-cols-[13rem_minmax(0,42rem)_minmax(0,1fr)]';
 
-const STEPPER_CLASS = 'lg:sticky lg:top-4 lg:self-start';
+const STEPPER_CLASS =
+  'bg-background sticky top-0 z-10 lg:top-0 lg:flex lg:h-dvh lg:items-center lg:self-start';
 
 const FORM_CLASS = 'min-w-0 max-w-2xl space-y-4';
 
 const PREVIEW_CLASS =
   'hidden xl:block xl:sticky xl:top-4 xl:self-start xl:max-h-[calc(100vh-2rem)] xl:overflow-y-auto';
+
+const PREVIEW_CARD_CLASS = 'bg-card rounded-lg border p-4';
+
+const PREVIEW_HEADING_CLASS =
+  'mb-3 text-xs font-semibold text-muted-foreground';
 
 /**
  * Lay out the research form steps with a sticky rail and an optional preview.
@@ -47,7 +53,10 @@ export default function ResearchFormLayout({
           aria-label={t('preview.heading')}
           className={PREVIEW_CLASS}
         >
-          {preview}
+          <div data-testid='preview-card' className={PREVIEW_CARD_CLASS}>
+            <h2 className={PREVIEW_HEADING_CLASS}>{t('preview.heading')}</h2>
+            {preview}
+          </div>
         </aside>
       )}
     </div>
