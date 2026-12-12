@@ -155,6 +155,9 @@
     "go_to_slide": "Go to slide {index}"
   },
   "overview": {
+    "question_label": "Research question",
+    "answer_heading_batch": "What you will answer · {batch}",
+    "item_minutes": "{minutes} min",
     "kicker": "{group} · led by {name}",
     "fact_time": "Time needed",
     "fact_kind": "Kind of study",

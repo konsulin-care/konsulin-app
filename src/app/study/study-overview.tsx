@@ -1,5 +1,12 @@
 import { useTranslations } from '@/i18n';
-import { Check } from 'lucide-react';
+import {
+  CalendarClock,
+  CalendarRange,
+  Check,
+  Clock,
+  Users,
+  type LucideIcon
+} from 'lucide-react';
 import type { GetBackItem, StudyKind } from './study-facts';
 
 export type OverviewStatus = 'open' | 'needs_you' | 'shared' | 'closed';
@@ -7,6 +14,7 @@ export type OverviewStatus = 'open' | 'needs_you' | 'shared' | 'closed';
 export interface OverviewQuestionnaire {
   id: string;
   title: string;
+  minutes?: number;
   done?: boolean;
   shared?: boolean;
 }
@@ -26,12 +34,20 @@ export interface StudyOverviewProps {
   questionnaires?: OverviewQuestionnaire[];
   getBack?: GetBackItem[];
   joined?: boolean;
+  batchLabel?: string;
 }
 
 type Translate = (
   key: string,
   values?: Record<string, string | number>
 ) => string;
+
+interface Fact {
+  key: string;
+  label: string;
+  value: string | undefined;
+  icon: LucideIcon;
+}
 
 /**
  * Builds the kind fact text.
@@ -65,18 +81,38 @@ export default function StudyOverview(props: Readonly<StudyOverviewProps>) {
     props.group && props.lead
       ? t('overview.kicker', { group: props.group, name: props.lead })
       : props.group;
-  const kindText = describeKind(props.kind, t);
-  const facts: Array<[string, string | undefined]> = [
-    [
-      t('overview.fact_time'),
-      props.minutes === undefined
-        ? undefined
-        : t('overview.time_value', { minutes: props.minutes })
-    ],
-    [t('overview.fact_kind'), kindText],
-    [t('overview.fact_open_until'), props.openUntil],
-    [t('overview.fact_who'), props.whoCanJoin]
+  const facts: Fact[] = [
+    {
+      key: 'time',
+      label: t('overview.fact_time'),
+      value:
+        props.minutes === undefined
+          ? undefined
+          : t('overview.time_value', { minutes: props.minutes }),
+      icon: Clock
+    },
+    {
+      key: 'kind',
+      label: t('overview.fact_kind'),
+      value: describeKind(props.kind, t),
+      icon: CalendarRange
+    },
+    {
+      key: 'open_until',
+      label: t('overview.fact_open_until'),
+      value: props.openUntil,
+      icon: CalendarClock
+    },
+    {
+      key: 'who',
+      label: t('overview.fact_who'),
+      value: props.whoCanJoin,
+      icon: Users
+    }
   ];
+  const answerHeading = props.batchLabel
+    ? t('overview.answer_heading_batch', { batch: props.batchLabel })
+    : t('overview.answer_heading');
   return (
     <section className='flex flex-col gap-4'>
       {kicker ? (
@@ -93,40 +129,63 @@ export default function StudyOverview(props: Readonly<StudyOverviewProps>) {
         </Heading>
       ) : null}
       {props.question ? (
-        <p className='text-xl font-semibold'>{props.question}</p>
+        <div className='bg-accent border-ring flex flex-col gap-1 rounded-lg border-l-2 p-4'>
+          <p className='text-muted-foreground text-xs font-semibold tracking-wide uppercase'>
+            {t('overview.question_label')}
+          </p>
+          <p className='text-xl font-semibold'>{props.question}</p>
+        </div>
       ) : null}
       {props.description ? (
         <p className='text-sm'>{props.description}</p>
       ) : null}
-      <dl className='flex flex-col gap-2 text-sm'>
-        {facts.map(([label, value]) =>
-          value ? (
-            <div key={label}>
-              <dt className='text-muted-foreground'>{label}</dt>
-              <dd>{value}</dd>
+      <dl className='flex flex-wrap gap-x-6 gap-y-3 text-sm'>
+        {facts.map(fact =>
+          fact.value ? (
+            <div key={fact.key} className='flex items-start gap-2'>
+              <fact.icon
+                className='text-muted-foreground mt-0.5 h-4 w-4 shrink-0'
+                aria-hidden='true'
+              />
+              <div>
+                <dt className='text-muted-foreground text-xs'>{fact.label}</dt>
+                <dd>{fact.value}</dd>
+              </div>
             </div>
           ) : null
         )}
       </dl>
       {items.length > 0 ? (
         <div>
-          <h3 className='text-sm font-semibold'>
-            {t('overview.answer_heading')}
-          </h3>
-          <ul className='text-sm'>
-            {items.map(q => (
-              <li key={q.id}>
-                {q.title}
-                {q.shared ? ` (${t('overview.shared')})` : ''}
+          <h3 className='text-sm font-semibold'>{answerHeading}</h3>
+          <ol className='border-border divide-border mt-2 divide-y border-t text-sm'>
+            {items.map((q, index) => (
+              <li key={q.id} className='flex items-start gap-3 py-3'>
+                <span className='bg-muted flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold'>
+                  {index + 1}
+                </span>
+                <div className='flex flex-1 flex-col gap-1'>
+                  <span className='font-medium'>{q.title}</span>
+                  {q.minutes === undefined ? null : (
+                    <span className='text-muted-foreground text-xs'>
+                      {t('overview.item_minutes', { minutes: q.minutes })}
+                    </span>
+                  )}
+                  {q.shared ? (
+                    <span className='text-muted-foreground text-xs'>
+                      {t('overview.shared')}
+                    </span>
+                  ) : null}
+                </div>
                 {props.joined && q.done ? (
-                  <span className='inline-flex items-center'>
-                    <Check className='h-3 w-3' aria-hidden='true' />
+                  <span className='mt-0.5 inline-flex items-center'>
+                    <Check className='h-4 w-4' aria-hidden='true' />
                     <span className='sr-only'>{t('overview.done_mark')}</span>
                   </span>
                 ) : null}
               </li>
             ))}
-          </ul>
+          </ol>
         </div>
       ) : null}
       {getBack.length > 0 ? (
@@ -134,9 +193,15 @@ export default function StudyOverview(props: Readonly<StudyOverviewProps>) {
           <h3 className='text-sm font-semibold'>
             {t('overview.get_back_heading')}
           </h3>
-          <ul className='text-sm'>
+          <ul className='mt-2 flex flex-col gap-2 text-sm'>
             {getBack.map(key => (
-              <li key={key}>{t(`overview.get_back_${key}`)}</li>
+              <li key={key} className='flex items-start gap-2'>
+                <Check
+                  className='text-muted-foreground mt-0.5 h-4 w-4 shrink-0'
+                  aria-hidden='true'
+                />
+                <span>{t(`overview.get_back_${key}`)}</span>
+              </li>
             ))}
           </ul>
         </div>

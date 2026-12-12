@@ -47,4 +47,36 @@ describe('StudyOverview', () => {
     rerender(<StudyOverview questionnaires={qs} joined />);
     expect(container.textContent).toContain('✓');
   });
+
+  it('renders the research question inside a labelled callout', () => {
+    render(<StudyOverview question='Why?' />);
+    const label = screen.getByText('Research question');
+    const callout = label.parentElement;
+    expect(callout).not.toBeNull();
+    expect(callout?.textContent).toContain('Why?');
+    expect(callout?.className).toContain('bg-accent');
+  });
+
+  it('lists questionnaires in order with per-item minutes', () => {
+    const qs = [
+      { id: 'q1', title: 'PHQ', minutes: 3 },
+      { id: 'q2', title: 'GAD' }
+    ];
+    render(<StudyOverview questionnaires={qs} />);
+    const list = screen.getByRole('list');
+    expect(list.tagName).toBe('OL');
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByText('3 min')).toBeTruthy();
+  });
+
+  it('names the batch in the answer heading when batchLabel is set', () => {
+    const qs = [{ id: 'q1', title: 'PHQ' }];
+    const { rerender } = render(<StudyOverview questionnaires={qs} />);
+    expect(screen.getByText('What you will answer')).toBeTruthy();
+    rerender(<StudyOverview questionnaires={qs} batchLabel='Batch 1 of 2' />);
+    expect(
+      screen.getByText('What you will answer · Batch 1 of 2')
+    ).toBeTruthy();
+    expect(screen.queryByText('What you will answer')).toBeNull();
+  });
 });
