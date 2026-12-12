@@ -15,6 +15,11 @@ import {
   type Resolver
 } from 'react-hook-form';
 import { parseFormPage, type FormPage } from '../form-pages';
+import {
+  applyPoolChange,
+  poolFromBatches,
+  uniqueIds
+} from '../questionnaire-pool';
 import { useRegisterFormActions } from '../register/register-form-state';
 import { TitleStepMetadataProvider } from '../register/research-form-steps';
 import { ResearchFormActionsProvider } from '../research-form-actions-context';
@@ -155,31 +160,39 @@ export default function EditResearchForm({
   }, [libraryOptions, customQuestionnaires]);
 
   const [selectedIds, setSelectedIds] = useState<string[]>(() =>
-    getValues('batches').flatMap(b => b.questionnaireIds)
+    poolFromBatches(getValues('batches'))
   );
 
   const handleSelectLibrary = useCallback(
     (ids: string[]) => {
-      setSelectedIds(ids);
-      for (const [index] of fields.entries()) {
-        if (!lockedBatchIndices.includes(index)) {
-          setValue(`batches.${index}.questionnaireIds`, ids);
-        }
-      }
+      const nextIds = uniqueIds(ids);
+      const perBatch = applyPoolChange({
+        batches: getValues('batches').map(b => b.questionnaireIds),
+        previous: selectedIds,
+        next: nextIds,
+        lockedIndices: lockedBatchIndices
+      });
+      setSelectedIds(nextIds);
+      perBatch.forEach((questionnaireIds, index) => {
+        setValue(`batches.${index}.questionnaireIds`, questionnaireIds);
+      });
     },
-    [fields, lockedBatchIndices, setValue]
+    [getValues, selectedIds, lockedBatchIndices, setValue]
   );
 
   const handleUploaded = useCallback(
     (q: Questionnaire) => {
+      const code = q.id ?? '';
       const option: QuestionnaireOption = {
-        code: q.id ?? '',
+        code,
         name: q.title ?? q.id ?? '',
         duration: null,
         category: null
       };
-      setCustomQuestionnaires(prev => [...prev, option]);
-      handleSelectLibrary([...selectedIds, q.id ?? '']);
+      setCustomQuestionnaires(prev =>
+        prev.some(item => item.code === code) ? prev : [...prev, option]
+      );
+      handleSelectLibrary(uniqueIds([...selectedIds, code]));
     },
     [handleSelectLibrary, selectedIds]
   );
