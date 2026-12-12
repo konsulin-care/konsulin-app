@@ -11,8 +11,11 @@ import {
 } from '@/utils/recommendation-interview';
 import { ShieldPlus } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
+
+/** Interval between geolocation readiness checks before submitting. */
+const GEO_POLL_INTERVAL_MS = 100;
 
 interface ScreeningDrawerProps {
   /** Controls drawer visibility (controlled by the parent). */
@@ -45,6 +48,19 @@ export default function ScreeningDrawer({
     null
   );
   const geolocation = useGeolocation();
+  const geoPollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Cancel any pending geolocation poll on unmount so it cannot reschedule
+  // itself or submit after the drawer is gone.
+  useEffect(
+    () => () => {
+      if (geoPollTimerRef.current !== null) {
+        clearTimeout(geoPollTimerRef.current);
+        geoPollTimerRef.current = null;
+      }
+    },
+    []
+  );
 
   /** Persists the result, emits it, then routes off-page when needed. */
   const handleSubmit = useCallback(
@@ -82,9 +98,14 @@ export default function ScreeningDrawer({
 
     // Wait for geolocation result (max 3s), then submit
     const checkGeo = () => {
+      if (geoPollTimerRef.current !== null) {
+        clearTimeout(geoPollTimerRef.current);
+        geoPollTimerRef.current = null;
+      }
+
       if (geolocation.loading) {
         // Still loading, wait a bit more
-        setTimeout(checkGeo, 100);
+        geoPollTimerRef.current = setTimeout(checkGeo, GEO_POLL_INTERVAL_MS);
         return;
       }
 
@@ -101,7 +122,8 @@ export default function ScreeningDrawer({
     };
 
     // Start checking after a brief delay to allow geolocation to complete
-    setTimeout(checkGeo, 100);
+    if (geoPollTimerRef.current !== null) clearTimeout(geoPollTimerRef.current);
+    geoPollTimerRef.current = setTimeout(checkGeo, GEO_POLL_INTERVAL_MS);
   }, [pendingResult, geolocation, handleSubmit, tToast]);
 
   return (

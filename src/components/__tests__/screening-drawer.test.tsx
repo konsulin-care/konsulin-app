@@ -1,16 +1,43 @@
 /* eslint-disable @typescript-eslint/no-unnecessary-type-assertion */
 import type { InterviewResult } from '@/types/recommendation-interview';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor
+} from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { mockPush, mockPathname, mockSave, mockOnComplete, mockOnClose } =
-  vi.hoisted(() => ({
-    mockPush: vi.fn(),
-    mockPathname: vi.fn(() => '/'),
-    mockSave: vi.fn(() => Promise.resolve()),
-    mockOnComplete: vi.fn(),
-    mockOnClose: vi.fn()
-  }));
+const {
+  mockPush,
+  mockPathname,
+  mockSave,
+  mockOnComplete,
+  mockOnClose,
+  mockGeoRequest,
+  mockGeoState
+} = vi.hoisted(() => ({
+  mockPush: vi.fn(),
+  mockPathname: vi.fn(() => '/'),
+  mockSave: vi.fn(() => Promise.resolve()),
+  mockOnComplete: vi.fn(),
+  mockOnClose: vi.fn(),
+  mockGeoRequest: vi.fn(),
+  mockGeoState: {
+    lat: null as number | null,
+    lon: null as number | null,
+    loading: false,
+    error: null as string | null
+  }
+}));
+
+// Deterministic geolocation stub. jsdom has no geolocation API, so the real
+// hook always settles to error + not-loading; the poll test needs a pending
+// state to keep the setTimeout chain alive across the delay.
+vi.mock('@/hooks/useGeolocation', () => ({
+  useGeolocation: () => ({ ...mockGeoState, request: mockGeoRequest })
+}));
 
 vi.mock('@/i18n', async () => {
   const { createUseTranslationsMock } =
@@ -94,6 +121,8 @@ import ScreeningDrawer from '../screening-drawer';
 
 beforeEach(() => {
   mockPathname.mockReturnValue('/');
+  mockGeoState.loading = false;
+  mockGeoState.error = null;
   vi.clearAllMocks();
 });
 
@@ -187,5 +216,38 @@ describe('ScreeningDrawer', () => {
     rerender(<ScreeningDrawer open onClose={mockOnClose} />);
     // Should show the accordion again (fresh state)
     expect(screen.getByText('complete interview')).toBeInTheDocument();
+  });
+
+  it('cancels the pending geolocation poll on unmount', () => {
+    vi.useFakeTimers();
+    try {
+      mockGeoState.loading = true;
+      const { unmount } = render(
+        <ScreeningDrawer
+          open
+          onComplete={mockOnComplete}
+          onClose={mockOnClose}
+        />
+      );
+      fireEvent.click(screen.getByText('complete interview'));
+      fireEvent.click(screen.getByTestId('primary-cta'));
+
+      expect(mockGeoRequest).toHaveBeenCalled();
+      expect(vi.getTimerCount()).toBe(1);
+
+      unmount();
+
+      expect(vi.getTimerCount()).toBe(0);
+
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+
+      expect(mockSave).not.toHaveBeenCalled();
+      expect(mockOnComplete).not.toHaveBeenCalled();
+    } finally {
+      mockGeoState.loading = false;
+      vi.useRealTimers();
+    }
   });
 });

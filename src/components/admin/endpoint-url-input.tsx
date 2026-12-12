@@ -3,6 +3,9 @@
 import type { AdminEndpoint } from '@/lib/admin/endpoints';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+/** Delay before the blur handler closes the list and commits free-form input. */
+const BLUR_CLOSE_DELAY_MS = 150;
+
 /**
  * Endpoint URL input with autocomplete suggestions grouped by resource type.
  *
@@ -25,6 +28,19 @@ export function EndpointUrlInput({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const lastCommittedRef = useRef(value);
+  const blurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Cancel the pending blur timer on unmount so it cannot fire a state update
+  // after the component (or its test environment) is gone.
+  useEffect(
+    () => () => {
+      if (blurTimerRef.current !== null) {
+        clearTimeout(blurTimerRef.current);
+        blurTimerRef.current = null;
+      }
+    },
+    []
+  );
 
   // Sync internal query with external value
   useEffect(() => {
@@ -132,6 +148,16 @@ export function EndpointUrlInput({
     items[highlightedIndex]?.scrollIntoView({ block: 'nearest' });
   }, [highlightedIndex]);
 
+  /** Closes the list and commits the free-form value after the blur delay. */
+  const handleBlur = () => {
+    if (blurTimerRef.current !== null) clearTimeout(blurTimerRef.current);
+    blurTimerRef.current = setTimeout(() => {
+      blurTimerRef.current = null;
+      setOpen(false);
+      commitFreeForm();
+    }, BLUR_CLOSE_DELAY_MS);
+  };
+
   return (
     <div className='relative'>
       <input
@@ -147,13 +173,7 @@ export function EndpointUrlInput({
         onFocus={() => {
           setOpen(true);
         }}
-        onBlur={() => {
-          // Delay to allow click on suggestion
-          setTimeout(() => {
-            setOpen(false);
-            commitFreeForm();
-          }, 150);
-        }}
+        onBlur={handleBlur}
         onKeyDown={handleKeyDown}
         placeholder='Enter endpoint path…'
         className='h-10 w-full bg-transparent px-3 py-2 font-mono text-xs outline-none'

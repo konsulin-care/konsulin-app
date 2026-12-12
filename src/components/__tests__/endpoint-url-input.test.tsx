@@ -1,6 +1,12 @@
 import { EndpointUrlInput } from '@/components/admin/endpoint-url-input';
 import { getEndpointOptionsGrouped } from '@/lib/admin/endpoints';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor
+} from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 const groupedEndpoints = getEndpointOptionsGrouped('GET');
@@ -68,5 +74,56 @@ describe('EndpointUrlInput', () => {
       expect(onSelect).toHaveBeenCalledTimes(1);
     });
     expect(onSelect).toHaveBeenCalledWith('/fhir/Organization/org-789');
+  });
+
+  it('cancels the pending blur timer on unmount', () => {
+    vi.useFakeTimers();
+    try {
+      const { unmount } = render(
+        <EndpointUrlInput
+          value='/fhir/Organization'
+          onSelect={vi.fn()}
+          groupedEndpoints={groupedEndpoints}
+        />
+      );
+      const input = screen.getByRole('textbox', { name: 'Endpoint' });
+
+      fireEvent.change(input, {
+        target: { value: '/fhir/Organization/org-111' }
+      });
+      // Repeated blurs must not stack timers
+      fireEvent.blur(input);
+      fireEvent.blur(input);
+      expect(vi.getTimerCount()).toBe(1);
+
+      unmount();
+
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('commits the modified value after the blur delay elapses', () => {
+    vi.useFakeTimers();
+    try {
+      const { onSelect } = setup();
+      const input = screen.getByRole('textbox', { name: 'Endpoint' });
+
+      fireEvent.change(input, {
+        target: { value: '/fhir/Organization/org-222' }
+      });
+      fireEvent.blur(input);
+
+      expect(onSelect).not.toHaveBeenCalled();
+
+      act(() => {
+        vi.advanceTimersByTime(150);
+      });
+
+      expect(onSelect).toHaveBeenCalledWith('/fhir/Organization/org-222');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
