@@ -32,6 +32,7 @@ interface HarnessProps {
   readonly options: readonly AsyncComboboxOption[];
   readonly initialSelected?: readonly AsyncComboboxOption[];
   readonly multiple?: boolean;
+  readonly hint?: string;
   readonly maxResults?: number;
   readonly footer?: ReactNode;
   readonly onSelect?: (option: AsyncComboboxOption) => void;
@@ -48,6 +49,7 @@ function Harness({
   options,
   initialSelected = [],
   multiple = false,
+  hint,
   maxResults,
   footer,
   onSelect,
@@ -61,6 +63,7 @@ function Harness({
     <AsyncCombobox
       id='organization'
       label='Organization'
+      hint={hint}
       placeholder='Search organizations'
       multiple={multiple}
       selected={selected}
@@ -194,9 +197,9 @@ describe('AsyncCombobox (multi mode)', () => {
       />
     );
 
-    const field = screen.getByRole('combobox', {
-      name: 'Organization'
-    }).parentElement as HTMLElement;
+    const field = screen
+      .getByRole('combobox', { name: 'Organization' })
+      .closest('[data-slot="async-combobox-field"]') as HTMLElement;
 
     openList();
     fireEvent.click(await screen.findByRole('option', { name: /Acme Corp/ }));
@@ -219,10 +222,11 @@ describe('AsyncCombobox (multi mode)', () => {
     });
     expect(onSelect).toHaveBeenCalledTimes(2);
 
-    const pills = within(field).getAllByRole('button', {
-      name: /^Remove /
-    });
+    const pills = screen.getAllByRole('button', { name: /^Remove / });
     expect(pills).toHaveLength(2);
+    for (const pill of pills) {
+      expect(field.contains(pill)).toBe(false);
+    }
 
     fireEvent.click(screen.getByRole('option', { name: /Acme Corp/ }));
 
@@ -230,6 +234,58 @@ describe('AsyncCombobox (multi mode)', () => {
     expect(
       screen.getByRole('option', { name: /Beta Health/ })
     ).toBeInTheDocument();
+  });
+});
+
+describe('AsyncCombobox (field layout)', () => {
+  it('renders a visible label tied to the trigger and an optional hint line', () => {
+    render(
+      <Harness options={[ACME]} hint='The institution that owns the study.' />
+    );
+
+    expect(screen.getByLabelText('Organization')).toBe(
+      screen.getByRole('combobox', { name: 'Organization' })
+    );
+    expect(
+      screen.getByText('The institution that owns the study.')
+    ).toBeInTheDocument();
+  });
+
+  it('renders multi-select chips below the field row with muted styling', () => {
+    render(
+      <Harness multiple options={[ACME, BETA]} initialSelected={[ACME, BETA]} />
+    );
+
+    const field = screen
+      .getByRole('combobox', { name: 'Organization' })
+      .closest('[data-slot="async-combobox-field"]') as HTMLElement;
+    const chips = document.querySelector(
+      '[data-slot="async-combobox-chips"]'
+    ) as HTMLElement;
+
+    expect(field.contains(chips)).toBe(false);
+
+    const removeButtons = within(chips).getAllByRole('button', {
+      name: /^Remove /
+    });
+    expect(removeButtons).toHaveLength(2);
+
+    for (const removeButton of removeButtons) {
+      const chip = removeButton.parentElement as HTMLElement;
+      expect(chip).toHaveClass('bg-muted');
+      expect(chip).toHaveClass('border-border');
+      expect(chip).not.toHaveClass('bg-secondary');
+    }
+  });
+
+  it('keeps the trigger full width in multiple mode with two selected options', () => {
+    render(
+      <Harness multiple options={[ACME, BETA]} initialSelected={[ACME, BETA]} />
+    );
+
+    expect(screen.getByRole('combobox', { name: 'Organization' })).toHaveClass(
+      'w-full'
+    );
   });
 });
 
