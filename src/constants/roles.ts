@@ -8,3 +8,9 @@ export const Roles = {
   ClinicAdmin: 'Clinic Admin',
   Researcher: 'Researcher'
 } as const;
+
+/** Roles a session can bootstrap with (every role except Guest). */
+export type UserRole = Exclude<
+  (typeof Roles)[keyof typeof Roles],
+  typeof Roles.Guest
+>;
