@@ -99,6 +99,7 @@ const INVITE_RESULT: ResearcherInviteResult = {
 };
 
 interface HarnessProps {
+  readonly hint?: string;
   readonly onPick: (option: CollaboratorResearcher) => void;
   readonly onRemove?: (id: string) => void;
 }
@@ -109,7 +110,7 @@ interface HarnessProps {
  * @param props - spy handlers.
  * @returns The rendered field harness.
  */
-function Harness({ onPick, onRemove }: HarnessProps): ReactNode {
+function Harness({ hint, onPick, onRemove }: HarnessProps): ReactNode {
   const [selected, setSelected] = useState<CollaboratorResearcher[]>([]);
 
   return (
@@ -117,6 +118,7 @@ function Harness({ onPick, onRemove }: HarnessProps): ReactNode {
       <CollaboratorResearcherField
         id='collaborators'
         label='Collaborating researchers'
+        hint={hint}
         selected={selected}
         onPick={option => {
           setSelected(previous => [
@@ -162,6 +164,19 @@ describe('CollaboratorResearcherField', () => {
   beforeEach(() => {
     lookupResearcherByEmailMock.mockReset();
     lookupResearcherByEmailMock.mockResolvedValue(RESEARCHER_LOOKUP);
+  });
+
+  it('renders the passed hint under the label', () => {
+    render(
+      <Harness
+        hint='Konsulin researchers who get full data access.'
+        onPick={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.getByText('Konsulin researchers who get full data access.')
+    ).toBeInTheDocument();
   });
 
   it('lists one row per affiliation and picks the practitioner role id', async () => {

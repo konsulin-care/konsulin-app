@@ -29,6 +29,8 @@ export interface CollaboratorResearcherFieldProps {
   readonly id: string;
   /** Field label, also the accessible name of the trigger. */
   readonly label: string;
+  /** Optional muted helper line rendered under the label. */
+  readonly hint?: string;
   /** Current picks, rendered as pills inside the field. */
   readonly selected: readonly CollaboratorResearcher[];
   /** Called with the picked researcher. */
@@ -115,12 +117,13 @@ function toRows(
  * email offers an invite row that opens the invite dialog. A successful
  * invite emits the first returned affiliation as a new pick.
  *
- * @param props - field id, label, current picks and the pick/remove handlers
+ * @param props - field id, label, optional hint, current picks and the pick/remove handlers
  * @returns The combobox field with its invite dialog.
  */
 export default function CollaboratorResearcherField({
   id,
   label,
+  hint,
   selected,
   onPick,
   onRemove
@@ -185,6 +188,7 @@ export default function CollaboratorResearcherField({
       <AsyncCombobox
         id={id}
         label={label}
+        hint={hint}
         placeholder={t('parties.researcher_email_placeholder')}
         multiple
         selected={selectedOptions}

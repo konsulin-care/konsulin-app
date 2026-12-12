@@ -53,6 +53,7 @@ function makeRorResults(count: number) {
 
 interface HarnessProps {
   readonly multiple?: boolean;
+  readonly hint?: string;
   readonly initialSelected?: OrganizationOption[];
   readonly onPick: (option: OrganizationOption) => void;
   readonly onRemove?: (id: string) => void;
@@ -66,6 +67,7 @@ interface HarnessProps {
  */
 function Harness({
   multiple = false,
+  hint,
   initialSelected = [],
   onPick,
   onRemove
@@ -78,6 +80,7 @@ function Harness({
       <OrganizationCombobox
         id='sponsor-org'
         label='Sponsor organization'
+        hint={hint}
         multiple={multiple}
         selected={selected}
         onPick={option => {
@@ -112,6 +115,19 @@ describe('OrganizationCombobox', () => {
     ]);
     searchRor.mockResolvedValue([ROR_ONLY]);
     findOrganizationsByRorIds.mockResolvedValue(new Map());
+  });
+
+  it('renders the passed hint under the label', () => {
+    render(
+      <Harness
+        hint='The institution that owns the study.'
+        onPick={vi.fn<(option: OrganizationOption) => void>()}
+      />
+    );
+
+    expect(
+      screen.getByText('The institution that owns the study.')
+    ).toBeInTheDocument();
   });
 
   it('picks a ROR-only organization as a pending pill and closes the list', async () => {

@@ -20,6 +20,8 @@ export interface OrganizationComboboxProps {
   readonly id: string;
   /** Field label, also the accessible name of the trigger. */
   readonly label: string;
+  /** Optional muted helper line rendered under the label. */
+  readonly hint?: string;
   /** Single-select sponsor mode (default) or multi-select collaborators. */
   readonly multiple?: boolean;
   /** Current picks, rendered as pills inside the field. */
@@ -54,12 +56,13 @@ function toComboboxOption(option: OrganizationOption): AsyncComboboxOption {
  * brand new organization through the add dialog; picking it emits a pending
  * option.
  *
- * @param props - field id, label, mode, current picks and the pick/remove handlers
+ * @param props - field id, label, optional hint, mode, current picks and the pick/remove handlers
  * @returns The combobox field with its search list and add dialog.
  */
 export default function OrganizationCombobox({
   id,
   label,
+  hint,
   multiple = false,
   selected,
   onPick,
@@ -121,6 +124,7 @@ export default function OrganizationCombobox({
       <AsyncCombobox
         id={id}
         label={label}
+        hint={hint}
         placeholder={t('parties.search_placeholder')}
         multiple={multiple}
         selected={selectedOptions}
