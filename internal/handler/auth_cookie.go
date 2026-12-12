@@ -35,6 +35,16 @@ type authCookieRequest struct {
 
 var errMissingUserID = errors.New("missing required field: userId")
 
+// roleInList reports whether role is present in roles.
+func roleInList(roles []string, role string) bool {
+	for _, r := range roles {
+		if r == role {
+			return true
+		}
+	}
+	return false
+}
+
 // sessionLifetime mirrors the SuperTokens default session expiry (30 days) so
 // the auth cookie never independently expires while the underlying session is
 // still valid. The cookie is still refreshed on every page load via the
@@ -90,20 +100,26 @@ func handleSetAuthCookie(w http.ResponseWriter, r *http.Request, opts AuthCookie
 		return
 	}
 
+	sessRoles := verified.Roles
+	if len(req.Roles) > 0 {
+		sessRoles = req.Roles
+	}
+	sessRole := verified.Role
+	if req.Role != "" {
+		sessRole = req.Role
+		// A role the account does not hold would misrepresent it, so the
+		// server-side token role wins instead of the posted value.
+		if !roleInList(sessRoles, req.Role) {
+			slog.Warn("auth cookie: posted role is not granted",
+				"userId", req.UserID, "role", req.Role, "roles", sessRoles)
+			sessRole = verified.Role
+		}
+	}
+
 	sess := &session.Session{
-		UserID: verified.UserID,
-		Roles: func() []string {
-			if len(req.Roles) > 0 {
-				return req.Roles
-			}
-			return verified.Roles
-		}(),
-		Role: func() string {
-			if req.Role != "" {
-				return req.Role
-			}
-			return verified.Role
-		}(),
+		UserID:          verified.UserID,
+		Roles:           sessRoles,
+		Role:            sessRole,
 		FHIRID:          req.FHIRID,
 		ProfileComplete: req.ProfileComplete,
 		FullName:        req.FullName,

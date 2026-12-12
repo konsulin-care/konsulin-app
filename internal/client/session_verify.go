@@ -31,9 +31,14 @@ type jwtPayload struct {
 }
 
 // activeRoleFrom returns the highest-priority role from the list.
-// Priority: Practitioner > ClinicAdmin > Patient.
-// Matches the frontend selection logic in auth-helpers.ts and auth.ts.
+// Priority: Researcher > Practitioner > ClinicAdmin > Patient.
+// Matches ROLE_PRIORITY in src/utils/role-priority.ts.
 func activeRoleFrom(roles []string) string {
+	for _, r := range roles {
+		if r == "Researcher" {
+			return "Researcher"
+		}
+	}
 	for _, r := range roles {
 		if r == "Practitioner" {
 			return "Practitioner"
