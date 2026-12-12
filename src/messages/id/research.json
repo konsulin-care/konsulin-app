@@ -64,6 +64,7 @@
   "questionnaire_search_placeholder": "Cari kuesioner...",
   "upload_custom": "Unggah Kuesioner Kustom",
   "selected_count": "Terpilih ({count})",
+  "selected_minutes": "sekitar {minutes} menit",
   "batch_configuration": "Konfigurasi Batch",
   "select_all": "Pilih semua",
   "add_batch": "Tambah Batch",

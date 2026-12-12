@@ -64,6 +64,7 @@
   "questionnaire_search_placeholder": "Search questionnaires...",
   "upload_custom": "Upload Custom Questionnaire",
   "selected_count": "Selected ({count})",
+  "selected_minutes": "about {minutes} min",
   "batch_configuration": "Batch Configuration",
   "select_all": "Select all",
   "add_batch": "Add Batch",

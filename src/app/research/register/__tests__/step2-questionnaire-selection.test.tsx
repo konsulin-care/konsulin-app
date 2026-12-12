@@ -158,6 +158,48 @@ describe('Step2 - Questionnaire Selection', () => {
     expect(within(popover).getByText('3 min · Anxiety')).toBeInTheDocument();
   });
 
+  it('shows the total selected duration next to the selected count', () => {
+    renderWithQuery(
+      <Step2
+        libraryOptions={libraryOptions}
+        selectedIds={['phq9', 'gad7']}
+        onSelect={vi.fn()}
+        onOpenUploadDrawer={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('Selected (2)')).toBeInTheDocument();
+    expect(screen.getByText('about 8 min')).toBeInTheDocument();
+  });
+
+  it('hides the duration total when selected durations sum to zero', () => {
+    renderWithQuery(
+      <Step2
+        libraryOptions={libraryOptions}
+        selectedIds={['whodas']}
+        onSelect={vi.fn()}
+        onOpenUploadDrawer={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByText(/about \d+ min/i)).not.toBeInTheDocument();
+  });
+
+  it('keeps the search placeholder in the trigger while items are selected', () => {
+    renderWithQuery(
+      <Step2
+        libraryOptions={libraryOptions}
+        selectedIds={['phq9', 'gad7']}
+        onSelect={vi.fn()}
+        onOpenUploadDrawer={vi.fn()}
+      />
+    );
+
+    expect(
+      within(screen.getByRole('combobox')).getByText('Search questionnaires...')
+    ).toBeInTheDocument();
+  });
+
   it('upload button is positioned between combobox and selected list', () => {
     renderWithQuery(
       <Step2

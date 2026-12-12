@@ -1,7 +1,5 @@
 'use client';
 
-import Combobox from '@/components/shared/combobox';
-import QuestionnaireChip from '@/components/shared/questionnaire-chip';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -18,7 +16,6 @@ import type {
 } from 'react-hook-form';
 import { FormSection } from '../form-section';
 import type { QuestionnaireOption } from '../shared';
-import { renderOptionWithMetadata } from '../shared-components';
 import type { StudyMetadataFormValues } from '../study-metadata-schema';
 import { StudyPartiesFields } from '../study-parties-fields';
 import type { StudyPartiesFormValues } from '../study-parties-schema';
@@ -168,72 +165,7 @@ export function Step1({
   );
 }
 
-/**
- * Step 2: Questionnaire Selection
- *
- * Combobox at top, upload button below, selected chips at bottom.
- */
-export function Step2({
-  libraryOptions,
-  selectedIds,
-  onSelect,
-  onOpenUploadDrawer
-}: Readonly<{
-  libraryOptions: QuestionnaireOption[];
-  selectedIds: string[];
-  onSelect: (ids: string[]) => void;
-  onOpenUploadDrawer: () => void;
-}>) {
-  const t = useTranslations('research');
-  /** Deselect a questionnaire by its code. */
-  const handleRemove = (code: string) => {
-    onSelect(selectedIds.filter(id => id !== code));
-  };
-
-  return (
-    <FormSection
-      title={t('questionnaire_selection')}
-      hint={t('sections.questionnaires_hint')}
-    >
-      <Combobox
-        multiple
-        options={libraryOptions}
-        value={selectedIds}
-        onSelect={onSelect}
-        placeholder={t('questionnaire_search_placeholder')}
-        searchPlaceholder={t('combobox_search_placeholder')}
-        emptyMessage={t('no_questionnaires')}
-        renderOptionLabel={renderOptionWithMetadata}
-      />
-      <Button type='button' variant='outline' onClick={onOpenUploadDrawer}>
-        {t('upload_custom')}
-      </Button>
-      {selectedIds.length > 0 && (
-        <div className='space-y-2'>
-          <p className='text-sm font-medium'>
-            {t('selected_count', { count: selectedIds.length })}
-          </p>
-          <div className='space-y-2'>
-            {selectedIds.map(id => {
-              const option = libraryOptions.find(q => q.code === id);
-              return (
-                <QuestionnaireChip
-                  key={id}
-                  name={option?.name ?? id}
-                  duration={option?.duration}
-                  category={option?.category}
-                  onRemove={() => {
-                    handleRemove(id);
-                  }}
-                />
-              );
-            })}
-          </div>
-        </div>
-      )}
-    </FormSection>
-  );
-}
+export { Step2 } from './questionnaire-step';
 
 /**
  * Step 3: Batch Configuration
