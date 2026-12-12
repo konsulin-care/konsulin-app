@@ -19,6 +19,7 @@ vi.mock('supertokens-web-js/recipe/userroles', () => ({
   UserRoleClaim: 'user-role'
 }));
 
+import { Roles } from '@/constants/roles';
 import { hasPendingAssessmentClaimIntent } from '@/utils/redirect-intent';
 import { resolveRole } from '../auth';
 
@@ -49,5 +50,41 @@ describe('resolveRole', () => {
     vi.mocked(hasPendingAssessmentClaimIntent).mockReturnValue(false);
 
     expect(resolveRole(['Patient'])).toBe('Patient');
+  });
+
+  it('resolves a researcher-only account to Researcher', () => {
+    vi.mocked(hasPendingAssessmentClaimIntent).mockReturnValue(false);
+
+    expect(resolveRole([Roles.Researcher])).toBe(Roles.Researcher);
+  });
+
+  it('resolves Patient + Researcher to Researcher', () => {
+    vi.mocked(hasPendingAssessmentClaimIntent).mockReturnValue(false);
+
+    expect(resolveRole([Roles.Patient, Roles.Researcher])).toBe(
+      Roles.Researcher
+    );
+  });
+
+  it('resolves Clinic Admin + Researcher to Researcher', () => {
+    vi.mocked(hasPendingAssessmentClaimIntent).mockReturnValue(false);
+
+    expect(resolveRole([Roles.ClinicAdmin, Roles.Researcher])).toBe(
+      Roles.Researcher
+    );
+  });
+
+  it('resolves Practitioner over Clinic Admin', () => {
+    vi.mocked(hasPendingAssessmentClaimIntent).mockReturnValue(false);
+
+    expect(resolveRole([Roles.ClinicAdmin, Roles.Practitioner])).toBe(
+      Roles.Practitioner
+    );
+  });
+
+  it('keeps Patient for a pending claim intent on a Patient-capable account', () => {
+    vi.mocked(hasPendingAssessmentClaimIntent).mockReturnValue(true);
+
+    expect(resolveRole([Roles.Patient, Roles.Researcher])).toBe(Roles.Patient);
   });
 });

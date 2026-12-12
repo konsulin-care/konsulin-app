@@ -1,9 +1,8 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return, no-console, complexity */
-import { Roles } from '@/constants/roles';
 import { mergeNames } from '@/utils/helper';
 import { isProfileCompleteFromFHIR } from '@/utils/profileCompleteness';
-import { hasPendingAssessmentClaimIntent } from '@/utils/redirect-intent';
 import { roleToFhirResource } from '@/utils/role-fhir';
+import { pickClaimRole } from '@/utils/role-priority';
 import { Patient, Practitioner } from 'fhir/r4';
 import { SessionContextUpdate } from 'supertokens-auth-react/lib/build/recipe/session/types';
 import { getClaimValue } from 'supertokens-auth-react/recipe/session';
@@ -89,21 +88,39 @@ async function postAuthCookieWithLogging(
   }
 }
 
-/** Build the auth cookie payload from user and profile data. */
-function buildAuthPayload(
+/**
+ * Build the auth cookie payload from user and profile data.
+ *
+ * A role the account does not actually hold would misrepresent it, so it is
+ * replaced by the highest-priority granted role (warn-logged).
+ *
+ * @param userId - The SuperTokens user ID.
+ * @param roles - Roles from the SuperTokens role claim.
+ * @param role - The role resolved for this session.
+ * @param profile - The FHIR profile backing the role, if fetched.
+ * @returns The JSON body posted to /auth/cookie.
+ */
+export function buildAuthPayload(
   userId: string,
   roles: string[] | undefined,
   role: string,
   profile: Patient | Practitioner | null
 ): Record<string, unknown> {
+  const granted = Array.isArray(roles) && roles.length > 0 ? roles : [role];
+  let activeRole = role;
+  if (!granted.includes(role)) {
+    console.warn('[auth] refusing to persist un-granted role', role, granted);
+    activeRole = pickClaimRole(granted);
+  }
+
   const email =
     profile?.telecom?.find(item => item.system === 'email')?.value || '';
   const profile_complete = profile ? isProfileCompleteFromFHIR(profile) : false;
 
   return {
     userId,
-    roles: Array.isArray(roles) ? roles : [role],
-    role_name: role,
+    roles: granted,
+    role_name: activeRole,
     email: email || '',
     profile_picture: profile?.photo?.[0]?.url ?? '',
     fullname: profile?.name ? mergeNames(profile?.name) : '',
@@ -125,18 +142,14 @@ async function attemptProfileFetch(
   }
 }
 
-/** Resolve the highest-priority role from SuperTokens role claims. */
+/**
+ * Resolve the highest-priority role from SuperTokens role claims.
+ *
+ * @param roles - Roles from the SuperTokens role claim.
+ * @returns The resolved role name, defaulting to Patient.
+ */
 export function resolveRole(roles: string[] | undefined): string {
-  if (Array.isArray(roles)) {
-    // A guest claiming an assessment result must be linked to the Patient
-    // resource, even when the default priority would pick another role.
-    if (roles.includes(Roles.Patient) && hasPendingAssessmentClaimIntent()) {
-      return Roles.Patient;
-    }
-    if (roles.includes(Roles.Practitioner)) return Roles.Practitioner;
-    if (roles.includes(Roles.ClinicAdmin)) return Roles.ClinicAdmin;
-  }
-  return Roles.Patient;
+  return pickClaimRole(roles);
 }
 
 /**

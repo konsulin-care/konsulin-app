@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unsafe-return */
+/* eslint-disable @typescript-eslint/no-unsafe-return, max-lines */
 import { Roles } from '@/constants/roles';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -15,6 +15,7 @@ vi.mock('@/services/profile', () => ({
 }));
 
 import {
+  buildAuthPayload,
   getAuthCookieSession,
   restoreAuthCookie,
   syncActiveRoleWithCookie
@@ -63,6 +64,23 @@ const makeSession = (userId = 'user-1') =>
     doesSessionExist: true,
     userId
   }) as unknown as Parameters<typeof restoreAuthCookie>[0];
+
+/**
+ * Read the JSON body of the most recent auth-cookie POST.
+ *
+ * @returns The posted payload, or null when no POST happened.
+ */
+function lastPostedAuthPayload(): Record<string, unknown> | null {
+  const fetchMock = globalThis.fetch as unknown as {
+    mock: { calls: Array<[string, RequestInit | undefined]> };
+  };
+  const posts = fetchMock.mock.calls.filter(
+    ([url, init]) => url === '/auth/cookie' && init?.method === 'POST'
+  );
+  const last = posts.at(-1);
+  if (!last?.[1]?.body) return null;
+  return JSON.parse(last[1].body as string) as Record<string, unknown>;
+}
 
 describe('restoreAuthCookie role resolution', () => {
   beforeEach(() => {
@@ -132,6 +150,32 @@ describe('restoreAuthCookie role resolution', () => {
     expect(mockGetProfileByIdentifier).toHaveBeenCalledWith(
       expect.objectContaining({ type: Roles.Patient })
     );
+  });
+
+  it('restores a researcher-only account as Researcher', async () => {
+    mockGetClaimValue.mockResolvedValue([Roles.Researcher]);
+
+    const result = await restoreAuthCookie(makeSession('res-1'));
+
+    expect(result).toBe(true);
+    expect(mockGetProfileByIdentifier).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'Practitioner' })
+    );
+    expect(lastPostedAuthPayload()).toMatchObject({
+      userId: 'res-1',
+      role_name: Roles.Researcher,
+      roles: [Roles.Researcher]
+    });
+  });
+
+  it('restores Patient + Researcher as Researcher', async () => {
+    mockGetClaimValue.mockResolvedValue([Roles.Patient, Roles.Researcher]);
+
+    await restoreAuthCookie(makeSession('res-2'));
+
+    expect(lastPostedAuthPayload()).toMatchObject({
+      role_name: Roles.Researcher
+    });
   });
 
   it('returns false when getClaimValue throws', async () => {
@@ -289,5 +333,50 @@ describe('syncActiveRoleWithCookie', () => {
     const result = await syncActiveRoleWithCookie();
     expect(result).toBe(false);
     expect(switchCalls(fetchMock)).toHaveLength(1);
+  });
+});
+
+describe('buildAuthPayload', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, 'warn').mockImplementation(() => {
+      /* swallow expected warnings */
+    });
+  });
+
+  it('never persists a role the account does not hold', () => {
+    const payload = buildAuthPayload(
+      'res-1',
+      [Roles.Researcher],
+      Roles.Patient,
+      null
+    );
+
+    expect(payload.role_name).toBe(Roles.Researcher);
+    expect(payload.roles).toEqual([Roles.Researcher]);
+    expect(console.warn).toHaveBeenCalledWith(
+      expect.stringContaining('un-granted role'),
+      Roles.Patient,
+      [Roles.Researcher]
+    );
+  });
+
+  it('keeps a granted role untouched', () => {
+    const payload = buildAuthPayload(
+      'pt-1',
+      [Roles.Patient, Roles.Researcher],
+      Roles.Patient,
+      null
+    );
+
+    expect(payload.role_name).toBe(Roles.Patient);
+    expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  it('defaults roles to the resolved role when the claim is missing', () => {
+    const payload = buildAuthPayload('u-1', undefined, Roles.Patient, null); // eslint-disable-line unicorn/no-useless-undefined
+
+    expect(payload.roles).toEqual([Roles.Patient]);
+    expect(payload.role_name).toBe(Roles.Patient);
   });
 });
