@@ -18,6 +18,7 @@ import {
   type StepDefinition,
   type StepState
 } from './step-badge';
+import StepCompact from './step-compact';
 
 /** Props of the wizard step indicator at the top of the study form. */
 export interface StepIndicatorProps {
@@ -122,8 +123,9 @@ function StepItem(props: Readonly<StepItemProps>) {
  * Sticky wizard step indicator for the researcher create/edit study form.
  *
  * Large screens show a vertical rail of icon steps connected by a line.
- * Smaller screens show a compact header with the current step, its progress
- * text and a progress bar. Edit mode links every step to its page; create mode
+ * Smaller screens show a compact bar of icon steps joined by a hairline, the
+ * current step label and the progress text. Edit mode links every step to its
+ * page; create mode
  * links the current and earlier steps and renders later steps disabled.
  *
  * @param props - current page and the pages that carry validation errors
@@ -145,7 +147,14 @@ export default function StepIndicator({
     total: TOTAL_STEPS,
     label: currentLabel
   });
-  const CurrentIcon = currentStep.icon;
+  const compactItems = STEPS.map((step, index) => ({
+    step,
+    label: t(step.labelKey),
+    state: resolveState(index, currentIndex, errorPages.includes(step.page)),
+    enabled: isEdit || index <= currentIndex,
+    current: step.page === page,
+    href: formPageUrl(pathname, searchParams, step.page)
+  }));
 
   return (
     <nav
@@ -153,36 +162,11 @@ export default function StepIndicator({
       aria-label={t('steps.aria')}
       className='bg-background sticky top-0 z-10 border-b py-2 lg:border-b-0 lg:py-0'
     >
-      <div
-        className='bg-background sticky top-0 z-10 space-y-1 lg:hidden'
-        data-testid='step-compact'
-      >
-        <div className='flex items-center gap-2'>
-          <span className='bg-primary text-primary-foreground flex size-7 shrink-0 items-center justify-center rounded-full'>
-            <CurrentIcon className='size-4' aria-hidden={true} />
-          </span>
-          <p
-            className='text-muted-foreground text-xs'
-            data-testid='step-progress'
-          >
-            {progressText}
-          </p>
-        </div>
-        <div
-          role='progressbar'
-          aria-valuemin={1}
-          aria-valuenow={currentIndex + 1}
-          aria-valuemax={TOTAL_STEPS}
-          className='bg-muted h-1 w-full overflow-hidden rounded-full'
-        >
-          <div
-            className='bg-primary h-full transition-all'
-            style={{ width: `${((currentIndex + 1) / TOTAL_STEPS) * 100}%` }}
-          />
-        </div>
+      <div className='bg-background sticky top-0 z-10 lg:hidden'>
+        <StepCompact items={compactItems} progressText={progressText} />
       </div>
 
-      <ol className='hidden lg:flex lg:flex-col'>
+      <ol data-testid='step-rail' className='hidden lg:flex lg:flex-col'>
         {STEPS.map((step, index) => {
           const label = t(step.labelKey);
           const current = step.page === page;

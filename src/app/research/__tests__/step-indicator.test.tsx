@@ -19,24 +19,35 @@ vi.mock('next/navigation', () => ({
 }));
 
 /**
- * Finds a lucide icon svg by its icon class inside a step.
+ * Returns the desktop rail, which is separate from the compact bar.
+ *
+ * @returns The rail list element
+ */
+function rail(): HTMLElement {
+  return screen.getByTestId('step-rail');
+}
+
+/**
+ * Finds a lucide icon svg by its icon class inside a rail step.
  *
  * @param page - Step page whose item is searched
  * @param icon - Lucide icon name, e.g. `file-text`
  * @returns The matching svg element or null
  */
 function stepIcon(page: string, icon: string): Element | null {
-  return screen.getByTestId(`step-${page}`).querySelector(`svg.lucide-${icon}`);
+  return within(rail())
+    .getByTestId(`step-${page}`)
+    .querySelector(`svg.lucide-${icon}`);
 }
 
 /**
- * Finds the circular badge span inside a step item.
+ * Finds the circular badge span inside a rail step item.
  *
  * @param page - Step page whose badge is searched
  * @returns The badge element
  */
 function stepBadge(page: string): Element {
-  const badge = screen
+  const badge = within(rail())
     .getByTestId(`step-${page}`)
     .querySelector('span.rounded-full');
   if (!badge) {
@@ -53,22 +64,23 @@ describe('StepIndicator', () => {
 
   it('renders a label and lucide icon per step and marks the current one', () => {
     render(<StepIndicator page='title' errorPages={[]} />);
+    const list = within(rail());
 
-    expect(screen.getByText('Details')).toBeTruthy();
-    expect(screen.getByText('Questionnaires')).toBeTruthy();
-    expect(screen.getByText('Schedule')).toBeTruthy();
-    expect(screen.getByText('Review')).toBeTruthy();
+    expect(list.getByText('Details')).toBeTruthy();
+    expect(list.getByText('Questionnaires')).toBeTruthy();
+    expect(list.getByText('Schedule')).toBeTruthy();
+    expect(list.getByText('Review')).toBeTruthy();
 
     expect(stepIcon('title', 'file-text')).toBeTruthy();
     expect(stepIcon('questionnaire', 'clipboard-list')).toBeTruthy();
     expect(stepIcon('batch', 'calendar-days')).toBeTruthy();
     expect(stepIcon('review', 'list-checks')).toBeTruthy();
 
-    expect(screen.getByTestId('step-title')).toHaveAttribute(
+    expect(list.getByTestId('step-title')).toHaveAttribute(
       'aria-current',
       'step'
     );
-    expect(screen.getByTestId('step-questionnaire')).not.toHaveAttribute(
+    expect(list.getByTestId('step-questionnaire')).not.toHaveAttribute(
       'aria-current'
     );
   });
@@ -77,6 +89,7 @@ describe('StepIndicator', () => {
     nav.pathname = '/research/edit';
 
     render(<StepIndicator page='questionnaire' errorPages={[]} />);
+    const list = within(rail());
 
     const expectations: [string, string][] = [
       ['step-title', 'title'],
@@ -85,7 +98,7 @@ describe('StepIndicator', () => {
       ['step-review', 'review']
     ];
     for (const [testId, page] of expectations) {
-      const link = screen.getByTestId(testId);
+      const link = list.getByTestId(testId);
       expect(link).toHaveAttribute(
         'href',
         `/research/edit?id=study-1&page=${page}`
@@ -95,17 +108,18 @@ describe('StepIndicator', () => {
 
   it('disables steps after the current one in create mode', () => {
     render(<StepIndicator page='title' errorPages={[]} />);
+    const list = within(rail());
 
-    expect(screen.getByRole('link', { name: /Details/ })).toBeTruthy();
-    expect(screen.queryByRole('link', { name: /Questionnaires/ })).toBeNull();
-    expect(screen.queryByRole('link', { name: /Schedule/ })).toBeNull();
-    expect(screen.queryByRole('link', { name: /Review/ })).toBeNull();
+    expect(list.getByRole('link', { name: /Details/ })).toBeTruthy();
+    expect(list.queryByRole('link', { name: /Questionnaires/ })).toBeNull();
+    expect(list.queryByRole('link', { name: /Schedule/ })).toBeNull();
+    expect(list.queryByRole('link', { name: /Review/ })).toBeNull();
 
-    expect(screen.getByTestId('step-questionnaire')).toHaveAttribute(
+    expect(list.getByTestId('step-questionnaire')).toHaveAttribute(
       'aria-disabled',
       'true'
     );
-    expect(screen.getByTestId('step-review')).toHaveAttribute(
+    expect(list.getByTestId('step-review')).toHaveAttribute(
       'aria-disabled',
       'true'
     );
@@ -113,14 +127,15 @@ describe('StepIndicator', () => {
 
   it('flags errors and completes earlier valid steps', () => {
     render(<StepIndicator page='batch' errorPages={['batch']} />);
+    const list = within(rail());
 
-    const error = screen.getByTestId('step-batch-error');
+    const error = list.getByTestId('step-batch-error');
     expect(error).toBeTruthy();
     expect(error.querySelector('svg.lucide-circle-alert')).toBeTruthy();
     expect(within(error).getByText('Schedule has an error')).toBeTruthy();
-    expect(screen.queryByTestId('step-title-error')).toBeNull();
+    expect(list.queryByTestId('step-title-error')).toBeNull();
 
-    const done = screen.getByTestId('step-title');
+    const done = list.getByTestId('step-title');
     expect(done.querySelector('svg.lucide-circle-check')).toBeTruthy();
     expect(within(done).getByText('completed')).toBeTruthy();
   });
@@ -143,7 +158,7 @@ describe('StepIndicator', () => {
   it('centers connector lines on the badge edges', () => {
     render(<StepIndicator page='title' errorPages={[]} />);
 
-    const connectors = screen.getAllByTestId('step-connector');
+    const connectors = within(rail()).getAllByTestId('step-connector');
     expect(connectors).toHaveLength(3);
     for (const connector of connectors) {
       expect(connector).toHaveClass('left-4.5');
@@ -153,21 +168,56 @@ describe('StepIndicator', () => {
     }
   });
 
-  it('shows the compact header with the current step progress bar', () => {
+  it('lists every compact step as a link named after its label and marks the current one', () => {
+    nav.pathname = '/research/edit';
     render(<StepIndicator page='batch' errorPages={[]} />);
 
-    const header = screen.getByTestId('step-compact');
-    expect(within(header).getByTestId('step-progress')).toHaveTextContent(
+    const header = within(screen.getByTestId('step-compact'));
+    const labels: [string, string][] = [
+      ['step-compact-title', 'Details'],
+      ['step-compact-questionnaire', 'Questionnaires'],
+      ['step-compact-batch', 'Schedule'],
+      ['step-compact-review', 'Review']
+    ];
+    for (const [testId, label] of labels) {
+      expect(header.getByTestId(testId)).toHaveAccessibleName(label);
+    }
+    expect(header.getByTestId('step-compact-batch')).toHaveAttribute(
+      'aria-current',
+      'step'
+    );
+    expect(header.getByTestId('step-compact-title')).not.toHaveAttribute(
+      'aria-current'
+    );
+  });
+
+  it('shows the current label and progress text without a progress bar', () => {
+    render(<StepIndicator page='batch' errorPages={[]} />);
+
+    const header = within(screen.getByTestId('step-compact'));
+    expect(header.getByTestId('step-progress')).toHaveTextContent(
       'Step 3 of 4 · Schedule'
     );
-    expect(within(header).getByRole('progressbar')).toHaveAttribute(
-      'aria-valuenow',
-      '3'
+    expect(header.getByText('Schedule')).toBeTruthy();
+    expect(header.queryByRole('progressbar')).toBeNull();
+  });
+
+  it('disables compact steps after the current one in create mode', () => {
+    render(<StepIndicator page='title' errorPages={[]} />);
+
+    const header = within(screen.getByTestId('step-compact'));
+    expect(header.getByTestId('step-compact-title')).toHaveAttribute(
+      'href',
+      '/research/register?id=study-1&page=title'
     );
-    expect(within(header).getByRole('progressbar')).toHaveAttribute(
-      'aria-valuemax',
-      '4'
+    expect(header.queryByRole('link', { name: 'Questionnaires' })).toBeNull();
+    expect(header.getByTestId('step-compact-questionnaire')).toHaveAttribute(
+      'aria-disabled',
+      'true'
     );
-    expect(header.querySelector('svg.lucide-calendar-days')).toBeTruthy();
+    expect(header.getByTestId('step-compact-review')).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    );
   });
 });
