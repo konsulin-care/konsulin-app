@@ -188,6 +188,26 @@ describe('StudyPartiesFields', () => {
     expect(contact).toHaveTextContent('lead@konsulin.care');
   });
 
+  it('renders a translated hint under each party field', () => {
+    render(<Harness />);
+
+    expect(
+      screen.getByText(
+        "The institution that owns the study. Participants see it as the study's group. Its members get full data access."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Konsulin researchers who get full data access. Only you can edit the study.'
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Partners that recruit through their own link. They see only the participants they recruited.'
+      )
+    ).toBeInTheDocument();
+  });
+
   it('renders the locked principal investigator as static text without a select', () => {
     render(<Harness piLocked />);
 

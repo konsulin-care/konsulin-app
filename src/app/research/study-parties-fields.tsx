@@ -177,6 +177,7 @@ export function StudyPartiesFields({
               <OrganizationCombobox
                 id='parties-sponsor'
                 label={t('parties.sponsor')}
+                hint={t('parties.sponsor_hint')}
                 selected={selected}
                 onPick={option =>
                   handleOrganizationPick(option, field.onChange)
@@ -200,6 +201,7 @@ export function StudyPartiesFields({
               <CollaboratorResearcherField
                 id='parties-collaborator-researchers'
                 label={t('parties.collaborating_researchers')}
+                hint={t('parties.collaborating_researchers_hint')}
                 selected={toSelectedResearchers(ids)}
                 onPick={option => {
                   rememberName(option);
@@ -223,6 +225,7 @@ export function StudyPartiesFields({
               <OrganizationCombobox
                 id='parties-collaborator-organizations'
                 label={t('parties.collaborating_organizations')}
+                hint={t('parties.collaborating_organizations_hint')}
                 multiple
                 selected={toSelectedOptions(ids)}
                 onPick={option =>
