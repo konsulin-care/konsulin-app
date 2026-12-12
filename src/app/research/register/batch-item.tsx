@@ -85,6 +85,9 @@ export function BatchItem({
   const t = useTranslations('research');
   const hasQuestionnaires = availableQuestionnaires.length > 0;
   const selectedCount = batchValues.questionnaireIds.length;
+  const selectedNames = batchValues.questionnaireIds
+    .map(id => availableQuestionnaires.find(q => q.code === id)?.name ?? id)
+    .join(', ');
   const summary =
     selectedCount > 0
       ? t('batch_selected_count', {
@@ -147,25 +150,25 @@ export function BatchItem({
           <Label>{t('questionnaires_label')}</Label>
           {isLocked ? (
             <p className='text-charcoal-700 text-sm'>
-              {batchValues.questionnaireIds
-                .map(
-                  id =>
-                    availableQuestionnaires.find(q => q.code === id)?.name ?? id
-                )
-                .join(', ') || t('none_assigned')}
+              {selectedNames || t('none_assigned')}
             </p>
           ) : (
-            <Combobox
-              multiple
-              options={availableQuestionnaires}
-              value={batchValues.questionnaireIds}
-              onSelect={handleQuestionnaireSelect}
-              summary={summary}
-              placeholder={t('add_questionnaire_placeholder')}
-              searchPlaceholder={t('combobox_search_placeholder')}
-              emptyMessage={t('no_questionnaires')}
-              renderOptionLabel={renderOptionWithMetadata}
-            />
+            <div className='space-y-1'>
+              <Combobox
+                multiple
+                options={availableQuestionnaires}
+                value={batchValues.questionnaireIds}
+                onSelect={handleQuestionnaireSelect}
+                summary={summary}
+                placeholder={t('add_questionnaire_placeholder')}
+                searchPlaceholder={t('combobox_search_placeholder')}
+                emptyMessage={t('no_questionnaires')}
+                renderOptionLabel={renderOptionWithMetadata}
+              />
+              {selectedNames && (
+                <p className='text-muted-foreground text-sm'>{selectedNames}</p>
+              )}
+            </div>
           )}
         </div>
       )}
