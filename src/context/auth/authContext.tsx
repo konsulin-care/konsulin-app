@@ -1,7 +1,7 @@
 /* eslint-disable max-lines */
 'use client';
 
-import { Roles } from '@/constants/roles';
+import { Roles, type UserRole } from '@/constants/roles';
 import { dbGet, dbSet, migrateLocalStorage, STORES } from '@/lib/indexeddb';
 import { clearQueryCache } from '@/lib/query-persistence/clear';
 import { ensureAnonymousSession } from '@/services/anonymous-session';
@@ -46,9 +46,6 @@ interface ContextProps {
   refreshProfiles?: () => Promise<void>;
 }
 
-type UserRole =
-  typeof Roles.Practitioner | typeof Roles.ClinicAdmin | typeof Roles.Patient;
-
 // skipcq: JS-W1042 - createContext requires a default value per React API
 const AuthContext = createContext<ContextProps | undefined>(undefined);
 
@@ -64,12 +61,19 @@ function clearQueryCacheInBackground(): void {
   );
 }
 
-/** Resolve the active user role from cookie or SuperTokens claims. */
-export function resolveActiveRole(
-  cookieRole: string | undefined,
-  superTokensRoles: string[] | undefined
-): UserRole {
-  return resolveActiveRoleHelper(cookieRole, superTokensRoles);
+/**
+ * Resolve the active user role from the stored cookie role, the verified
+ * active-role claim and the SuperTokens role list.
+ *
+ * @param params - Role sources; see auth-helpers.resolveActiveRole.
+ * @returns The resolved UserRole.
+ */
+export function resolveActiveRole(params: {
+  cookieRole?: string;
+  claimRole?: string;
+  superTokensRoles?: string[];
+}): UserRole {
+  return resolveActiveRoleHelper(params);
 }
 
 /** Auth provider wrapping the app with session bootstrap and auth state. */
@@ -223,17 +227,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  /** Resolve user role from auth cookie and SuperTokens claims. */
+  /** Resolve user role from auth cookie, verified claim and SuperTokens claims. */
   const resolveUserRoles = async (): Promise<{
     role: UserRole;
     superTokensRoles: string[] | undefined;
   }> => {
     const cookieSession = await getAuthCookieSession();
-    const cookieRole = cookieSession?.role_name;
     const superTokensRoles = await getClaimValue({
       claim: UserRoleClaim
     });
-    const role = resolveActiveRole(cookieRole, superTokensRoles);
+    const role = resolveActiveRole({
+      cookieRole: cookieSession?.role_name,
+      claimRole: cookieSession?.active_role,
+      superTokensRoles
+    });
     return { role, superTokensRoles };
   };
 
