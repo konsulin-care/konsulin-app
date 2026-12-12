@@ -104,11 +104,13 @@ function toResearchBatches(
  * Questionnaire titles of the draft, resolved from the picker options.
  * @param batch - current batch of the draft, if any
  * @param options - questionnaire picker options
+ * @param durations - per-questionnaire minutes of the draft
  * @returns one entry per selected questionnaire id, in batch order
  */
 function questionnaireTitles(
   batch: ResearchBatch | undefined,
-  options: QuestionnaireOption[]
+  options: QuestionnaireOption[],
+  durations: Record<string, number | undefined>
 ): OverviewQuestionnaire[] {
   const titleByCode = new Map(options.map(o => [o.code, o.name]));
   const seen = new Set<string>();
@@ -116,7 +118,11 @@ function questionnaireTitles(
   for (const id of batch?.questionnaireIds ?? []) {
     if (seen.has(id)) continue;
     seen.add(id);
-    entries.push({ id, title: titleByCode.get(id) ?? id });
+    entries.push({
+      id,
+      title: titleByCode.get(id) ?? id,
+      minutes: durations[id]
+    });
   }
   return entries;
 }
@@ -246,7 +252,12 @@ function buildProfile(
   pending: PendingOrganization[]
 ): StudyProfileViewModel {
   const batches = toResearchBatches(values.batches);
-  const currentBatch = pickCurrentBatch(batches, today())?.batch;
+  const pick = pickCurrentBatch(batches, today());
+  const currentBatch = pick?.batch;
+  const answerBatch =
+    pick && batches.length > 1
+      ? { index: pick.index + 1, total: batches.length }
+      : undefined;
   return {
     title: values.title,
     question: values.researchQuestion,
@@ -255,11 +266,13 @@ function buildProfile(
     lead: props.leadName,
     minutes: currentBatch && timeNeeded(currentBatch, props.durations ?? {}),
     kind: currentBatch ? studyKind({ batches, currentBatch }) : undefined,
+    answerBatch,
     whoCanJoin: values.whoCanJoin,
     batches: batches.map(batch => ({ start: batch.start, end: batch.end })),
     questionnaires: questionnaireTitles(
       currentBatch,
-      props.questionnaireOptions ?? []
+      props.questionnaireOptions ?? [],
+      props.durations ?? {}
     ),
     getBack: getBackItems(
       { batches, currentBatch },

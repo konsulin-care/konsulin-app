@@ -15,6 +15,8 @@ export interface StudyProfileViewModel {
   lead?: string;
   minutes?: number;
   kind?: StudyKind;
+  /** 1-based position of the batch a participant answers now. */
+  answerBatch?: { index: number; total: number };
   whoCanJoin?: string;
   batches: ScheduleBatch[];
   questionnaires: OverviewQuestionnaire[];
@@ -87,6 +89,12 @@ export default function StudyProfileView(
   const { profile, mode } = props;
   const isPreview = mode === 'preview';
   const kindFact = isPreview ? previewKindText(profile, t) : undefined;
+  const batchLabel = profile.answerBatch
+    ? t('overview.kind_batch', {
+        index: profile.answerBatch.index,
+        total: profile.answerBatch.total
+      })
+    : undefined;
   return (
     <div className='grid gap-6 lg:grid-cols-3'>
       <div className='order-1 flex flex-col gap-6 lg:col-span-2'>
@@ -108,6 +116,7 @@ export default function StudyProfileView(
           questionnaires={profile.questionnaires}
           getBack={profile.getBack}
           joined={props.joined}
+          batchLabel={batchLabel}
         />
         {kindFact ? (
           <dl className='flex flex-col gap-2 text-sm'>

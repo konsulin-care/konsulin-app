@@ -169,11 +169,39 @@ describe('StudyFormPreview', () => {
     expect(second).toHaveTextContent(formatBatchDate(SECOND_END, 'id'));
 
     const answerHeading = screen.getByRole('heading', {
-      name: 'What you will answer'
+      name: 'What you will answer · Batch 1 of 2'
     });
     const answerSection = within(answerHeading.parentElement as HTMLElement);
     expect(answerSection.getByText('PHQ-2')).toBeTruthy();
+    expect(answerSection.getByText('8 min')).toBeTruthy();
     expect(answerSection.queryByText('Big Five Inventory')).toBeNull();
+  });
+
+  it('names the current batch in the answer heading for multi-batch drafts', async () => {
+    await renderPreview();
+
+    expect(
+      screen.getByRole('heading', {
+        name: 'What you will answer · Batch 1 of 2'
+      })
+    ).toBeTruthy();
+  });
+
+  it('omits the batch label for a single-batch draft', async () => {
+    await renderPreview({
+      ...FORM_VALUES,
+      batches: [
+        {
+          startDate: FIRST_START,
+          endDate: FIRST_END,
+          questionnaireIds: ['phq2']
+        }
+      ]
+    });
+
+    expect(
+      screen.getByRole('heading', { name: 'What you will answer' })
+    ).toBeTruthy();
   });
 
   it('lists the earliest upcoming batch when no batch is open today', async () => {

@@ -19,6 +19,7 @@ const PROFILE: StudyProfileViewModel = {
   lead: 'Dr. Sari',
   minutes: 10,
   kind: { kind: 'repeated', index: 1, total: 2 },
+  answerBatch: { index: 1, total: 2 },
   whoCanJoin: 'Adults 18+',
   batches: [
     { start: '2026-01-01', end: '2026-01-31' },
@@ -54,6 +55,11 @@ describe('StudyProfileView', () => {
     expect(screen.getByText('About 10 minutes')).toBeInTheDocument();
     expect(screen.getByText('Adults 18+')).toBeInTheDocument();
     expect(screen.getByText('Batch 1 of 2')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', {
+        name: 'What you will answer · Batch 1 of 2'
+      })
+    ).toBeInTheDocument();
 
     const first = screen.getByTestId('schedule-row-0');
     expect(first).toHaveTextContent(formatBatchDate('2026-01-01', 'id'));
