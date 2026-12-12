@@ -6,6 +6,7 @@ import { applyStudyProfile } from '@/utils/fhir/study-profile';
 import type { BundleEntry, PlanDefinition, ResearchStudy } from 'fhir/r4';
 import type { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
+import { uniqueIds } from '../questionnaire-pool';
 import { applyStudyParties } from '../study-parties-schema';
 import type { FormData } from './research-form';
 
@@ -40,7 +41,7 @@ function buildPlanEntries(batches: FormData['batches']): PlanEntries {
         title: `Batch ${index + 1}`,
         status: 'active',
         effectivePeriod: { start: batch.startDate, end: batch.endDate },
-        action: batch.questionnaireIds.map(qId => ({
+        action: uniqueIds(batch.questionnaireIds).map(qId => ({
           definitionCanonical: `Questionnaire/${qId}`
         }))
       },

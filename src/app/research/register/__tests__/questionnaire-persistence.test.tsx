@@ -19,7 +19,8 @@ vi.mock('@/services/api', () => ({
         data: {
           entry: [
             { resource: { id: 'phq9', title: 'PHQ-9', status: 'active' } },
-            { resource: { id: 'gad7', title: 'GAD-7', status: 'active' } }
+            { resource: { id: 'gad7', title: 'GAD-7', status: 'active' } },
+            { resource: { id: 'who5', title: 'WHO-5', status: 'active' } }
           ]
         }
       }),
@@ -157,5 +158,82 @@ describe('Questionnaire persistence - dual state bug', () => {
     await waitFor(() => {
       expect(screen.getByText('Selected (1)')).toBeInTheDocument();
     });
+  });
+
+  it('dedupes the pool when two batches hold the same questionnaires', async () => {
+    localStorage.setItem(
+      'research-form-test-practitioner-id',
+      JSON.stringify({
+        ...VALID_FORM_DATA,
+        batches: [
+          { ...VALID_FORM_DATA.batches[0], questionnaireIds: ['phq9', 'gad7'] },
+          { ...VALID_FORM_DATA.batches[0], questionnaireIds: ['phq9', 'gad7'] }
+        ],
+        page: 'questionnaire'
+      })
+    );
+
+    vi.mocked(useSearchParams).mockReturnValue(
+      new URLSearchParams('page=questionnaire') as unknown as ReturnType<
+        typeof useSearchParams
+      >
+    );
+
+    renderWithQuery(<ResearchForm />);
+
+    await waitFor(() => {
+      expect(screen.getAllByText('PHQ-9').length).toBeGreaterThanOrEqual(1);
+    });
+
+    expect(screen.getByText('Selected (2)')).toBeInTheDocument();
+  });
+
+  it('keeps a per-batch removal when a questionnaire is added in step 2', async () => {
+    const user = userEvent.setup();
+
+    localStorage.setItem(
+      'research-form-test-practitioner-id',
+      JSON.stringify({
+        ...VALID_FORM_DATA,
+        batches: [
+          { ...VALID_FORM_DATA.batches[0], questionnaireIds: ['phq9', 'gad7'] },
+          { ...VALID_FORM_DATA.batches[0], questionnaireIds: ['gad7'] }
+        ],
+        page: 'questionnaire'
+      })
+    );
+
+    vi.mocked(useSearchParams).mockReturnValue(
+      new URLSearchParams('page=questionnaire') as unknown as ReturnType<
+        typeof useSearchParams
+      >
+    );
+
+    renderWithQuery(<ResearchForm />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Selected (2)')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('combobox'));
+    await waitFor(() => {
+      expect(screen.getByText('WHO-5')).toBeInTheDocument();
+    });
+    await user.click(screen.getAllByText('WHO-5').at(-1) as HTMLElement);
+
+    await waitFor(
+      () => {
+        const draft = JSON.parse(
+          localStorage.getItem('research-form-test-practitioner-id') ?? '{}'
+        ) as { batches?: Array<{ questionnaireIds: string[] }> };
+        expect(draft.batches?.[0]?.questionnaireIds).toEqual([
+          'phq9',
+          'gad7',
+          'who5'
+        ]);
+        expect(draft.batches?.[1]?.questionnaireIds).toEqual(['gad7', 'who5']);
+      },
+      { timeout: 3000 }
+    );
   });
 });

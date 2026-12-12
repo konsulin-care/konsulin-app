@@ -487,6 +487,41 @@ describe('submitStudy', () => {
     expect(router.push).toHaveBeenCalledWith('/');
   });
 
+  it('dedupes duplicate questionnaire ids within a batch', async () => {
+    const { API, post } = mockAPI();
+    const router = {
+      push: vi.fn()
+    } as unknown as Parameters<typeof submitStudy>[1]['router'];
+    const data: FormData = {
+      title: 'My Study',
+      description: 'Study description',
+      targetParticipants: 10,
+      batches: [
+        {
+          startDate: '2024-01-01',
+          endDate: '2024-02-01',
+          questionnaireIds: ['q1', 'q1', 'q2']
+        }
+      ]
+    };
+
+    await submitStudy(API, {
+      data,
+      storageKey: 'research-form-dedupe-test-user',
+      router,
+      tToast: key => key
+    });
+
+    const bundle = postedBundle(post);
+    const plan = (bundle.entry ?? []).find(
+      entry => entry.resource?.resourceType === 'PlanDefinition'
+    )?.resource as PlanDefinition;
+    expect(plan.action?.map(item => item.definitionCanonical)).toEqual([
+      'Questionnaire/q1',
+      'Questionnaire/q2'
+    ]);
+  });
+
   it('posts a ResearchStudy with the target participants extension', async () => {
     const { API, post } = mockAPI();
     const router = {
