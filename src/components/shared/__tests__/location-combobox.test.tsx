@@ -283,7 +283,7 @@ describe('LocationCombobox', () => {
       expect(onSelect).toHaveBeenCalledWith(['b']);
     });
 
-    it('shows comma-separated labels in trigger for multi-select', () => {
+    it('keeps the placeholder in the trigger instead of joined labels', () => {
       render(
         <LocationCombobox
           multiple
@@ -299,8 +299,9 @@ describe('LocationCombobox', () => {
       );
 
       const trigger = screen.getByRole('combobox');
-      expect(trigger.textContent).toContain('Option A');
-      expect(trigger.textContent).toContain('Option C');
+      expect(trigger.textContent).toBe('Select items');
+      expect(trigger.textContent).not.toContain('Option A');
+      expect(trigger.textContent).not.toContain('Option C');
     });
 
     it('shows placeholder when no items selected in multi-select mode', () => {
