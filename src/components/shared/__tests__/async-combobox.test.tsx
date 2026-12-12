@@ -233,6 +233,29 @@ describe('AsyncCombobox (multi mode)', () => {
   });
 });
 
+describe('AsyncCombobox (trigger a11y wiring)', () => {
+  it('reports collapsed without a list reference while the list is closed', () => {
+    render(<Harness options={[ACME]} />);
+
+    const trigger = screen.getByRole('combobox', { name: 'Organization' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(trigger).not.toHaveAttribute('aria-controls');
+  });
+
+  it('references the rendered listbox while the list is open', async () => {
+    render(<Harness options={[ACME]} />);
+
+    openList();
+    await screen.findByRole('option', { name: /Acme Corp/ });
+
+    const trigger = screen.getByRole('combobox', { name: 'Organization' });
+    const listbox = screen.getByRole('listbox');
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(trigger).toHaveAttribute('aria-controls', listbox.id);
+    expect(listbox.id).not.toBe('');
+  });
+});
+
 describe('AsyncCombobox (list composition)', () => {
   it('renders selected options first with a checkmark, then at most maxResults results, then the footer', async () => {
     const results = makeResults(12);

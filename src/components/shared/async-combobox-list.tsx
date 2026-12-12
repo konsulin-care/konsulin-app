@@ -9,7 +9,7 @@ import {
   CommandList
 } from '@/components/ui/command';
 import { Check } from 'lucide-react';
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, type ReactNode, type Ref } from 'react';
 
 /** A single remote organization/person option shown in the combobox. */
 export interface AsyncComboboxOption {
@@ -20,6 +20,11 @@ export interface AsyncComboboxOption {
 }
 
 export interface AsyncComboboxListProps {
+  /**
+   * Ref to the cmdk listbox element. cmdk generates the listbox id itself and
+   * overwrites any `id` prop, so the caller reads the rendered id from here.
+   */
+  readonly listRef?: Ref<HTMLDivElement>;
   readonly query: string;
   readonly onQueryChange: (query: string) => void;
   readonly placeholder: string;
@@ -77,6 +82,7 @@ function renderRow(
  * selected, capped at `maxResults`, then the caller's footer row.
  */
 export default function AsyncComboboxList({
+  listRef,
   query,
   onQueryChange,
   placeholder,
@@ -111,7 +117,7 @@ export default function AsyncComboboxList({
         onValueChange={onQueryChange}
         placeholder={placeholder}
       />
-      <CommandList aria-busy={loading}>
+      <CommandList ref={listRef} aria-busy={loading}>
         {status}
         <CommandEmpty>{emptyMessage}</CommandEmpty>
         <CommandGroup>

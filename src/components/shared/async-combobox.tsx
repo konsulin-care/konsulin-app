@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/popover';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { ChevronDown, X } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import AsyncComboboxList, {
   type AsyncComboboxListProps,
   type AsyncComboboxOption
@@ -77,6 +77,17 @@ export default function AsyncCombobox(props: AsyncComboboxProps): ReactNode {
   const [open, setOpen] = useState(false);
   const isMobile = useMediaQuery(MOBILE_QUERY);
   const host = useAppDrawerHost();
+  // cmdk generates the listbox id and overwrites any id prop, so the trigger's
+  // aria-controls is filled in from the rendered element when the list mounts.
+  // Radix mounts the popover content after the open render, so a callback ref
+  // is used instead of an effect keyed on `open`.
+  const [listboxId, setListboxId] = useState<string>();
+
+  /** Capture the generated listbox id once the list node is attached. */
+  const attachList = useCallback((node: HTMLDivElement | null): void => {
+    if (!node) return;
+    setListboxId(current => (current === node.id ? current : node.id));
+  }, []);
 
   // Suspend the host AppDrawer while the mobile sheet is open above it. Every
   // close path (pick, drag, Escape, backdrop) funnels through `setOpen`, so one
@@ -101,6 +112,7 @@ export default function AsyncCombobox(props: AsyncComboboxProps): ReactNode {
   };
 
   const listProps: AsyncComboboxListProps = {
+    listRef: attachList,
     query,
     onQueryChange,
     placeholder,
@@ -121,6 +133,8 @@ export default function AsyncCombobox(props: AsyncComboboxProps): ReactNode {
       id={id}
       role='combobox'
       aria-expanded={open}
+      aria-controls={open ? listboxId : undefined}
+      aria-haspopup='listbox'
       aria-label={label}
       className='text-muted-foreground flex h-8 min-w-0 flex-1 items-center justify-between gap-2 rounded-md px-1 text-left text-sm outline-none'
       onClick={() => {
