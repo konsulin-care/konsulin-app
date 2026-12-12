@@ -50,7 +50,7 @@ const FIELD_CLASS_NAME =
 
 /** Full-width trigger row; never shrinks to share space with chips. */
 const TRIGGER_CLASS_NAME =
-  'text-muted-foreground flex h-11 w-full min-w-0 flex-1 items-center justify-between gap-2 rounded-md px-1 text-left text-sm outline-none';
+  'flex h-11 w-full min-w-0 flex-1 items-center justify-between gap-2 rounded-md px-1 text-left text-sm outline-none';
 
 /** Muted chip with a hairline border; never uses the action-button tint. */
 const CHIP_CLASS_NAME =
@@ -146,6 +146,9 @@ export default function AsyncCombobox(props: AsyncComboboxProps): ReactNode {
 
   const singleValue = multiple ? undefined : selected[0];
   const displayValue = singleValue ? singleValue.label : placeholder;
+  const triggerTextClass = singleValue
+    ? 'text-foreground truncate'
+    : 'text-muted-foreground truncate';
 
   const trigger = (
     <button
@@ -161,7 +164,7 @@ export default function AsyncCombobox(props: AsyncComboboxProps): ReactNode {
         setOpen(true);
       }}
     >
-      <span className='truncate'>{displayValue}</span>
+      <span className={triggerTextClass}>{displayValue}</span>
       <ChevronDown className='h-4 w-4 shrink-0 opacity-50' />
     </button>
   );

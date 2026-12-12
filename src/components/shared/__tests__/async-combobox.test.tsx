@@ -154,19 +154,11 @@ describe('AsyncCombobox (mobile sheet)', () => {
 });
 
 describe('AsyncCombobox (single mode)', () => {
-  it('picks a result, closes the list and renders a removable pill', async () => {
-    const onSelect = vi.fn();
-    const onRemove = vi.fn();
-    render(
-      <Harness options={[ACME, BETA]} onSelect={onSelect} onRemove={onRemove} />
-    );
+  it('shows the selected label in the trigger instead of a chip', async () => {
+    render(<Harness options={[ACME, BETA]} />);
 
     openList();
-    const option = await screen.findByRole('option', { name: /Acme Corp/ });
-    fireEvent.click(option);
-
-    expect(onSelect).toHaveBeenCalledTimes(1);
-    expect(onSelect).toHaveBeenCalledWith(ACME);
+    fireEvent.click(await screen.findByRole('option', { name: /Acme Corp/ }));
 
     await waitFor(() => {
       expect(
@@ -174,13 +166,41 @@ describe('AsyncCombobox (single mode)', () => {
       ).not.toBeInTheDocument();
     });
 
+    const trigger = screen.getByRole('combobox', { name: 'Organization' });
+    expect(trigger).toHaveTextContent('Acme Corp');
+    expect(document.querySelector('[data-slot="async-combobox-chips"]')).toBe(
+      null
+    );
+  });
+
+  it('calls onRemove with the selected id when the clear button is clicked', async () => {
+    const onSelect = vi.fn();
+    const onRemove = vi.fn();
+    render(
+      <Harness options={[ACME, BETA]} onSelect={onSelect} onRemove={onRemove} />
+    );
+
+    openList();
+    fireEvent.click(await screen.findByRole('option', { name: /Acme Corp/ }));
+
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSelect).toHaveBeenCalledWith(ACME);
+
     const removeButton = screen.getByRole('button', {
       name: 'Remove Acme Corp'
     });
-    expect(removeButton).toBeInTheDocument();
-
     fireEvent.click(removeButton);
     expect(onRemove).toHaveBeenCalledWith('acme');
+  });
+
+  it('shows the placeholder and no remove button without a selection', () => {
+    render(<Harness options={[ACME, BETA]} />);
+
+    const trigger = screen.getByRole('combobox', { name: 'Organization' });
+    expect(trigger).toHaveTextContent('Search organizations');
+    expect(
+      screen.queryByRole('button', { name: /^Remove / })
+    ).not.toBeInTheDocument();
   });
 });
 
