@@ -8,7 +8,8 @@ import {
   renderCombobox,
   renderMultiCombobox,
   stubDesktopViewport,
-  stubMobileViewport
+  stubMobileViewport,
+  TWO_OPTIONS
 } from './combobox-test-fixtures';
 
 // Locale setup lives in the shared mocks file.
@@ -209,6 +210,66 @@ describe('Combobox (desktop popover)', () => {
 
     expect(onSelect).toHaveBeenCalledWith(['a']);
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  });
+});
+
+describe('Combobox trigger text', () => {
+  it('shows the placeholder instead of joined names in multiple mode', () => {
+    render(
+      <Combobox
+        multiple
+        options={TWO_OPTIONS}
+        value={['a', 'b']}
+        onSelect={vi.fn()}
+        placeholder='Select items'
+      />
+    );
+
+    const trigger = screen.getByRole('combobox');
+    expect(trigger).toHaveTextContent('Select items');
+    expect(trigger).not.toHaveTextContent('Option A');
+    expect(trigger).not.toHaveTextContent('Option B');
+  });
+
+  it('shows the summary text in multiple mode when provided', () => {
+    render(
+      <Combobox
+        multiple
+        options={TWO_OPTIONS}
+        value={['a', 'b']}
+        onSelect={vi.fn()}
+        placeholder='Select items'
+        summary='2 selected'
+      />
+    );
+
+    const trigger = screen.getByRole('combobox');
+    expect(trigger).toHaveTextContent('2 selected');
+    expect(trigger).not.toHaveTextContent('Select items');
+    expect(trigger).not.toHaveTextContent('Option A');
+  });
+
+  it('still shows the selected option name in single mode', () => {
+    renderCombobox({ value: '31' });
+
+    expect(screen.getByRole('combobox')).toHaveTextContent('DKI Jakarta');
+  });
+
+  it('uses h-11 for the multi trigger and keeps h-[56px] for single', () => {
+    const { unmount } = render(
+      <Combobox
+        multiple
+        options={TWO_OPTIONS}
+        value={[]}
+        onSelect={vi.fn()}
+        placeholder='Select items'
+      />
+    );
+    expect(screen.getByRole('combobox').className).toContain('h-11');
+    unmount();
+
+    renderCombobox();
+    expect(screen.getByRole('combobox').className).toContain('h-[56px]');
   });
 });
 
