@@ -123,4 +123,47 @@ describe('fetchDirectory', () => {
           ?.dataUpdatedAt ?? 0)
     ).toBeLessThan(DIRECTORY_STALE_TIME);
   });
+
+  it('returns the referenced Practitioner of a cached PractitionerRole', async () => {
+    queryClient.setQueryData(directoryKey('PractitionerRole', 'role-1'), {
+      resourceType: 'PractitionerRole',
+      id: 'role-1',
+      practitioner: { reference: 'Practitioner/p1' }
+    });
+    queryClient.setQueryData(directoryKey('Practitioner', 'p1'), {
+      resourceType: 'Practitioner',
+      id: 'p1',
+      name: [{ family: 'Doe' }]
+    });
+    const API = makeAPI(() => makeBundle());
+
+    const result = await fetchDirectory(queryClient, API, [
+      'PractitionerRole/role-1'
+    ]);
+
+    expect(API.get).not.toHaveBeenCalled();
+    expect(result.get('Practitioner/p1')).toMatchObject({ id: 'p1' });
+  });
+
+  it('requests the Practitioner of a cached PractitionerRole when not cached', async () => {
+    queryClient.setQueryData(directoryKey('PractitionerRole', 'role-1'), {
+      resourceType: 'PractitionerRole',
+      id: 'role-1',
+      practitioner: { reference: 'Practitioner/p1' }
+    });
+    const API = makeAPI(url =>
+      url.startsWith('/fhir/Practitioner?')
+        ? makeBundle({ resourceType: 'Practitioner', id: 'p1' })
+        : makeBundle()
+    );
+
+    const result = await fetchDirectory(queryClient, API, [
+      'PractitionerRole/role-1'
+    ]);
+
+    expect(
+      vi.mocked(API.get).mock.calls.map(call => String(call[0]))
+    ).toContain('/fhir/Practitioner?_id=p1&_count=100');
+    expect(result.get('Practitioner/p1')).toMatchObject({ id: 'p1' });
+  });
 });

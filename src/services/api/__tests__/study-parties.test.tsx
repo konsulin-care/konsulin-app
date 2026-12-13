@@ -45,6 +45,11 @@ const makeStudy = (id: string): ResearchStudy => ({
   extension: [partyExtension('Organization/org-1')]
 });
 
+const practitionerStudy: ResearchStudy = {
+  ...makeStudy('s2'),
+  extension: [partyExtension('PractitionerRole/role-1')]
+};
+
 const role: PractitionerRole = {
   resourceType: 'PractitionerRole',
   id: 'role-1',
@@ -128,6 +133,39 @@ describe('hydrateStudies', () => {
 describe('useStudyCollaboratorNames', () => {
   beforeEach(() => {
     get.mockReset();
+  });
+
+  it('resolves a practitioner collaborator seeded by hydrateStudies', async () => {
+    get.mockImplementation(async (url: string) => ({
+      data: directoryHandler(url)
+    }));
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } }
+    });
+    await hydrateStudies(client, API, [
+      { study: practitionerStudy, batches: [] }
+    ]);
+    get.mockReset();
+
+    const { result } = renderHook(
+      () => useStudyCollaboratorNames(practitionerStudy),
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        )
+      }
+    );
+
+    await waitFor(() =>
+      expect(result.current.data).toEqual([
+        {
+          reference: 'PractitionerRole/role-1',
+          kind: 'researcher',
+          name: 'Ada Lovelace'
+        }
+      ])
+    );
+    expect(get).not.toHaveBeenCalled();
   });
 
   it('resolves collaborator names for a study', async () => {

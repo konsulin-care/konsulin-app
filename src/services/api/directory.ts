@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import type { AxiosInstance } from 'axios';
-import type { Bundle, Resource } from 'fhir/r4';
+import type { Bundle, PractitionerRole, Resource } from 'fhir/r4';
 
 /** Directory cache entries stay fresh for one hour. */
 export const DIRECTORY_STALE_TIME = 60 * 60_000;
@@ -83,6 +83,42 @@ function readFresh(
 }
 
 /**
+ * Follow the party references of a cached PractitionerRole.
+ *
+ * A fresh target joins the directory immediately; a missing one is queued for
+ * its own fetch chunk. Roles fetched from the network already carry their
+ * includes, so this only covers cache-served roles.
+ *
+ * @param queryClient - TanStack query client holding the directory cache.
+ * @param role - PractitionerRole served from the cache.
+ * @param directory - Map collecting the resolved resources.
+ * @param missing - Per-type id queues for the fetch chunks.
+ */
+function followCachedRole(
+  queryClient: QueryClient,
+  role: PractitionerRole,
+  directory: Map<string, Resource>,
+  missing: Record<DirectoryType, string[]>
+): void {
+  const refs = [role.practitioner?.reference, role.organization?.reference];
+  for (const reference of refs) {
+    if (!reference) continue;
+    const parsed = parseReference(reference);
+    if (!parsed) continue;
+    const key = `${parsed.type}/${parsed.id}`;
+    if (directory.has(key)) continue;
+    const cached = readFresh(queryClient, parsed.type, parsed.id);
+    if (cached) {
+      directory.set(key, cached);
+      continue;
+    }
+    if (!missing[parsed.type].includes(parsed.id)) {
+      missing[parsed.type].push(parsed.id);
+    }
+  }
+}
+
+/**
  * Seed every resource of a bundle, included ones included, into the cache.
  *
  * @param queryClient - TanStack query client holding the directory cache.
@@ -152,15 +188,24 @@ export async function fetchDirectory(
     Organization: []
   };
 
+  const cachedRoles: PractitionerRole[] = [];
+
   for (const reference of new Set(references)) {
     const parsed = parseReference(reference);
     if (!parsed) continue;
     const cached = readFresh(queryClient, parsed.type, parsed.id);
     if (cached) {
       directory.set(`${parsed.type}/${parsed.id}`, cached);
+      if (cached.resourceType === 'PractitionerRole') {
+        cachedRoles.push(cached as PractitionerRole);
+      }
       continue;
     }
     missing[parsed.type].push(parsed.id);
+  }
+
+  for (const role of cachedRoles) {
+    followCachedRole(queryClient, role, directory, missing);
   }
 
   await fetchChunks(
