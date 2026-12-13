@@ -169,7 +169,7 @@ describe('StudyFormPreview', () => {
     expect(second).toHaveTextContent(formatBatchDate(SECOND_END, 'id'));
 
     const answerHeading = screen.getByRole('heading', {
-      name: 'What you will answer · Batch 1 of 2'
+      name: 'What you will answer'
     });
     const answerSection = within(answerHeading.parentElement as HTMLElement);
     expect(answerSection.getByText('PHQ-2')).toBeTruthy();
@@ -177,14 +177,10 @@ describe('StudyFormPreview', () => {
     expect(answerSection.queryByText('Big Five Inventory')).toBeNull();
   });
 
-  it('names the current batch in the answer heading for multi-batch drafts', async () => {
+  it('surfaces the current batch as a key fact for multi-batch drafts', async () => {
     await renderPreview();
 
-    expect(
-      screen.getByRole('heading', {
-        name: 'What you will answer · Batch 1 of 2'
-      })
-    ).toBeTruthy();
+    expect(screen.getByText('Batch 1 of 2')).toBeTruthy();
   });
 
   it('omits the batch label for a single-batch draft', async () => {
