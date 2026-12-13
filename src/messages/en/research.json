@@ -127,7 +127,6 @@
     "joined_with_you": "You and {others} others have taken part.",
     "joined": "{count} people have taken part.",
     "remaining": "Together, we need {remaining} more.",
-    "early_state": "You are among the first to join. We show how many people have joined once the group is large enough that no one can be singled out.",
     "progress": "{count} of {target}",
     "bar_label": "Participant goal",
     "early_invite": "This study is just starting. Your answers help shape its first findings.",
@@ -159,8 +158,6 @@
     "go_to_slide": "Go to slide {index}"
   },
   "overview": {
-    "question_label": "Research question",
-    "answer_heading_batch": "What you will answer · {batch}",
     "item_minutes": "{minutes} min",
     "kicker": "{group} · led by {name}",
     "fact_time": "Time needed",
@@ -174,9 +171,6 @@
     "schedule_heading": "Schedule",
     "answer_heading": "What you will answer",
     "shared": "Shared",
-    "get_back_heading": "What you get back",
-    "get_back_personal": "Your own result right after each questionnaire",
-    "get_back_comparison": "A comparison of your scores across batches",
     "get_back_findings": "The study's findings, in everyday language",
     "status_open": "Open to join",
     "status_needs_you": "Needs you",
@@ -228,7 +222,6 @@
     "ethics_exempt": "Exempt from review",
     "ethics_not_stated": "Not stated",
     "run_by_fallback": "Konsulin",
-    "platform": "Hosted on Konsulin. Answers travel under a random ID, never your name.",
     "contact_button": "Contact the researcher",
     "copy_email": "Copy email",
     "email_copied": "Email copied"

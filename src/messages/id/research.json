@@ -127,7 +127,6 @@
     "joined_with_you": "Anda dan {others} orang lainnya telah berpartisipasi.",
     "joined": "{count} orang telah berpartisipasi.",
     "remaining": "Bersama, kita butuh {remaining} orang lagi.",
-    "early_state": "Anda termasuk yang pertama bergabung. Jumlah peserta ditampilkan setelah kelompoknya cukup besar sehingga tidak ada yang bisa dikenali.",
     "progress": "{count} dari {target}",
     "bar_label": "Target peserta",
     "early_invite": "Studi ini baru dimulai. Jawaban Anda ikut membentuk temuan pertamanya.",
@@ -159,8 +158,6 @@
     "go_to_slide": "Ke slide {index}"
   },
   "overview": {
-    "question_label": "Pertanyaan penelitian",
-    "answer_heading_batch": "Yang akan Anda isi · {batch}",
     "item_minutes": "{minutes} menit",
     "kicker": "{group} · dipimpin {name}",
     "fact_time": "Waktu yang dibutuhkan",
@@ -174,9 +171,6 @@
     "schedule_heading": "Jadwal",
     "answer_heading": "Yang akan Anda isi",
     "shared": "Sudah dibagikan",
-    "get_back_heading": "Yang Anda dapatkan",
-    "get_back_personal": "Hasil Anda sendiri, langsung setelah setiap kuesioner",
-    "get_back_comparison": "Perbandingan skor Anda antar-batch",
     "get_back_findings": "Temuan studi dalam bahasa sehari-hari",
     "status_open": "Terbuka",
     "status_needs_you": "Menunggu Anda",
@@ -228,7 +222,6 @@
     "ethics_exempt": "Dikecualikan dari telaah etik",
     "ethics_not_stated": "Tidak dinyatakan",
     "run_by_fallback": "Konsulin",
-    "platform": "Dijalankan di Konsulin. Jawaban Anda disimpan dengan ID acak, bukan nama Anda.",
     "contact_button": "Hubungi peneliti",
     "copy_email": "Salin email",
     "email_copied": "Email disalin"
