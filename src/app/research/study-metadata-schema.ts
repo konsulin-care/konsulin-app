@@ -6,6 +6,24 @@ import { z } from 'zod';
 export const ETHICS_STATUSES = ['applying', 'approved', 'exempt'] as const;
 
 /**
+ * Shape of an optional extra research question row.
+ *
+ * The output is branded and registered as an opaque react-hook-form type so the
+ * shared edit form's `useFieldArray<FormData>` keeps resolving `batches` only.
+ * The input type stays a plain `{ value: string }`, which is what the metadata
+ * step's own field array uses.
+ */
+const extraQuestionShape = z
+  .object({ value: z.string().trim() })
+  .brand<'extraQuestion'>();
+
+declare module 'react-hook-form' {
+  interface OpaqueTypes {
+    extraQuestion: z.output<typeof extraQuestionShape>;
+  }
+}
+
+/**
  * Validation shape shared by the register and edit study metadata step.
  * The research question is trimmed and must not be empty.
  */
@@ -14,6 +32,7 @@ export const studyMetadataShape = z.object({
     .string()
     .trim()
     .min(1, { message: 'research_question_required' }),
+  extraQuestions: z.array(extraQuestionShape).default([]),
   whoCanJoin: z.string().optional(),
   ethicsStatus: z.enum(ETHICS_STATUSES),
   ethicsReference: z.string().optional(),
@@ -34,6 +53,7 @@ export function metadataFromStudy(
   const profile = readStudyProfile(study, '');
   return {
     researchQuestion: profile.question ?? '',
+    extraQuestions: profile.extraQuestions.map(value => ({ value })),
     whoCanJoin: profile.whoCanJoin,
     ethicsStatus: profile.ethics === 'not-stated' ? 'applying' : profile.ethics,
     ethicsReference: profile.ethicsReference,

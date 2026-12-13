@@ -18,6 +18,7 @@ function Harness() {
   const { register, control } = useForm<StudyMetadataFormValues>({
     defaultValues: {
       researchQuestion: '',
+      extraQuestions: [],
       ethicsStatus: 'applying',
       sharesFindings: false
     }
@@ -106,5 +107,49 @@ describe('TitleStepMetadataFields', () => {
     });
     await user.click(findings);
     expect(formValues().sharesFindings).toBe(true);
+  });
+
+  it('appends an extra question input and removes it again', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    expect(screen.queryByLabelText('Question 2')).toBeNull();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Add another question' })
+    );
+    await user.type(screen.getByLabelText('Question 2'), 'How long?');
+    expect(formValues().extraQuestions).toEqual([{ value: 'How long?' }]);
+
+    await user.click(screen.getByRole('button', { name: 'Remove question 2' }));
+    expect(screen.queryByLabelText('Question 2')).toBeNull();
+    expect(formValues().extraQuestions).toEqual([]);
+  });
+
+  it('numbers further extra questions from 3 upwards', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    const add = screen.getByRole('button', { name: 'Add another question' });
+    await user.click(add);
+    await user.click(add);
+
+    expect(screen.getByLabelText('Question 2')).toBeInTheDocument();
+    expect(screen.getByLabelText('Question 3')).toBeInTheDocument();
+  });
+
+  it('hides the add-question button once four extra questions exist', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    const add = screen.getByRole('button', { name: 'Add another question' });
+    for (let index = 0; index < 4; index += 1) {
+      await user.click(add);
+    }
+
+    expect(formValues().extraQuestions).toHaveLength(4);
+    expect(
+      screen.queryByRole('button', { name: 'Add another question' })
+    ).toBeNull();
   });
 });

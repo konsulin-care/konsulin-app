@@ -55,6 +55,7 @@ describe('studyMetadataShape', () => {
     expect(parsed.whoCanJoin).toBeUndefined();
     expect(parsed.ethicsReference).toBeUndefined();
     expect(parsed.sharesFindings).toBe(false);
+    expect(parsed.extraQuestions).toEqual([]);
   });
 });
 
@@ -69,11 +70,27 @@ describe('metadataFromStudy', () => {
     );
     expect(metadataFromStudy(study)).toEqual({
       researchQuestion: 'Does sleep help?',
+      extraQuestions: [],
       whoCanJoin: 'Adults 18+',
       ethicsStatus: 'approved',
       ethicsReference: 'EC-42',
       sharesFindings: true
     });
+  });
+
+  it('maps objective[1..] names to extraQuestions value entries', () => {
+    const metadata = metadataFromStudy({
+      ...base,
+      objective: [
+        { name: 'Does sleep help?' },
+        { name: 'How long does it take?' },
+        { name: '  Who benefits?  ' }
+      ]
+    });
+    expect(metadata.extraQuestions).toEqual([
+      { value: 'How long does it take?' },
+      { value: 'Who benefits?' }
+    ]);
   });
 
   it('falls back to defaults for a study without metadata', () => {
@@ -86,5 +103,6 @@ describe('metadataFromStudy', () => {
     expect(metadata.ethicsStatus).toBe('applying');
     expect(metadata.ethicsReference).toBeUndefined();
     expect(metadata.sharesFindings).toBe(false);
+    expect(metadata.extraQuestions).toEqual([]);
   });
 });

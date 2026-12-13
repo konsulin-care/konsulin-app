@@ -1,13 +1,15 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslations } from '@/i18n';
+import { Plus, Trash2 } from 'lucide-react';
 import type { Control, FieldErrors, UseFormReturn } from 'react-hook-form';
-import { useController } from 'react-hook-form';
+import { useController, useFieldArray } from 'react-hook-form';
 import {
   ETHICS_STATUSES,
   type StudyMetadataFormValues
@@ -22,16 +24,96 @@ const ETHICS_LABEL_KEYS = {
 
 interface ResearchQuestionFieldProps {
   register: UseFormReturn<StudyMetadataFormValues>['register'];
+  control?: Control<StudyMetadataFormValues>;
   errors: FieldErrors<StudyMetadataFormValues>;
 }
 
+/** Extra questions allowed on top of the required first question. */
+const MAX_EXTRA_QUESTIONS = 4;
+
+/** Number of the first extra question, since the main one is question 1. */
+const FIRST_EXTRA_QUESTION_NUMBER = 2;
+
+interface ExtraQuestionsFieldProps {
+  register: UseFormReturn<StudyMetadataFormValues>['register'];
+  control: Control<StudyMetadataFormValues>;
+}
+
 /**
- * Research question input with its hint in a separate described-by element.
- * @param props - react-hook-form register and errors for the metadata step
+ * Optional research question rows with their add and remove controls.
+ * @param props - react-hook-form register and control for the metadata step
+ * @returns the extra question field array block
+ */
+function ExtraQuestionsField({
+  register,
+  control
+}: Readonly<ExtraQuestionsFieldProps>) {
+  const t = useTranslations('research');
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: 'extraQuestions'
+  });
+  const canAddMore = fields.length < MAX_EXTRA_QUESTIONS;
+
+  return (
+    <>
+      {fields.map((field, index) => {
+        const questionNumber = index + FIRST_EXTRA_QUESTION_NUMBER;
+        const inputId = `metadata-question-${questionNumber}`;
+        return (
+          <div
+            key={field.id}
+            className='animate-in fade-in space-y-2 duration-200 motion-reduce:animate-none'
+          >
+            <div className='flex items-center justify-between gap-2'>
+              <Label htmlFor={inputId}>
+                {t('metadata.extra_question_label', {
+                  index: questionNumber
+                })}
+              </Label>
+              <Button
+                type='button'
+                variant='ghost'
+                size='icon'
+                aria-label={t('metadata.remove_question', {
+                  index: questionNumber
+                })}
+                onClick={() => remove(index)}
+              >
+                <Trash2 aria-hidden='true' className='h-4 w-4' />
+              </Button>
+            </div>
+            <Input
+              id={inputId}
+              {...register(`extraQuestions.${index}.value`)}
+            />
+          </div>
+        );
+      })}
+      {canAddMore && (
+        <Button
+          type='button'
+          variant='ghost'
+          size='sm'
+          onClick={() => append({ value: '' })}
+        >
+          <Plus aria-hidden='true' className='h-4 w-4' />
+          {t('metadata.add_question')}
+        </Button>
+      )}
+    </>
+  );
+}
+
+/**
+ * Research question input with its hint in a separate described-by element,
+ * followed by the optional extra questions field array.
+ * @param props - react-hook-form register, optional control and errors
  * @returns the research question field block
  */
 export function ResearchQuestionField({
   register,
+  control,
   errors
 }: Readonly<ResearchQuestionFieldProps>) {
   const t = useTranslations('research');
@@ -53,6 +135,7 @@ export function ResearchQuestionField({
           {t(errors.researchQuestion.message ?? '')}
         </p>
       )}
+      {control && <ExtraQuestionsField register={register} control={control} />}
     </div>
   );
 }
@@ -185,7 +268,11 @@ export function TitleStepMetadataFields({
         <p className='text-sm font-medium'>{t('metadata.group')}</p>
         <p className='text-foreground text-sm'>{groupName}</p>
       </div>
-      <ResearchQuestionField register={register} errors={errors} />
+      <ResearchQuestionField
+        register={register}
+        control={control}
+        errors={errors}
+      />
       <WhoCanJoinField register={register} />
       <EthicsFields register={register} control={control} />
     </div>
