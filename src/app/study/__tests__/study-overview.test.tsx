@@ -92,6 +92,29 @@ describe('StudyOverview', () => {
     expect(screen.getByText('3 min')).toBeTruthy();
   });
 
+  it('clamps a long description and toggles it with read more', () => {
+    const long = `${'a'.repeat(201)}`;
+    const { container } = render(<StudyOverview description={long} />);
+    expect(container.querySelector('.line-clamp-3')?.textContent).toBe(long);
+    const button = screen.getByRole('button');
+    expect(button.textContent).toBe('Read more');
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(button);
+    expect(screen.getByRole('button').textContent).toBe('Show less');
+    expect(screen.getByRole('button').getAttribute('aria-expanded')).toBe(
+      'true'
+    );
+    expect(container.querySelector('.line-clamp-3')).toBeNull();
+  });
+
+  it('renders a short description in full without a toggle', () => {
+    const short = `${'a'.repeat(200)}`;
+    const { container } = render(<StudyOverview description={short} />);
+    expect(screen.getByText(short)).toBeTruthy();
+    expect(container.querySelector('.line-clamp-3')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
   it('shows the batch label once as a chip and keeps the plain answer heading', () => {
     const qs = [{ id: 'q1', title: 'PHQ' }];
     const { rerender } = render(

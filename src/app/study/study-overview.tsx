@@ -1,5 +1,6 @@
 import { useTranslations } from '@/i18n';
 import { Check } from 'lucide-react';
+import StudyDescription from './study-description';
 import type { GetBackItem, StudyKind } from './study-facts';
 import StudyKeyFacts from './study-key-facts';
 import StudyQuestions from './study-questions';
@@ -74,7 +75,7 @@ export default function StudyOverview(props: Readonly<StudyOverviewProps>) {
       ) : null}
       <StudyQuestions questions={questions} />
       {props.description ? (
-        <p className='text-sm'>{props.description}</p>
+        <StudyDescription description={props.description} />
       ) : null}
       <StudyKeyFacts
         minutes={props.minutes}
