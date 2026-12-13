@@ -8,6 +8,7 @@ import {
   type LucideIcon
 } from 'lucide-react';
 import type { GetBackItem, StudyKind } from './study-facts';
+import StudyQuestions from './study-questions';
 
 export type OverviewStatus = 'open' | 'needs_you' | 'shared' | 'closed';
 
@@ -26,6 +27,7 @@ export interface StudyOverviewProps {
   lead?: string;
   status?: OverviewStatus;
   question?: string;
+  extraQuestions?: string[];
   description?: string;
   minutes?: number;
   kind?: StudyKind;
@@ -66,6 +68,7 @@ function describeKind(
 
 const EMPTY_QUESTIONNAIRES: OverviewQuestionnaire[] = [];
 const EMPTY_GET_BACK: GetBackItem[] = [];
+const EMPTY_QUESTIONS: string[] = [];
 
 /**
  * Shared presentational block for a study (study page and form preview).
@@ -77,6 +80,11 @@ export default function StudyOverview(props: Readonly<StudyOverviewProps>) {
   const Heading = props.headingLevel ?? 'h2';
   const items = props.questionnaires ?? EMPTY_QUESTIONNAIRES;
   const getBack = props.getBack ?? EMPTY_GET_BACK;
+  const extraQuestions = props.extraQuestions ?? EMPTY_QUESTIONS;
+  const questions = [props.question, ...extraQuestions].filter(
+    (question): question is string =>
+      question !== undefined && question.trim().length > 0
+  );
   const kicker =
     props.group && props.lead
       ? t('overview.kicker', { group: props.group, name: props.lead })
@@ -128,14 +136,7 @@ export default function StudyOverview(props: Readonly<StudyOverviewProps>) {
           {props.title}
         </Heading>
       ) : null}
-      {props.question ? (
-        <div className='bg-accent border-ring flex flex-col gap-1 rounded-lg border-l-2 p-4'>
-          <p className='text-muted-foreground text-xs font-semibold tracking-wide uppercase'>
-            {t('overview.question_label')}
-          </p>
-          <p className='text-xl font-semibold'>{props.question}</p>
-        </div>
-      ) : null}
+      <StudyQuestions questions={questions} />
       {props.description ? (
         <p className='text-sm'>{props.description}</p>
       ) : null}

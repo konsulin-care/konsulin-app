@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import StudyOverview from '../study-overview';
 
@@ -48,13 +48,34 @@ describe('StudyOverview', () => {
     expect(container.textContent).toContain('✓');
   });
 
-  it('renders the research question inside a labelled callout', () => {
+  it('renders the research question as a plain subtitle without the label', () => {
     render(<StudyOverview question='Why?' />);
-    const label = screen.getByText('Research question');
-    const callout = label.parentElement;
-    expect(callout).not.toBeNull();
-    expect(callout?.textContent).toContain('Why?');
-    expect(callout?.className).toContain('bg-accent');
+    expect(screen.getByText('Why?')).toBeTruthy();
+    expect(screen.queryByText('Research question')).toBeNull();
+    expect(screen.queryByText('This study asks')).toBeNull();
+  });
+
+  it('renders extra questions and collapses the overflow', () => {
+    const { rerender } = render(
+      <StudyOverview question='Why?' extraQuestions={['How?', 'When?']} />
+    );
+    expect(screen.getByText('This study asks')).toBeTruthy();
+    expect(screen.getAllByRole('listitem')).toHaveLength(3);
+    rerender(
+      <StudyOverview
+        question='Why?'
+        extraQuestions={['How?', 'When?', 'Who?', 'Where?']}
+      />
+    );
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.queryByText('Who?')).toBeNull();
+    fireEvent.click(screen.getByRole('button'));
+    expect(screen.getByText('Who?')).toBeTruthy();
+  });
+
+  it('ignores blank question values', () => {
+    render(<StudyOverview question='Why?' extraQuestions={['', '   ']} />);
+    expect(screen.queryByText('This study asks')).toBeNull();
   });
 
   it('lists questionnaires in order with per-item minutes', () => {
