@@ -139,7 +139,7 @@ export default function StudyProfileView(
           ) : null}
           <StudySchedule batches={profile.batches} />
         </div>
-        <div className='order-2 flex flex-col gap-4 @3xl:col-start-3 @3xl:row-start-1'>
+        <aside className='order-2 flex flex-col gap-4 @3xl:col-start-3 @3xl:row-start-1'>
           <StudyRunBy
             group={profile.group}
             lead={profile.lead}
@@ -150,7 +150,7 @@ export default function StudyProfileView(
             goal={props.goal}
           />
           {props.aside}
-        </div>
+        </aside>
       </div>
     </div>
   );

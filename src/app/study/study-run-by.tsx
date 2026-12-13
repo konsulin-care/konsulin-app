@@ -115,9 +115,12 @@ function ContactBlock({ email }: Readonly<{ email: string }>) {
         </a>
       </Button>
       <div className='flex items-center gap-2'>
-        <p className='text-muted-foreground min-w-0 flex-1 text-xs [overflow-wrap:anywhere]'>
+        <a
+          href={`mailto:${email}`}
+          className='text-muted-foreground min-w-0 flex-1 text-xs [overflow-wrap:anywhere] underline underline-offset-2'
+        >
           {email}
-        </p>
+        </a>
         <Button
           type='button'
           variant='ghost'
