@@ -140,7 +140,7 @@ describe('StudyProfileView', () => {
     ).toBeTruthy();
   });
 
-  it('renders aside content before the run-by facts', () => {
+  it('renders the aside slot after the run-by block', () => {
     render(
       <StudyProfileView
         profile={PROFILE}
@@ -153,7 +153,22 @@ describe('StudyProfileView', () => {
       name: 'Who runs this study'
     });
     expect(
-      aside.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING
+      heading.compareDocumentPosition(aside) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
+  });
+
+  it('uses container-query column classes and no viewport grid classes', () => {
+    const { container } = render(
+      <StudyProfileView profile={PROFILE} mode='participant' />
+    );
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.className).toContain('@container');
+
+    const grid = root.firstElementChild as HTMLElement;
+    expect(grid.className).toContain('@3xl:grid-cols-3');
+
+    const html = container.innerHTML;
+    expect(html).not.toMatch(/\blg:grid/);
+    expect(html).not.toMatch(/\blg:col-/);
   });
 });

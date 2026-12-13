@@ -98,52 +98,59 @@ export default function StudyProfileView(
       })
     : undefined;
   return (
-    <div className='grid gap-6 lg:grid-cols-3'>
-      <div className='order-1 flex flex-col gap-6 lg:col-span-2'>
-        <StudyOverview
-          headingLevel={props.headingLevel}
-          title={fieldText(profile.title, 'preview.title_placeholder', mode, t)}
-          question={fieldText(
-            profile.question,
-            'preview.question_placeholder',
-            mode,
-            t
-          )}
-          extraQuestions={profile.extraQuestions}
-          description={profile.description}
-          group={profile.group}
-          lead={profile.lead}
-          minutes={profile.minutes}
-          kind={isPreview ? undefined : profile.kind}
-          whoCanJoin={profile.whoCanJoin}
-          questionnaires={profile.questionnaires}
-          getBack={profile.getBack}
-          joined={props.joined}
-          batchLabel={batchLabel}
-        />
-        {kindFact ? (
-          <dl className='flex flex-col gap-2 text-sm'>
-            <div>
-              <dt className='text-muted-foreground'>
-                {t('overview.fact_kind')}
-              </dt>
-              <dd>{kindFact}</dd>
-            </div>
-          </dl>
-        ) : null}
-        <StudySchedule batches={profile.batches} />
-      </div>
-      <div className='order-2 flex flex-col gap-4 lg:col-start-3 lg:row-start-1'>
-        {props.aside}
-        <StudyRunBy
-          group={profile.group}
-          lead={profile.lead}
-          collaborators={profile.collaborators}
-          ethics={profile.ethics}
-          ethicsReference={profile.ethicsReference}
-          contactEmail={profile.contactEmail}
-          goal={props.goal}
-        />
+    <div className='@container'>
+      <div className='grid gap-6 @3xl:grid-cols-3'>
+        <div className='order-1 flex flex-col gap-6 @3xl:col-span-2'>
+          <StudyOverview
+            headingLevel={props.headingLevel}
+            title={fieldText(
+              profile.title,
+              'preview.title_placeholder',
+              mode,
+              t
+            )}
+            question={fieldText(
+              profile.question,
+              'preview.question_placeholder',
+              mode,
+              t
+            )}
+            extraQuestions={profile.extraQuestions}
+            description={profile.description}
+            group={profile.group}
+            lead={profile.lead}
+            minutes={profile.minutes}
+            kind={isPreview ? undefined : profile.kind}
+            whoCanJoin={profile.whoCanJoin}
+            questionnaires={profile.questionnaires}
+            getBack={profile.getBack}
+            joined={props.joined}
+            batchLabel={batchLabel}
+          />
+          {kindFact ? (
+            <dl className='flex flex-col gap-2 text-sm'>
+              <div>
+                <dt className='text-muted-foreground'>
+                  {t('overview.fact_kind')}
+                </dt>
+                <dd>{kindFact}</dd>
+              </div>
+            </dl>
+          ) : null}
+          <StudySchedule batches={profile.batches} />
+        </div>
+        <div className='order-2 flex flex-col gap-4 @3xl:col-start-3 @3xl:row-start-1'>
+          <StudyRunBy
+            group={profile.group}
+            lead={profile.lead}
+            collaborators={profile.collaborators}
+            ethics={profile.ethics}
+            ethicsReference={profile.ethicsReference}
+            contactEmail={profile.contactEmail}
+            goal={props.goal}
+          />
+          {props.aside}
+        </div>
       </div>
     </div>
   );
