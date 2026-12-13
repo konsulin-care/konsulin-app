@@ -3,7 +3,7 @@
 import { Label } from '@/components/ui/label';
 import { useTranslations } from '@/i18n';
 import type { ResearcherRole } from '@/services/api/researcher-roles';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { Control } from 'react-hook-form';
 import { Controller, useController, useWatch } from 'react-hook-form';
 import CollaboratorResearcherField from './collaborator-researcher-field';
@@ -14,6 +14,7 @@ import {
   type PendingOrganization
 } from './pending-organization';
 import type { StudyPartiesFormValues } from './study-parties-schema';
+import { useStudyPartyNames } from './use-study-party-names';
 
 /** A named selection reduced to its bare id and display name. */
 interface NamedOption {
@@ -41,7 +42,8 @@ interface StudyPartiesFieldsProps {
  * Only bare ids are written to the form. Organizations picked from the ROR
  * registry that are not stored yet are kept as pending organizations until
  * submit. Names shown in chips come from the search results seen in this
- * session, never from stored values.
+ * session first, then from the stored resources resolved through the directory
+ * cache, and fall back to the raw id.
  *
  * @param props - react-hook-form control, the caller's researcher roles and
  * the principal investigator lock flag
@@ -62,6 +64,35 @@ export function StudyPartiesFields({
   });
   const newOrganizations = newOrganizationsField.value ?? [];
   const contactEmail = useWatch({ control, name: 'contactEmail' }) ?? '';
+  const sponsorOrganizationId = useWatch({
+    control,
+    name: 'sponsorOrganizationId'
+  });
+  const collaboratorRoleIds = useWatch({
+    control,
+    name: 'collaboratorRoleIds'
+  });
+  const collaboratorOrganizationIds = useWatch({
+    control,
+    name: 'collaboratorOrganizationIds'
+  });
+  const partyValues = useMemo<StudyPartiesFormValues>(
+    () => ({
+      principalInvestigatorRoleId: '',
+      contactEmail,
+      sponsorOrganizationId,
+      collaboratorRoleIds: collaboratorRoleIds ?? [],
+      collaboratorOrganizationIds: collaboratorOrganizationIds ?? [],
+      newOrganizations: []
+    }),
+    [
+      contactEmail,
+      sponsorOrganizationId,
+      collaboratorRoleIds,
+      collaboratorOrganizationIds
+    ]
+  );
+  const storedNames = useStudyPartyNames(partyValues);
 
   /** Remember the display name of a picked option for its chip. */
   const rememberName = (option: NamedOption) => {
@@ -99,13 +130,13 @@ export function StudyPartiesFields({
     if (option.pending) addPendingOrganization(option.pending);
   };
 
-  /** Build the combobox selection from bare ids, falling back to the raw id. */
+  /** Build the combobox selection from bare ids, preferring session names. */
   const toSelectedOptions = (ids: readonly string[]): OrganizationOption[] =>
-    ids.map(id => ({ id, name: names[id] ?? id }));
+    ids.map(id => ({ id, name: names[id] ?? storedNames[id] ?? id }));
 
   /** Build the researcher field selection from bare ids and known names. */
   const toSelectedResearchers = (ids: readonly string[]): NamedOption[] =>
-    ids.map(id => ({ id, name: names[id] ?? id }));
+    ids.map(id => ({ id, name: names[id] ?? storedNames[id] ?? id }));
 
   /** Append an id to a selection, ignoring duplicates. */
   const appendId = (ids: readonly string[], id: string): string[] =>

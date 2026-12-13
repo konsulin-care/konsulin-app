@@ -36,6 +36,10 @@ vi.mock('@/services/api/researcher-directory', () => ({
   registerResearcher: vi.fn()
 }));
 
+const useStudyPartyNames = vi.hoisted(() => vi.fn());
+
+vi.mock('@/app/research/use-study-party-names', () => ({ useStudyPartyNames }));
+
 vi.mock('@/hooks/useDebounce', () => ({
   useDebounce: (value: string) => value
 }));
@@ -70,26 +74,32 @@ const RESEARCHER_LOOKUP = {
 /**
  * Renders the field group with a live view of the form values.
  *
- * @param props - optional lock flag and researcher roles for the principal
- * investigator field
+ * @param props - optional lock flag, researcher roles, contact email and stored
+ * party ids used as the form defaults
  * @returns the rendered field group and its value probe
  */
 function Harness({
   piLocked,
   contactEmail = '',
-  researcherRoles = ROLES
+  researcherRoles = ROLES,
+  sponsorOrganizationId,
+  collaboratorRoleIds = [],
+  collaboratorOrganizationIds = []
 }: Readonly<{
   piLocked?: boolean;
   contactEmail?: string;
   researcherRoles?: ResearcherRole[];
+  sponsorOrganizationId?: string;
+  collaboratorRoleIds?: string[];
+  collaboratorOrganizationIds?: string[];
 }>) {
   const { control } = useForm<StudyPartiesFormValues>({
     defaultValues: {
       principalInvestigatorRoleId: '',
       contactEmail,
-      sponsorOrganizationId: undefined,
-      collaboratorRoleIds: [],
-      collaboratorOrganizationIds: [],
+      sponsorOrganizationId,
+      collaboratorRoleIds,
+      collaboratorOrganizationIds,
       newOrganizations: []
     }
   });
@@ -155,6 +165,8 @@ describe('StudyPartiesFields', () => {
     findOrganizationsByRorIds.mockReset();
     searchRor.mockReset();
     lookupResearcherByEmail.mockReset();
+    useStudyPartyNames.mockReset();
+    useStudyPartyNames.mockReturnValue({});
     searchOrganizations.mockResolvedValue([
       { id: 'org-1', name: 'Klinik Sehat Jiwa' }
     ]);
@@ -394,6 +406,51 @@ describe('StudyPartiesFields', () => {
 
     expect(formValues().sponsorOrganizationId).toBeUndefined();
     expect(formValues().newOrganizations).toEqual([]);
+  });
+
+  it('shows the resolved names of stored parties instead of their ids', () => {
+    useStudyPartyNames.mockReturnValue({
+      'org-sponsor': 'Klinik Sehat Jiwa',
+      'org-collab': 'Beta Org',
+      'role-1': 'Budi Santoso'
+    });
+    render(
+      <Harness
+        sponsorOrganizationId='org-sponsor'
+        collaboratorOrganizationIds={['org-collab']}
+        collaboratorRoleIds={['role-1']}
+      />
+    );
+
+    expect(screen.getByText('Klinik Sehat Jiwa')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Remove Klinik Sehat Jiwa' })
+    ).toBeInTheDocument();
+    expect(screen.getByText('Beta Org')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Remove Beta Org' })
+    ).toBeInTheDocument();
+    expect(screen.getByText('Budi Santoso')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Remove Budi Santoso' })
+    ).toBeInTheDocument();
+    expect(screen.queryByText('org-sponsor')).toBeNull();
+    expect(screen.queryByText('org-collab')).toBeNull();
+    expect(screen.queryByText('role-1')).toBeNull();
+  });
+
+  it('falls back to the raw id when the name map does not resolve it', () => {
+    render(
+      <Harness
+        sponsorOrganizationId='org-unknown'
+        collaboratorOrganizationIds={['org-unknown-collab']}
+        collaboratorRoleIds={['role-unknown']}
+      />
+    );
+
+    expect(screen.getByText('org-unknown')).toBeInTheDocument();
+    expect(screen.getByText('org-unknown-collab')).toBeInTheDocument();
+    expect(screen.getByText('role-unknown')).toBeInTheDocument();
   });
 
   it('removing a pending organization pill drops it from newOrganizations', async () => {
