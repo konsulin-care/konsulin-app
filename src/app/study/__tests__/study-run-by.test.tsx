@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { StudyRunBy } from '../study-run-by';
 
 vi.mock('@/i18n', async () => {
@@ -8,8 +8,12 @@ vi.mock('@/i18n', async () => {
   return { useTranslations: createUseTranslationsMock() };
 });
 
+afterEach(() => {
+  vi.clearAllMocks();
+});
+
 describe('StudyRunBy', () => {
-  it('renders the heading with group, lead, collaborators and mailto contact', () => {
+  it('renders the heading, group, lead and collaborators with initials avatars', () => {
     render(
       <StudyRunBy
         group='Alpha Lab'
@@ -26,8 +30,24 @@ describe('StudyRunBy', () => {
     expect(screen.getByText('Dr A')).toBeInTheDocument();
     expect(screen.getByText('Beta Org')).toBeInTheDocument();
     expect(screen.getByText('Dr C')).toBeInTheDocument();
-    const link = screen.getByRole('link', { name: 'team@example.org' });
+
+    const avatars = screen.getAllByTestId('run-by-avatar');
+    expect(avatars).toHaveLength(3);
+    expect(avatars.map(avatar => avatar.textContent)).toEqual([
+      'DA',
+      'BO',
+      'DC'
+    ]);
+
+    const link = screen.getByRole('link', { name: 'Contact the researcher' });
     expect(link).toHaveAttribute('href', 'mailto:team@example.org');
+    expect(screen.getByText('team@example.org')).toBeInTheDocument();
+
+    const ethics = screen.getByText('Approval is being applied for');
+    expect(ethics.closest('[data-tone]')).toHaveAttribute(
+      'data-tone',
+      'warning'
+    );
   });
 
   it('appends the reference only for approved ethics and shows not stated otherwise', () => {
@@ -38,9 +58,13 @@ describe('StudyRunBy', () => {
         ethicsReference='REC-42'
       />
     );
-    expect(
-      screen.getByText('Approved by an ethics committee · REC-42')
-    ).toBeInTheDocument();
+    const approved = screen.getByText(
+      'Approved by an ethics committee · REC-42'
+    );
+    expect(approved.closest('[data-tone]')).toHaveAttribute(
+      'data-tone',
+      'success'
+    );
     rerender(
       <StudyRunBy
         collaborators={[]}
@@ -51,8 +75,45 @@ describe('StudyRunBy', () => {
     expect(
       screen.getByText('Approved by an ethics committee')
     ).toBeInTheDocument();
+    rerender(<StudyRunBy collaborators={[]} ethics='exempt' />);
+    const exempt = screen.getByText('Exempt from review');
+    expect(exempt.closest('[data-tone]')).toHaveAttribute(
+      'data-tone',
+      'neutral'
+    );
     rerender(<StudyRunBy collaborators={[]} ethics='not-stated' />);
-    expect(screen.getByText('Not stated')).toBeInTheDocument();
+    const notStated = screen.getByText('Not stated');
+    expect(notStated.closest('[data-tone]')).toHaveAttribute(
+      'data-tone',
+      'neutral'
+    );
+  });
+
+  it('copies the contact email and announces it', async () => {
+    const writeText = vi
+      .fn<(text: string) => Promise<void>>()
+      .mockResolvedValue();
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+      writable: true
+    });
+    render(
+      <StudyRunBy
+        collaborators={[]}
+        ethics='approved'
+        contactEmail='team@example.org'
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy email' }));
+
+    await waitFor(() =>
+      expect(writeText).toHaveBeenCalledWith('team@example.org')
+    );
+    expect(screen.getByTestId('copy-email-status')).toHaveTextContent(
+      'Email copied'
+    );
   });
 
   it('does not render the platform sentence', () => {

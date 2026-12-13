@@ -90,8 +90,9 @@ describe('StudyProfileView', () => {
       screen.getByText('Approved by an ethics committee · REC-42')
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: 'team@example.org' })
-    ).toBeInTheDocument();
+      screen.getByRole('link', { name: 'Contact the researcher' })
+    ).toHaveAttribute('href', 'mailto:team@example.org');
+    expect(screen.getByText('team@example.org')).toBeInTheDocument();
   });
 
   it('preview mode shows placeholders and repeated rounds, participant mode omits empty fields', () => {
