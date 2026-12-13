@@ -30,6 +30,7 @@ export const EMPTY_FORM: FormData = {
   description: '',
   targetParticipants: undefined,
   researchQuestion: '',
+  extraQuestions: [],
   whoCanJoin: '',
   ethicsStatus: 'applying',
   ethicsReference: '',

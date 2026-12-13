@@ -627,6 +627,45 @@ describe('submitStudy', () => {
     expect(getSharesFindings(study)).toBe(true);
   });
 
+  it('posts the research question followed by the non-blank extra questions', async () => {
+    const { API, post } = mockAPI();
+    const router = {
+      push: vi.fn()
+    } as unknown as Parameters<typeof submitStudy>[1]['router'];
+    const data: FormData = {
+      title: 'My Study',
+      description: 'Study description',
+      researchQuestion: 'Does sleep help?',
+      // @type form input values are plain rows; the resolver brands them
+      extraQuestions: [
+        { value: 'How long?' },
+        { value: '   ' },
+        { value: 'Who benefits?' }
+      ] as FormData['extraQuestions'],
+      batches: [
+        {
+          startDate: '2024-01-01',
+          endDate: '2024-02-01',
+          questionnaireIds: ['q1']
+        }
+      ]
+    };
+
+    await submitStudy(API, {
+      data,
+      storageKey: 'research-form-questions-test-user',
+      router,
+      tToast: key => key
+    });
+
+    const study = postedStudy(postedBundle(post));
+    expect(study.objective?.map(item => item.name)).toEqual([
+      'Does sleep help?',
+      'How long?',
+      'Who benefits?'
+    ]);
+  });
+
   it('posts no sponsor when no sponsor is selected', async () => {
     const { API, post } = mockAPI();
     const router = {

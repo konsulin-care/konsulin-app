@@ -100,6 +100,7 @@ function applyFormProfile(
 ): ResearchStudy {
   const profiled = applyStudyProfile(study, {
     question: data.researchQuestion ?? '',
+    extraQuestions: data.extraQuestions?.map(q => q.value),
     whoCanJoin: data.whoCanJoin?.trim() || undefined,
     ethics: data.ethicsStatus ?? 'applying',
     ethicsReference: data.ethicsReference?.trim() || undefined,
