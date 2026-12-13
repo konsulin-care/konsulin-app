@@ -19,6 +19,15 @@ import {
 } from 'fhir/r4';
 import type { ComponentPropsWithoutRef } from 'react';
 
+/** Format one HumanName as given + family, falling back to its trimmed text. */
+function formatHumanName(item: HumanName): string {
+  const assembled = [...(item.given ?? []), item.family || '']
+    .filter(Boolean)
+    .join(' ')
+    .trim();
+  return assembled || (item.text ?? '').trim();
+}
+
 /** Merge human names with optional qualification code. */
 export const mergeNames = (
   name: HumanName[],
@@ -32,11 +41,9 @@ export const mergeNames = (
       ? qualification?.[0]?.code?.coding?.[0]?.code
       : '';
 
-  const fullName = name
-    .map(item =>
-      [...(item.given ?? []), item.family || ''].filter(Boolean).join(' ')
-    )
-    .join('');
+  // Use the first entry that yields a name instead of concatenating them.
+  const fullName =
+    name.map(item => formatHumanName(item)).find(item => item !== '') ?? '';
 
   return qualificationCode ? `${fullName}, ${qualificationCode}` : fullName;
 };

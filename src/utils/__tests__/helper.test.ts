@@ -3,6 +3,7 @@ import type { Bundle, Patient } from 'fhir/r4';
 import { describe, expect, it } from 'vitest';
 import {
   generateAvatarPlaceholder,
+  mergeNames,
   parseFhirProfile,
   parseMergedSessions
 } from '../helper';
@@ -40,6 +41,34 @@ const mockPatient: Patient = {
   ],
   photo: [{ url: 'https://example.com/photo.jpg' }]
 };
+
+describe('mergeNames', () => {
+  it('returns the HumanName.text when the entry has no given or family name', () => {
+    expect(mergeNames([{ text: 'Lamurian' }])).toBe('Lamurian');
+  });
+
+  it('returns the first non-empty name instead of concatenating entries', () => {
+    expect(
+      mergeNames([
+        { given: ['Aly'], family: 'Lamuri' },
+        { given: ['Aly'], family: 'Lamuri' }
+      ])
+    ).toBe('Aly Lamuri');
+  });
+
+  it('skips empty entries and keeps the qualification suffix', () => {
+    expect(
+      mergeNames(
+        [{ given: [], family: '' }, { text: 'Lamurian' }],
+        [{ code: { coding: [{ code: 'dr' }] } }]
+      )
+    ).toBe('Lamurian, dr');
+  });
+
+  it('returns a dash for an empty name array', () => {
+    expect(mergeNames([])).toBe('-');
+  });
+});
 
 describe('generateAvatarPlaceholder', () => {
   it('returns teal #13c2c2 as backgroundColor when id is provided', () => {

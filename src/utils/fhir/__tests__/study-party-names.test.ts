@@ -214,6 +214,26 @@ describe('collaboratorNames', () => {
     ]);
   });
 
+  it('resolves a text-only Practitioner name through its PractitionerRole', () => {
+    const study = makeStudy('study-1', {
+      collaborators: ['PractitionerRole/role-1']
+    });
+    const textOnly: Practitioner = {
+      resourceType: 'Practitioner',
+      id: 'prac-1',
+      name: [{ text: 'Lamurian' }]
+    };
+    const dir = directory(role('role-1', 'Practitioner/prac-1'), textOnly);
+
+    expect(collaboratorNames(study, dir)).toEqual([
+      {
+        reference: 'PractitionerRole/role-1',
+        kind: 'researcher',
+        name: 'Lamurian'
+      }
+    ]);
+  });
+
   it('returns null names for unresolved references', () => {
     const study = makeStudy('study-1', {
       collaborators: ['Organization/missing', 'PractitionerRole/missing']
