@@ -90,6 +90,7 @@ function buildProfileInput(
   return {
     organizationId: sponsorOrganizationId(study.sponsor),
     question: pick('', data.researchQuestion, study.objective?.[0]?.name),
+    extraQuestions: data.extraQuestions?.map(extra => extra.value),
     whoCanJoin: pick('', trimmed(data.whoCanJoin), getWhoCanJoin(study)),
     ethics: pick('applying', data.ethicsStatus, ethics?.code),
     ethicsReference: pick<string | undefined>(
@@ -237,8 +238,6 @@ export function buildStudyEntry(
     ...study,
     title: data.title,
     description: data.description,
-    status: study.status,
-    principalInvestigator: study.principalInvestigator,
     protocol,
     period: { start: starts[0], end: ends.at(-1) }
   };

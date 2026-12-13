@@ -527,6 +527,50 @@ describe('buildStudyEntry', () => {
     });
   });
 
+  it('writes objective as the research question then edited extra questions', () => {
+    const study = makeStudy({
+      objective: [{ name: 'Original question' }, { name: 'Old extra' }]
+    });
+    const data: FormData = {
+      title: 'Study',
+      description: 'Desc',
+      researchQuestion: 'Edited question',
+      extraQuestions: [
+        { value: 'Extra one' },
+        { value: '  ' },
+        { value: 'Extra two' }
+      ] as FormData['extraQuestions'],
+      batches: [makeBatch()]
+    };
+
+    const entry = buildStudyEntry(study, ['plan-1'], new Map(), data);
+
+    expect(entry.resource.objective).toEqual([
+      { name: 'Edited question' },
+      { name: 'Extra one' },
+      { name: 'Extra two' }
+    ]);
+  });
+
+  it('keeps stored objective[1..] when extraQuestions is undefined', () => {
+    const study = makeStudy({
+      objective: [{ name: 'Original question' }, { name: 'Stored extra' }]
+    });
+    const data: FormData = {
+      title: 'Study',
+      description: 'Desc',
+      researchQuestion: 'Edited question',
+      batches: [makeBatch()]
+    };
+
+    const entry = buildStudyEntry(study, ['plan-1'], new Map(), data);
+
+    expect(entry.resource.objective).toEqual([
+      { name: 'Edited question' },
+      { name: 'Stored extra' }
+    ]);
+  });
+
   it('derives period from all batch dates', () => {
     const study = makeStudy();
     const data: FormData = {
@@ -624,5 +668,25 @@ describe('mapToFormData', () => {
     );
 
     expect(result.newOrganizations).toEqual([]);
+  });
+
+  it('maps stored objective[1..] names into extraQuestions defaults', () => {
+    const result = mapToFormData(
+      makeStudy({
+        objective: [
+          { name: 'Main question?' },
+          { name: 'Second question?' },
+          { name: '  ' },
+          { name: 'Third question?' }
+        ]
+      }),
+      [makePlan()]
+    );
+
+    expect(result.researchQuestion).toBe('Main question?');
+    expect(result.extraQuestions).toEqual([
+      { value: 'Second question?' },
+      { value: 'Third question?' }
+    ]);
   });
 });

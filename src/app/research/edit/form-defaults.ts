@@ -107,6 +107,9 @@ export function mapToFormData(
     description: study.description ?? '',
     targetParticipants: getResearchTarget(study) ?? undefined,
     researchQuestion: metadata.researchQuestion,
+    // Stored questions map to plain rows; the branded output type only guards
+    // react-hook-form's field array typing and carries no runtime effect.
+    extraQuestions: metadata.extraQuestions as FormData['extraQuestions'],
     whoCanJoin: metadata.whoCanJoin,
     ethicsStatus: metadata.ethicsStatus,
     ethicsReference: metadata.ethicsReference,
