@@ -34,7 +34,7 @@ function Fact({
 
 /**
  * Presents who runs a study: research group, lead, collaborators, ethics
- * status with optional reference, contact email and the platform line.
+ * status with optional reference and contact email.
  * @param props - run-by facts and an optional goal slot
  * @returns the run-by block
  */
@@ -83,9 +83,6 @@ export function StudyRunBy({
           </Fact>
         ) : null}
       </dl>
-      <p className='text-muted-foreground text-sm'>
-        {t('side_facts.platform')}
-      </p>
     </aside>
   );
 }

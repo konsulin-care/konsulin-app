@@ -1,8 +1,9 @@
+import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { useTranslations } from '@/i18n';
 import { cn } from '@/lib/utils';
 import type { LucideIcon } from 'lucide-react';
-import { Lightbulb, Sparkles, TrendingUp } from 'lucide-react';
+import { Lightbulb, ShieldCheck, Sparkles, TrendingUp } from 'lucide-react';
 import type { GetBackItem } from './study-facts';
 
 export interface StudyBenefitsProps {
@@ -16,7 +17,8 @@ const BENEFIT_ICONS: Record<GetBackItem, LucideIcon> = {
 };
 
 /**
- * Renders the study benefits as outcome cards with a tinted icon each.
+ * Renders the study benefits as outcome cards with a tinted icon each,
+ * followed by the anonymity badge.
  * @param props - get-back item keys in display order
  * @returns the benefits section, or null when there are no items
  */
@@ -58,6 +60,14 @@ export default function StudyBenefits(props: Readonly<StudyBenefitsProps>) {
           );
         })}
       </div>
+      <Badge
+        variant='secondary'
+        data-testid='benefit-anonymous-badge'
+        className='gap-1.5 self-start py-1'
+      >
+        <ShieldCheck aria-hidden='true' className='h-3.5 w-3.5' />
+        {t('overview.anonymous_badge')}
+      </Badge>
     </section>
   );
 }

@@ -55,6 +55,19 @@ describe('StudyRunBy', () => {
     expect(screen.getByText('Not stated')).toBeInTheDocument();
   });
 
+  it('does not render the platform sentence', () => {
+    render(
+      <StudyRunBy
+        group='Alpha Lab'
+        collaborators={[]}
+        ethics='not-stated'
+        contactEmail='team@example.org'
+      />
+    );
+    expect(screen.queryByText(/Hosted on Konsulin/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/random ID/)).not.toBeInTheDocument();
+  });
+
   it('renders the goal slot above the facts when given', () => {
     render(
       <StudyRunBy

@@ -54,6 +54,18 @@ describe('StudyBenefits', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows the anonymous badge under the cards', () => {
+    render(<StudyBenefits items={['personal', 'findings']} />);
+    expect(
+      screen.getByText('Anonymous · stored under a random ID')
+    ).toBeInTheDocument();
+    const lastCard = screen.getByTestId('benefit-card-findings');
+    const badge = screen.getByTestId('benefit-anonymous-badge');
+    expect(
+      lastCard.compareDocumentPosition(badge) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
   it('renders nothing without items', () => {
     const { container } = render(<StudyBenefits items={[]} />);
     expect(container.textContent).toBe('');
