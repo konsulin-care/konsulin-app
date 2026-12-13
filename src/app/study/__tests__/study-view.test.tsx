@@ -382,6 +382,13 @@ describe('StudyView', () => {
     expect(screen.getByTestId('collective-goal')).toBeInTheDocument();
   });
 
+  it('shows the collective goal to a guest', () => {
+    userInfo = {};
+    render(<StudyView />);
+
+    expect(screen.getByTestId('collective-goal')).toBeInTheDocument();
+  });
+
   it('shows the referral notice and still dispatches the study action', async () => {
     search = 'id=s1&ref=p_abc';
     window.history.pushState({}, '', '/study?id=s1&ref=p_abc');

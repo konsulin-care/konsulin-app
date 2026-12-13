@@ -1,5 +1,5 @@
 import { setResearchTarget } from '@/utils/fhir/research-target';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ResearchStudy } from 'fhir/r4';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CollectiveGoal } from '../collective-goal';
@@ -69,13 +69,22 @@ describe('CollectiveGoal', () => {
     );
   });
 
-  it('shows the early-state line for a guest below the floor', () => {
+  it('shows the just-starting invite and the floor popover for a guest below the floor', async () => {
     renderGoal({ data: 3, isError: false }, { isGuest: true });
 
     expect(screen.getByTestId('collective-goal')).toHaveTextContent(
-      'You are among the first to join. We show how many people have joined once the group is large enough that no one can be singled out.'
+      'This study is just starting. Your answers help shape its first findings.'
     );
     expect(screen.queryByText(/^\d+ people have taken part\.$/)).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Why the count is hidden' })
+    );
+    expect(
+      await screen.findByText(
+        'We show the count once 5 people have joined, so no one can be singled out.'
+      )
+    ).toBeInTheDocument();
   });
 
   it('renders nothing while the count is loading', () => {
@@ -90,26 +99,36 @@ describe('CollectiveGoal', () => {
     expect(screen.queryByTestId('collective-goal')).toBeNull();
   });
 
-  it('shows only the early-state line below the floor', () => {
+  it('shows the just-starting invite and info button below the floor', async () => {
     renderGoal({ data: 3, isError: false });
 
     expect(screen.getByTestId('collective-goal')).toHaveTextContent(
-      'You are among the first to join. We show how many people have joined once the group is large enough that no one can be singled out.'
+      'This study is just starting. Your answers help shape its first findings.'
     );
-    expect(screen.queryByText(/This study has just started/)).toBeNull();
-    expect(
-      screen.getByTestId('collective-goal').querySelector('button')
-    ).toBeNull();
+    expect(screen.queryByText('You are among the first to join.')).toBeNull();
     expect(screen.queryByText(/^\d+ people have taken part\.$/)).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Why the count is hidden' })
+    );
+    expect(
+      await screen.findByText(
+        'We show the count once 5 people have joined, so no one can be singled out.'
+      )
+    ).toBeInTheDocument();
   });
 
-  it('applies the floor to others for a consented participant', () => {
+  it('shows the short first-to-join line for a consented participant below the floor', () => {
     renderGoal({ data: 5, isError: false }, { isConsented: true });
 
     expect(screen.getByTestId('collective-goal')).toHaveTextContent(
-      'You are among the first to join'
+      'You are among the first to join.'
     );
+    expect(screen.queryByText(/This study is just starting/)).toBeNull();
     expect(screen.queryByText(/You and/)).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Why the count is hidden' })
+    ).toBeInTheDocument();
   });
 
   it('shows the others count with the cached-count info for a consented participant', () => {

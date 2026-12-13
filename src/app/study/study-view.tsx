@@ -213,11 +213,7 @@ function StudyBody(props: BodyProps) {
             batchComplete={action.kind === 'report'}
           />
         }
-        goal={
-          isPatient ? (
-            <CollectiveGoal study={study} isConsented={consented} />
-          ) : undefined
-        }
+        goal={<CollectiveGoal study={study} isConsented={consented} />}
       />
       <ConsentDrawer
         open={pending !== null}
