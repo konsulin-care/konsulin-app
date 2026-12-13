@@ -13,6 +13,7 @@ export interface StudyProfile {
   isKonsulin: boolean;
   leadName?: string;
   question?: string;
+  extraQuestions: string[];
   whoCanJoin?: string;
   ethics: 'applying' | 'approved' | 'exempt' | 'not-stated';
   ethicsReference?: string;
@@ -22,6 +23,7 @@ export interface StudyProfile {
 export interface StudyProfileInput {
   organizationId?: string;
   question: string;
+  extraQuestions?: string[];
   whoCanJoin?: string;
   ethics: 'applying' | 'approved' | 'exempt';
   ethicsReference?: string;
@@ -60,7 +62,12 @@ export function applyStudyProfile(
     principalInvestigator: withoutDisplay(study.principalInvestigator),
     objective: [
       { ...study.objective?.[0], name: input.question },
-      ...(study.objective?.slice(1) ?? [])
+      ...(input.extraQuestions
+        ? input.extraQuestions
+            .map(name => name.trim())
+            .filter(name => name !== '')
+            .map(name => ({ name }))
+        : (study.objective?.slice(1) ?? []))
     ]
   };
   if (input.organizationId) {
@@ -95,6 +102,9 @@ export function readStudyProfile(
     isKonsulin,
     leadName: study.principalInvestigator?.display,
     question: study.objective?.[0]?.name,
+    extraQuestions: (study.objective?.slice(1) ?? [])
+      .map(objective => objective.name?.trim())
+      .filter((name): name is string => name !== undefined && name !== ''),
     whoCanJoin: getWhoCanJoin(study),
     ethics: ethics?.code ?? 'not-stated',
     ethicsReference: ethics?.reference,

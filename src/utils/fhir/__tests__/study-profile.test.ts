@@ -57,6 +57,31 @@ describe('applyStudyProfile', () => {
     expect(a.extension?.find(e => e.url === 'x')?.valueInteger).toBe(5);
     expect(src.objective).toBeUndefined();
   });
+
+  it('writes the question followed by non-blank extra questions', () => {
+    const a = applyStudyProfile(base, {
+      ...input,
+      extraQuestions: ['Q2?', '  ', '', 'Q3?']
+    });
+    expect(a.objective).toEqual([
+      { name: 'Q?' },
+      { name: 'Q2?' },
+      { name: 'Q3?' }
+    ]);
+  });
+
+  it('keeps existing objective entries without extraQuestions', () => {
+    const src: ResearchStudy = {
+      ...base,
+      objective: [{ name: 'Old' }, { name: 'Second' }, { name: 'Third' }]
+    };
+    const a = applyStudyProfile(src, input);
+    expect(a.objective).toEqual([
+      { name: 'Q?' },
+      { name: 'Second' },
+      { name: 'Third' }
+    ]);
+  });
 });
 
 describe('readStudyProfile', () => {
@@ -85,9 +110,31 @@ describe('readStudyProfile', () => {
 
   it('parses a legacy study with defaults', () => {
     const p = readStudyProfile(base, 'k1');
-    expect(p.ethics).toBe('not-stated');
-    expect(p.question).toBeUndefined();
-    expect(p.whoCanJoin).toBeUndefined();
-    expect(p.sharesFindings).toBe(false);
+    expect(p).toEqual({
+      groupName: undefined,
+      isKonsulin: true,
+      leadName: undefined,
+      question: undefined,
+      extraQuestions: [],
+      whoCanJoin: undefined,
+      ethics: 'not-stated',
+      ethicsReference: undefined,
+      sharesFindings: false
+    });
+  });
+
+  it('reads non-empty objective[1..] names as extraQuestions', () => {
+    const withObjectives: ResearchStudy = {
+      ...base,
+      objective: [
+        { name: 'First?' },
+        { name: '  ' },
+        { name: 'Second?' },
+        { type: { text: 'no name' } }
+      ]
+    };
+    const p = readStudyProfile(withObjectives, 'k1');
+    expect(p.question).toBe('First?');
+    expect(p.extraQuestions).toEqual(['Second?']);
   });
 });
