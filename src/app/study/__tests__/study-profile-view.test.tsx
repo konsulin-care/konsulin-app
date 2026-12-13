@@ -120,6 +120,26 @@ describe('StudyProfileView', () => {
     expect(container.textContent).not.toContain('Repeated');
   });
 
+  it('renders the extra questions after the first question in participant mode', () => {
+    const withExtras: StudyProfileViewModel = {
+      ...PROFILE,
+      extraQuestions: ['How long does the effect last?', 'Do naps help?']
+    };
+
+    render(<StudyProfileView profile={withExtras} mode='participant' />);
+
+    const first = screen.getByText('Does sleep change mood?');
+    const second = screen.getByText('How long does the effect last?');
+    const third = screen.getByText('Do naps help?');
+    expect(first).toBeInTheDocument();
+    expect(
+      first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      second.compareDocumentPosition(third) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
   it('renders aside content before the run-by facts', () => {
     render(
       <StudyProfileView

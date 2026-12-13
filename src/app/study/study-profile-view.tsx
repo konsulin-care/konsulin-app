@@ -10,6 +10,8 @@ import { StudySchedule, type ScheduleBatch } from './study-schedule';
 export interface StudyProfileViewModel {
   title?: string;
   question?: string;
+  /** Research questions after the first one. */
+  extraQuestions?: string[];
   description?: string;
   group?: string;
   lead?: string;
@@ -107,6 +109,7 @@ export default function StudyProfileView(
             mode,
             t
           )}
+          extraQuestions={profile.extraQuestions}
           description={profile.description}
           group={profile.group}
           lead={profile.lead}

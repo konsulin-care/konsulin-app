@@ -1,7 +1,26 @@
 import type { QuestionnaireInfo } from '@/services/api/questionnaire-info';
 import type { ResearchBatch, StudyProgress } from '@/utils/fhir/research';
-import { describe, expect, it } from 'vitest';
-import { buildAnswerPlan } from '../use-study-profile-view-model';
+import { renderHook } from '@testing-library/react';
+import type { ResearchStudy } from 'fhir/r4';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  buildAnswerPlan,
+  useStudyProfileViewModel
+} from '../use-study-profile-view-model';
+
+vi.mock('@/i18n', async () => {
+  const { createUseTranslationsMock } =
+    await import('@/i18n/__tests__/test-messages');
+  return { useTranslations: createUseTranslationsMock() };
+});
+
+vi.mock('@/services/api/questionnaire-info', () => ({
+  useQuestionnaireTitles: () => ({ data: new Map() })
+}));
+
+vi.mock('@/services/api/study-parties', () => ({
+  useStudyCollaboratorNames: () => ({ data: [] })
+}));
 
 /** Builds one batch fixture. */
 function makeBatch(id: string, questionnaireIds: string[]): ResearchBatch {
@@ -74,5 +93,39 @@ describe('buildAnswerPlan', () => {
       { id: 'unknown', title: 'unknown', minutes: undefined }
     ]);
     expect(plan.minutes).toBeUndefined();
+  });
+});
+
+describe('useStudyProfileViewModel', () => {
+  it('returns the objective names after the first as extraQuestions', () => {
+    const study: ResearchStudy = {
+      resourceType: 'ResearchStudy',
+      status: 'active',
+      title: 'Sleep and mood',
+      objective: [
+        { name: 'Does sleep change mood?' },
+        { name: 'How long does the effect last?' },
+        { name: 'Do naps help?' }
+      ]
+    };
+    const progress: StudyProgress = {
+      study,
+      batches: [],
+      currentBatch: null,
+      completedCount: 0,
+      totalCount: 0,
+      isComplete: false,
+      firstUncompletedQuestionnaireId: null,
+      completedQuestionnaireIds: [],
+      history: []
+    };
+
+    const { result } = renderHook(() => useStudyProfileViewModel(progress, ''));
+
+    expect(result.current.question).toBe('Does sleep change mood?');
+    expect(result.current.extraQuestions).toEqual([
+      'How long does the effect last?',
+      'Do naps help?'
+    ]);
   });
 });

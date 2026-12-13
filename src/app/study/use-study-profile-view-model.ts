@@ -123,6 +123,7 @@ export function useStudyProfileViewModel(
   return {
     title: progress.study.title,
     question: profile.question,
+    extraQuestions: profile.extraQuestions,
     description: progress.study.description,
     group: profile.groupName,
     lead: profile.leadName,
