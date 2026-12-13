@@ -116,6 +116,37 @@ describe('StudyRunBy', () => {
     );
   });
 
+  it('labels organization collaborators apart from researcher collaborators', () => {
+    render(
+      <StudyRunBy
+        lead='Dr A'
+        organizationCollaborators={['Beta Org']}
+        collaborators={['Dr C']}
+        ethics='not-stated'
+      />
+    );
+
+    const organizations = screen.getByText('Collaborating organizations');
+    expect(organizations).toBeInTheDocument();
+    expect(screen.getByText('Beta Org')).toBeInTheDocument();
+    expect(screen.getByText('Collaborators')).toBeInTheDocument();
+    expect(screen.getByText('Dr C')).toBeInTheDocument();
+
+    const avatars = screen.getAllByTestId('run-by-avatar');
+    expect(avatars.map(avatar => avatar.textContent)).toEqual([
+      'DA',
+      'BO',
+      'DC'
+    ]);
+  });
+
+  it('renders no organizations label without organization collaborators', () => {
+    render(<StudyRunBy collaborators={['Dr C']} ethics='not-stated' />);
+
+    expect(screen.queryByText('Collaborating organizations')).toBeNull();
+    expect(screen.getByText('Collaborators')).toBeInTheDocument();
+  });
+
   it('does not render the platform sentence', () => {
     render(
       <StudyRunBy

@@ -13,6 +13,12 @@ import type { StudyProfileViewModel } from './study-profile-view';
 
 const EMPTY_COLLABORATORS: StudyCollaboratorName[] = [];
 
+/** Translator of the research namespace, as returned by useTranslations. */
+type Translate = (
+  key: string,
+  values?: Record<string, string | number>
+) => string;
+
 /** What a participant answers now and how long it takes. */
 export interface AnswerPlan {
   /** Questionnaires of the batch the participant answers now. */
@@ -85,6 +91,23 @@ function contactEmailOf(progress: StudyProgress): string | undefined {
 }
 
 /**
+ * Names of the collaborators of one kind, unresolved names replaced.
+ * @param collaborators - resolved collaborator names with their kind
+ * @param kind - organization or researcher
+ * @param t - research translator for the unknown-party label
+ * @returns the display names in collaborator order
+ */
+function collaboratorsList(
+  collaborators: StudyCollaboratorName[],
+  kind: StudyCollaboratorName['kind'],
+  t: Translate
+): string[] {
+  return collaborators
+    .filter(collaborator => collaborator.kind === kind)
+    .map(collaborator => collaborator.name ?? t('study.unknown_party'));
+}
+
+/**
  * Lists the questionnaire ids of the batch a participant answers now.
  * @param progress - study progress with batches
  * @returns unique questionnaire ids in batch order
@@ -137,8 +160,11 @@ export function useStudyProfileViewModel(
     })),
     questionnaires: plan.questionnaires,
     getBack: getBackItems(progress, profile),
-    collaborators: collaborators.map(
-      collaborator => collaborator.name ?? t('study.unknown_party')
+    collaborators: collaboratorsList(collaborators, 'researcher', t),
+    organizationCollaborators: collaboratorsList(
+      collaborators,
+      'organization',
+      t
     ),
     ethics: profile.ethics,
     ethicsReference: profile.ethicsReference,

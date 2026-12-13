@@ -21,6 +21,8 @@ export interface StudyRunByProps {
   group?: string;
   lead?: string;
   collaborators: string[];
+  /** Collaborating organizations, rendered before the collaborating people. */
+  organizationCollaborators?: string[];
   ethics: EthicsCode | 'not-stated';
   ethicsReference?: string;
   contactEmail?: string;
@@ -150,8 +152,8 @@ function ContactBlock({ email }: Readonly<{ email: string }>) {
 }
 
 /**
- * Presents who runs a study: research group, lead, collaborators, ethics
- * status with optional reference and contact email.
+ * Presents who runs a study: research group, lead, organization and researcher
+ * collaborators, ethics status with optional reference and contact email.
  * @param props - run-by facts and an optional goal slot
  * @returns the run-by card
  */
@@ -159,6 +161,7 @@ export function StudyRunBy({
   group,
   lead,
   collaborators,
+  organizationCollaborators = [],
   ethics,
   ethicsReference,
   contactEmail,
@@ -186,9 +189,16 @@ export function StudyRunBy({
       </div>
       <ul className='flex flex-col gap-3'>
         {lead ? <PersonRow name={lead} label={t('side_facts.lead')} /> : null}
+        {organizationCollaborators.map(name => (
+          <PersonRow
+            key={`organization-${name}`}
+            name={name}
+            label={t('parties.collaborating_organizations')}
+          />
+        ))}
         {collaborators.map(collaborator => (
           <PersonRow
-            key={collaborator}
+            key={`researcher-${collaborator}`}
             name={collaborator}
             label={t('study.collaborators')}
           />

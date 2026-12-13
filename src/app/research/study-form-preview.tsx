@@ -165,34 +165,35 @@ function pendingName(
 }
 
 /**
- * Collaborator names of the draft, researchers and organizations.
+ * Collaborator names of the draft, split into organizations and researchers.
  * @param values - live form values
  * @param directory - resolved stored parties
  * @param pending - pending organizations of the form
- * @returns display names in selection order, unresolved ids skipped
+ * @returns display names per kind in selection order, unresolved ids skipped
  */
 function collaboratorList(
   values: StudyFormPreviewValues,
   directory: StudyPartyDirectory,
   pending: PendingOrganization[]
-): string[] {
+): { organizations: string[]; researchers: string[] } {
   const namesByReference = new Map(
     collaboratorNames(draftStudy(values), directory).map(entry => [
       entry.reference,
       entry.name
     ])
   );
-  const names: string[] = [];
+  const organizations: string[] = [];
+  const researchers: string[] = [];
   for (const id of values.collaboratorOrganizationIds ?? []) {
     const name =
       pendingName(id, pending) ?? namesByReference.get(`Organization/${id}`);
-    if (name) names.push(name);
+    if (name) organizations.push(name);
   }
   for (const id of values.collaboratorRoleIds ?? []) {
     const name = namesByReference.get(`PractitionerRole/${id}`);
-    if (name) names.push(name);
+    if (name) researchers.push(name);
   }
-  return names;
+  return { organizations, researchers };
 }
 
 /**
@@ -260,6 +261,7 @@ function buildProfile(
     pick && batches.length > 1
       ? { index: pick.index + 1, total: batches.length }
       : undefined;
+  const collaborators = collaboratorList(values, directory, pending);
   return {
     title: values.title,
     question: values.researchQuestion,
@@ -283,7 +285,8 @@ function buildProfile(
       { batches, currentBatch },
       { sharesFindings: values.sharesFindings ?? false }
     ),
-    collaborators: collaboratorList(values, directory, pending),
+    collaborators: collaborators.researchers,
+    organizationCollaborators: collaborators.organizations,
     ethics: values.ethicsStatus ?? 'applying',
     ethicsReference: values.ethicsReference,
     contactEmail: values.contactEmail

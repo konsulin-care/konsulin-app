@@ -24,6 +24,8 @@ export interface StudyProfileViewModel {
   questionnaires: OverviewQuestionnaire[];
   getBack: GetBackItem[];
   collaborators: string[];
+  /** Collaborating organizations, rendered before the collaborating people. */
+  organizationCollaborators?: string[];
   ethics: EthicsCode | 'not-stated';
   ethicsReference?: string;
   contactEmail?: string;
@@ -144,6 +146,7 @@ export default function StudyProfileView(
             group={profile.group}
             lead={profile.lead}
             collaborators={profile.collaborators}
+            organizationCollaborators={profile.organizationCollaborators}
             ethics={profile.ethics}
             ethicsReference={profile.ethicsReference}
             contactEmail={profile.contactEmail}
