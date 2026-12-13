@@ -29,13 +29,15 @@ describe('StudyOverview', () => {
     expect(screen.queryByText(/led by/)).toBeNull();
   });
 
-  it('each fact hides when its value is unknown', () => {
+  it('each fact chip hides when its value is unknown', () => {
     const { rerender } = render(<StudyOverview minutes={5} />);
     expect(screen.getByText('About 5 minutes')).toBeTruthy();
     expect(screen.queryByText('Kind of study')).toBeNull();
+    expect(screen.queryByText('One-time study')).toBeNull();
     rerender(<StudyOverview kind={{ kind: 'one-time' }} />);
     expect(screen.getByText('One-time study')).toBeTruthy();
     expect(screen.queryByText('Time needed')).toBeNull();
+    expect(screen.queryByText('About 5 minutes')).toBeNull();
   });
 
   it('questionnaire done marks show only when the viewer has joined', () => {
@@ -83,21 +85,34 @@ describe('StudyOverview', () => {
       { id: 'q1', title: 'PHQ', minutes: 3 },
       { id: 'q2', title: 'GAD' }
     ];
-    render(<StudyOverview questionnaires={qs} />);
-    const list = screen.getByRole('list');
-    expect(list.tagName).toBe('OL');
-    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    const { container } = render(<StudyOverview questionnaires={qs} />);
+    const list = container.querySelector('ol');
+    expect(list?.tagName).toBe('OL');
+    expect(list?.querySelectorAll('li')).toHaveLength(2);
     expect(screen.getByText('3 min')).toBeTruthy();
   });
 
-  it('names the batch in the answer heading when batchLabel is set', () => {
+  it('shows the batch label once as a chip and keeps the plain answer heading', () => {
     const qs = [{ id: 'q1', title: 'PHQ' }];
-    const { rerender } = render(<StudyOverview questionnaires={qs} />);
+    const { rerender } = render(
+      <StudyOverview questionnaires={qs} minutes={5} />
+    );
+    expect(screen.getByText('About 5 minutes')).toBeTruthy();
+    expect(screen.getAllByRole('list')[0].textContent).toContain(
+      'questionnaire'
+    );
     expect(screen.getByText('What you will answer')).toBeTruthy();
-    rerender(<StudyOverview questionnaires={qs} batchLabel='Batch 1 of 2' />);
+    rerender(
+      <StudyOverview
+        questionnaires={qs}
+        minutes={5}
+        batchLabel='Batch 1 of 2'
+      />
+    );
+    expect(screen.getAllByText('Batch 1 of 2')).toHaveLength(1);
+    expect(screen.getByText('What you will answer')).toBeTruthy();
     expect(
-      screen.getByText('What you will answer · Batch 1 of 2')
-    ).toBeTruthy();
-    expect(screen.queryByText('What you will answer')).toBeNull();
+      screen.queryByText('What you will answer · Batch 1 of 2')
+    ).toBeNull();
   });
 });

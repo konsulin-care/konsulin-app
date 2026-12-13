@@ -56,9 +56,7 @@ describe('StudyProfileView', () => {
     expect(screen.getByText('Adults 18+')).toBeInTheDocument();
     expect(screen.getByText('Batch 1 of 2')).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', {
-        name: 'What you will answer · Batch 1 of 2'
-      })
+      screen.getByRole('heading', { name: 'What you will answer' })
     ).toBeInTheDocument();
 
     const first = screen.getByTestId('schedule-row-0');

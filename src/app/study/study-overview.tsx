@@ -1,13 +1,7 @@
 import { useTranslations } from '@/i18n';
-import {
-  CalendarClock,
-  CalendarRange,
-  Check,
-  Clock,
-  Users,
-  type LucideIcon
-} from 'lucide-react';
+import { Check } from 'lucide-react';
 import type { GetBackItem, StudyKind } from './study-facts';
+import StudyKeyFacts from './study-key-facts';
 import StudyQuestions from './study-questions';
 
 export type OverviewStatus = 'open' | 'needs_you' | 'shared' | 'closed';
@@ -39,33 +33,6 @@ export interface StudyOverviewProps {
   batchLabel?: string;
 }
 
-type Translate = (
-  key: string,
-  values?: Record<string, string | number>
-) => string;
-
-interface Fact {
-  key: string;
-  label: string;
-  value: string | undefined;
-  icon: LucideIcon;
-}
-
-/**
- * Builds the kind fact text.
- * @param kind - study kind, if known
- * @param t - translator
- * @returns text or undefined
- */
-function describeKind(
-  kind: StudyKind | undefined,
-  t: Translate
-): string | undefined {
-  if (!kind) return undefined;
-  if (kind.kind === 'one-time') return t('overview.kind_one_time');
-  return t('overview.kind_batch', { index: kind.index, total: kind.total });
-}
-
 const EMPTY_QUESTIONNAIRES: OverviewQuestionnaire[] = [];
 const EMPTY_GET_BACK: GetBackItem[] = [];
 const EMPTY_QUESTIONS: string[] = [];
@@ -89,38 +56,7 @@ export default function StudyOverview(props: Readonly<StudyOverviewProps>) {
     props.group && props.lead
       ? t('overview.kicker', { group: props.group, name: props.lead })
       : props.group;
-  const facts: Fact[] = [
-    {
-      key: 'time',
-      label: t('overview.fact_time'),
-      value:
-        props.minutes === undefined
-          ? undefined
-          : t('overview.time_value', { minutes: props.minutes }),
-      icon: Clock
-    },
-    {
-      key: 'kind',
-      label: t('overview.fact_kind'),
-      value: describeKind(props.kind, t),
-      icon: CalendarRange
-    },
-    {
-      key: 'open_until',
-      label: t('overview.fact_open_until'),
-      value: props.openUntil,
-      icon: CalendarClock
-    },
-    {
-      key: 'who',
-      label: t('overview.fact_who'),
-      value: props.whoCanJoin,
-      icon: Users
-    }
-  ];
-  const answerHeading = props.batchLabel
-    ? t('overview.answer_heading_batch', { batch: props.batchLabel })
-    : t('overview.answer_heading');
+  const answerHeading = t('overview.answer_heading');
   return (
     <section className='flex flex-col gap-4'>
       {kicker ? (
@@ -140,22 +76,14 @@ export default function StudyOverview(props: Readonly<StudyOverviewProps>) {
       {props.description ? (
         <p className='text-sm'>{props.description}</p>
       ) : null}
-      <dl className='flex flex-wrap gap-x-6 gap-y-3 text-sm'>
-        {facts.map(fact =>
-          fact.value ? (
-            <div key={fact.key} className='flex items-start gap-2'>
-              <fact.icon
-                className='text-muted-foreground mt-0.5 h-4 w-4 shrink-0'
-                aria-hidden='true'
-              />
-              <div>
-                <dt className='text-muted-foreground text-xs'>{fact.label}</dt>
-                <dd>{fact.value}</dd>
-              </div>
-            </div>
-          ) : null
-        )}
-      </dl>
+      <StudyKeyFacts
+        minutes={props.minutes}
+        questionnaireCount={items.length}
+        kind={props.kind}
+        batchLabel={props.batchLabel}
+        openUntil={props.openUntil}
+        whoCanJoin={props.whoCanJoin}
+      />
       {items.length > 0 ? (
         <div>
           <h3 className='text-sm font-semibold'>{answerHeading}</h3>
