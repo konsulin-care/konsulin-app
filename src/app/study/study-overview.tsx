@@ -1,5 +1,6 @@
 import { useTranslations } from '@/i18n';
 import { Check } from 'lucide-react';
+import StudyBenefits from './study-benefits';
 import StudyDescription from './study-description';
 import type { GetBackItem, StudyKind } from './study-facts';
 import StudyKeyFacts from './study-key-facts';
@@ -118,24 +119,7 @@ export default function StudyOverview(props: Readonly<StudyOverviewProps>) {
           </ol>
         </div>
       ) : null}
-      {getBack.length > 0 ? (
-        <div>
-          <h3 className='text-sm font-semibold'>
-            {t('overview.get_back_heading')}
-          </h3>
-          <ul className='mt-2 flex flex-col gap-2 text-sm'>
-            {getBack.map(key => (
-              <li key={key} className='flex items-start gap-2'>
-                <Check
-                  className='text-muted-foreground mt-0.5 h-4 w-4 shrink-0'
-                  aria-hidden='true'
-                />
-                <span>{t(`overview.get_back_${key}`)}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      <StudyBenefits items={getBack} />
     </section>
   );
 }

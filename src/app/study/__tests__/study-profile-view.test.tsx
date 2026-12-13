@@ -68,11 +68,16 @@ describe('StudyProfileView', () => {
 
     expect(screen.getByText('PHQ-2')).toBeInTheDocument();
     expect(screen.getByText('GAD-2')).toBeInTheDocument();
+    expect(screen.getByText('See your results right away')).toBeInTheDocument();
     expect(
-      screen.getByText('Your own result right after each questionnaire')
+      screen.getByText('Your score appears as soon as you finish.')
+    ).toBeInTheDocument();
+    expect(screen.getByText('Learn what was found')).toBeInTheDocument();
+    expect(
+      screen.getByText('Researchers share the findings in plain language.')
     ).toBeInTheDocument();
     expect(
-      screen.getByText("The study's findings, in everyday language")
+      screen.getByRole('heading', { name: 'Why take part' })
     ).toBeInTheDocument();
 
     expect(

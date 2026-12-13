@@ -115,6 +115,20 @@ describe('StudyOverview', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
+  it('renders each get-back item as a benefit card with its copy', () => {
+    render(<StudyOverview getBack={['personal', 'findings']} />);
+    expect(screen.getByRole('heading', { name: 'Why take part' })).toBeTruthy();
+    expect(screen.getByText('See your results right away')).toBeTruthy();
+    expect(
+      screen.getByText('Your score appears as soon as you finish.')
+    ).toBeTruthy();
+    expect(screen.getByText('Learn what was found')).toBeTruthy();
+    expect(
+      screen.getByText('Researchers share the findings in plain language.')
+    ).toBeTruthy();
+    expect(screen.queryByText('What you get back')).toBeNull();
+  });
+
   it('shows the batch label once as a chip and keeps the plain answer heading', () => {
     const qs = [{ id: 'q1', title: 'PHQ' }];
     const { rerender } = render(
