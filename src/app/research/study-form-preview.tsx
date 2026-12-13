@@ -44,6 +44,8 @@ export interface StudyFormPreviewValues {
   title?: string;
   description?: string;
   researchQuestion?: string;
+  /** Additional research questions of the draft field array. */
+  extraQuestions?: { value: string }[];
   whoCanJoin?: string;
   ethicsStatus?: EthicsCode;
   ethicsReference?: string;
@@ -261,6 +263,9 @@ function buildProfile(
   return {
     title: values.title,
     question: values.researchQuestion,
+    extraQuestions: (values.extraQuestions ?? [])
+      .map(entry => entry.value.trim())
+      .filter(value => value.length > 0),
     description: values.description,
     group: groupName(values, directory, pending, props.organizationName ?? ''),
     lead: props.leadName,

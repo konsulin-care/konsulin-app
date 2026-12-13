@@ -281,6 +281,26 @@ describe('StudyFormPreview', () => {
     expect(screen.queryByText('Klinik Sehat Jiwa')).toBeNull();
   });
 
+  it('renders the extra research questions of the draft after the first question', async () => {
+    await renderPreview({
+      ...FORM_VALUES,
+      extraQuestions: [
+        { value: 'How long does the effect last?' },
+        { value: '   ' },
+        { value: 'Do naps help?' }
+      ]
+    });
+
+    expect(screen.getByText('This study asks')).toBeTruthy();
+    const block = screen.getByText('This study asks')
+      .parentElement as HTMLElement;
+    const items = within(block).getAllByRole('listitem');
+    expect(items).toHaveLength(3);
+    expect(items[0]).toHaveTextContent('How does sleep affect your mood?');
+    expect(items[1]).toHaveTextContent('How long does the effect last?');
+    expect(items[2]).toHaveTextContent('Do naps help?');
+  });
+
   it('shows the collective goal as zero of the participant target', async () => {
     await renderPreview();
 
