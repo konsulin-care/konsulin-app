@@ -129,7 +129,11 @@
     "remaining": "Together, we need {remaining} more.",
     "early_state": "You are among the first to join. We show how many people have joined once the group is large enough that no one can be singled out.",
     "progress": "{count} of {target}",
-    "bar_label": "Participant goal"
+    "bar_label": "Participant goal",
+    "early_invite": "This study is just starting. Your answers help shape its first findings.",
+    "early_joined": "You are among the first to join.",
+    "early_reason": "We show the count once {floor} people have joined, so no one can be singled out.",
+    "about_early": "Why the count is hidden"
   },
   "contribution": {
     "batch_count": "{completed}/{total} questionnaires"
@@ -178,7 +182,27 @@
     "status_needs_you": "Needs you",
     "status_shared": "Shared this batch",
     "status_closed": "Closed",
-    "done_mark": "✓"
+    "done_mark": "✓",
+    "questions_label": "This study asks",
+    "questions_more": "{count, plural, one {+# more question} other {+# more questions}}",
+    "questions_less": "Show fewer",
+    "fact_questionnaires": "{count, plural, one {# questionnaire} other {# questionnaires}}",
+    "read_more": "Read more",
+    "read_less": "Show less",
+    "benefits_heading": "Why take part",
+    "benefit_personal_title": "See your results right away",
+    "benefit_personal_body": "Your score appears as soon as you finish.",
+    "benefit_comparison_title": "Track how you change",
+    "benefit_comparison_body": "Compare your scores from batch to batch.",
+    "benefit_findings_title": "Learn what was found",
+    "benefit_findings_body": "Researchers share the findings in plain language.",
+    "anonymous_badge": "Anonymous · stored under a random ID",
+    "schedule_summary": "{count} rounds · {range}",
+    "schedule_now": "Now · closes {date}",
+    "schedule_done": "Done",
+    "schedule_upcoming": "Upcoming",
+    "schedule_show_past": "{count, plural, one {Show # past batch} other {Show # past batches}}",
+    "schedule_hide_past": "Hide past batches"
   },
   "joined_card": {
     "meta_closes": "{kind} · closes {date}",
@@ -204,7 +228,10 @@
     "ethics_exempt": "Exempt from review",
     "ethics_not_stated": "Not stated",
     "run_by_fallback": "Konsulin",
-    "platform": "Hosted on Konsulin. Answers travel under a random ID, never your name."
+    "platform": "Hosted on Konsulin. Answers travel under a random ID, never your name.",
+    "contact_button": "Contact the researcher",
+    "copy_email": "Copy email",
+    "email_copied": "Email copied"
   },
   "take_part": {
     "button": "Take part",
@@ -346,7 +373,10 @@
     "optional": "Optional",
     "findings": "I will share the findings with participants in everyday language",
     "ethics": "Ethics status",
-    "ethics_reference": "Approval reference (optional)"
+    "ethics_reference": "Approval reference (optional)",
+    "add_question": "Add another question",
+    "extra_question_label": "Question {index}",
+    "remove_question": "Remove question {index}"
   },
   "open_to_join": {
     "konsulin_heading": "By Konsulin",

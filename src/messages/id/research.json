@@ -129,7 +129,11 @@
     "remaining": "Bersama, kita butuh {remaining} orang lagi.",
     "early_state": "Anda termasuk yang pertama bergabung. Jumlah peserta ditampilkan setelah kelompoknya cukup besar sehingga tidak ada yang bisa dikenali.",
     "progress": "{count} dari {target}",
-    "bar_label": "Target peserta"
+    "bar_label": "Target peserta",
+    "early_invite": "Studi ini baru dimulai. Jawaban Anda ikut membentuk temuan pertamanya.",
+    "early_joined": "Anda termasuk peserta pertama.",
+    "early_reason": "Jumlah peserta tampil setelah ada {floor} orang, agar tak ada yang bisa dikenali.",
+    "about_early": "Kenapa jumlah peserta belum tampil"
   },
   "contribution": {
     "batch_count": "{completed}/{total} kuesioner"
@@ -178,7 +182,27 @@
     "status_needs_you": "Menunggu Anda",
     "status_shared": "Batch ini selesai",
     "status_closed": "Sudah ditutup",
-    "done_mark": "✓"
+    "done_mark": "✓",
+    "questions_label": "Studi ini ingin menjawab",
+    "questions_more": "+{count} pertanyaan lainnya",
+    "questions_less": "Tampilkan lebih sedikit",
+    "fact_questionnaires": "{count} kuesioner",
+    "read_more": "Baca selengkapnya",
+    "read_less": "Tutup",
+    "benefits_heading": "Kenapa ikut",
+    "benefit_personal_title": "Lihat hasil Anda langsung",
+    "benefit_personal_body": "Skor Anda muncul begitu kuesioner selesai.",
+    "benefit_comparison_title": "Pantau perubahan Anda",
+    "benefit_comparison_body": "Bandingkan skor Anda dari batch ke batch.",
+    "benefit_findings_title": "Ketahui temuannya",
+    "benefit_findings_body": "Peneliti membagikan temuan dalam bahasa sehari-hari.",
+    "anonymous_badge": "Anonim · disimpan dengan ID acak",
+    "schedule_summary": "{count} putaran · {range}",
+    "schedule_now": "Sekarang · tutup {date}",
+    "schedule_done": "Selesai",
+    "schedule_upcoming": "Akan datang",
+    "schedule_show_past": "Tampilkan {count} batch selesai",
+    "schedule_hide_past": "Sembunyikan batch selesai"
   },
   "joined_card": {
     "meta_closes": "{kind} · tutup {date}",
@@ -204,7 +228,10 @@
     "ethics_exempt": "Dikecualikan dari telaah etik",
     "ethics_not_stated": "Tidak dinyatakan",
     "run_by_fallback": "Konsulin",
-    "platform": "Dijalankan di Konsulin. Jawaban Anda disimpan dengan ID acak, bukan nama Anda."
+    "platform": "Dijalankan di Konsulin. Jawaban Anda disimpan dengan ID acak, bukan nama Anda.",
+    "contact_button": "Hubungi peneliti",
+    "copy_email": "Salin email",
+    "email_copied": "Email disalin"
   },
   "take_part": {
     "button": "Ikut serta",
@@ -346,7 +373,10 @@
     "optional": "Opsional",
     "findings": "Saya akan membagikan temuan kepada peserta dalam bahasa sehari-hari",
     "ethics": "Status etik",
-    "ethics_reference": "Nomor persetujuan (opsional)"
+    "ethics_reference": "Nomor persetujuan (opsional)",
+    "add_question": "Tambah pertanyaan",
+    "extra_question_label": "Pertanyaan {index}",
+    "remove_question": "Hapus pertanyaan {index}"
   },
   "open_to_join": {
     "konsulin_heading": "Oleh Konsulin",
