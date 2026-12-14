@@ -1,6 +1,7 @@
+import type { ApiClient } from '@/services/api';
+import { apiRequest } from '@/services/api-request';
 import { FhirSystems } from '@/utils/fhir/extensions';
 import { mergeNames } from '@/utils/helper';
-import type { AxiosInstance } from 'axios';
 import type {
   Bundle,
   Organization,
@@ -50,21 +51,23 @@ function idFromReference(reference?: string): string | undefined {
  * Returns an empty list without a request when the trimmed name is shorter
  * than two characters.
  *
- * @param API - The authenticated FHIR client.
  * @param name - Partial organization name to search for.
+ * @param client - Optional authenticated FHIR client.
  * @returns One id and name pair per matching Organization.
  */
 export async function searchOrganizations(
-  API: AxiosInstance,
-  name: string
+  name: string,
+  client?: ApiClient
 ): Promise<OrganizationSearchResult[]> {
   const query = name.trim();
   if (query.length < MIN_QUERY_LENGTH) return [];
 
-  const response = await API.get<Bundle<Organization>>(
-    `/fhir/Organization?name=${encodeURIComponent(query)}&_count=20`
+  const data = await apiRequest<Bundle<Organization>>(
+    'GET',
+    `/fhir/Organization?name=${encodeURIComponent(query)}&_count=20`,
+    { client }
   );
-  return (response.data.entry ?? [])
+  return (data.entry ?? [])
     .map(entry => entry.resource)
     .filter(
       (resource): resource is Organization & { id: string } =>
@@ -91,13 +94,13 @@ function rorIdOf(organization: Organization): string | undefined {
  * The identifiers are sent comma-joined, which Blaze treats as an OR match.
  * Returns an empty map without a request when the id list is empty.
  *
- * @param API - The authenticated FHIR client.
  * @param rorIds - ROR suffixes to resolve.
+ * @param client - Optional authenticated FHIR client.
  * @returns ROR id to stored Organization id and name.
  */
 export async function findOrganizationsByRorIds(
-  API: AxiosInstance,
-  rorIds: string[]
+  rorIds: string[],
+  client?: ApiClient
 ): Promise<Map<string, OrganizationSearchResult>> {
   const result = new Map<string, OrganizationSearchResult>();
   if (rorIds.length === 0) return result;
@@ -105,11 +108,13 @@ export async function findOrganizationsByRorIds(
   const identifiers = rorIds
     .map(id => encodeURIComponent(`${ROR_SYSTEM}|${id}`))
     .join(',');
-  const response = await API.get<Bundle<Organization>>(
-    `/fhir/Organization?identifier=${identifiers}&_count=${rorIds.length}`
+  const data = await apiRequest<Bundle<Organization>>(
+    'GET',
+    `/fhir/Organization?identifier=${identifiers}&_count=${rorIds.length}`,
+    { client }
   );
 
-  for (const entry of response.data.entry ?? []) {
+  for (const entry of data.entry ?? []) {
     const resource = entry.resource;
     if (resource?.resourceType !== 'Organization' || !resource.id) continue;
     const rorId = rorIdOf(resource);
@@ -143,26 +148,28 @@ function includedPractitionerNames(bundle: Bundle): Map<string, string> {
  * Returns an empty list without a request when the trimmed name is shorter
  * than two characters.
  *
- * @param API - The authenticated FHIR client.
  * @param name - Partial practitioner name to search for.
+ * @param client - Optional authenticated FHIR client.
  * @returns One entry per matching role with the included Practitioner's name.
  */
 export async function searchResearchers(
-  API: AxiosInstance,
-  name: string
+  name: string,
+  client?: ApiClient
 ): Promise<ResearcherSearchResult[]> {
   const query = name.trim();
   if (query.length < MIN_QUERY_LENGTH) return [];
 
   const role = `${FhirSystems.practitionerRole}|researcher`;
-  const response = await API.get<Bundle<PractitionerRole>>(
+  const data = await apiRequest<Bundle<PractitionerRole>>(
+    'GET',
     `/fhir/PractitionerRole?role=${role}` +
       `&practitioner.name=${encodeURIComponent(query)}&active=true` +
-      '&_include=PractitionerRole:practitioner&_count=20'
+      '&_include=PractitionerRole:practitioner&_count=20',
+    { client }
   );
 
-  const practitionerNames = includedPractitionerNames(response.data);
-  return (response.data.entry ?? [])
+  const practitionerNames = includedPractitionerNames(data);
+  return (data.entry ?? [])
     .map(entry => entry.resource)
     .filter(
       (resource): resource is PractitionerRole & { id: string } =>

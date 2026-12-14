@@ -1,7 +1,6 @@
 'use client';
 
 import { useDebounce } from '@/hooks/useDebounce';
-import { getAPI } from '@/services/api';
 import type { OrganizationSearchResult } from '@/services/api/party-search';
 import {
   findOrganizationsByRorIds,
@@ -60,10 +59,7 @@ export function useOrganizationSearch(query: string): OrganizationSearchState {
     queryKey: ['organization-search-local', trimmedQuery],
     enabled,
     staleTime: SEARCH_STALE_TIME,
-    queryFn: async () => {
-      const API = await getAPI();
-      return searchOrganizations(API, trimmedQuery);
-    }
+    queryFn: () => searchOrganizations(trimmedQuery)
   });
 
   const rorIds = useMemo(
@@ -75,10 +71,7 @@ export function useOrganizationSearch(query: string): OrganizationSearchState {
     queryKey: ['organization-search-stored', rorIds.join(',')],
     enabled: rorIds.length > 0,
     staleTime: SEARCH_STALE_TIME,
-    queryFn: async () => {
-      const API = await getAPI();
-      return findOrganizationsByRorIds(API, rorIds);
-    }
+    queryFn: () => findOrganizationsByRorIds(rorIds)
   });
 
   const options = useMemo(

@@ -1,5 +1,5 @@
+import type { ApiClient } from '@/services/api';
 import { FhirSystems } from '@/utils/fhir/extensions';
-import type { AxiosInstance } from 'axios';
 import type {
   Bundle,
   Organization,
@@ -14,7 +14,7 @@ import {
 } from '../party-search';
 
 const mockAxios = { get: vi.fn() };
-const API = mockAxios as unknown as AxiosInstance;
+const API = mockAxios as unknown as ApiClient;
 
 function makeBundle<T>(resources: T[]): Bundle<T & { resourceType: string }> {
   return {
@@ -39,7 +39,7 @@ describe('searchOrganizations', () => {
       ])
     });
 
-    const organizations = await searchOrganizations(API, 'Sehat');
+    const organizations = await searchOrganizations('Sehat', API);
 
     expect(mockAxios.get).toHaveBeenCalledWith(
       '/fhir/Organization?name=Sehat&_count=20'
@@ -74,10 +74,10 @@ describe('findOrganizationsByRorIds', () => {
       ])
     });
 
-    const organizations = await findOrganizationsByRorIds(API, [
-      'abc123456',
-      'def123456'
-    ]);
+    const organizations = await findOrganizationsByRorIds(
+      ['abc123456', 'def123456'],
+      API
+    );
 
     expect(mockAxios.get).toHaveBeenCalledTimes(1);
     expect(mockAxios.get).toHaveBeenCalledWith(
@@ -94,7 +94,7 @@ describe('findOrganizationsByRorIds', () => {
   });
 
   it('returns an empty map without a request for an empty id list', async () => {
-    const organizations = await findOrganizationsByRorIds(API, []);
+    const organizations = await findOrganizationsByRorIds([], API);
 
     expect(organizations.size).toBe(0);
     expect(mockAxios.get).not.toHaveBeenCalled();
@@ -125,7 +125,7 @@ describe('searchResearchers', () => {
       ])
     });
 
-    const researchers = await searchResearchers(API, 'Budi');
+    const researchers = await searchResearchers('Budi', API);
 
     expect(mockAxios.get).toHaveBeenCalledWith(
       `/fhir/PractitionerRole?role=${FhirSystems.practitionerRole}|researcher` +
@@ -159,7 +159,7 @@ describe('searchResearchers', () => {
       ])
     });
 
-    const researchers = await searchResearchers(API, 'Budi');
+    const researchers = await searchResearchers('Budi', API);
 
     expect(researchers).toEqual([
       { roleId: 'role-1', name: 'Budi Santoso', organizationId: 'org-1' }
@@ -173,8 +173,8 @@ describe('short queries', () => {
   });
 
   it('returns an empty list without a request when the trimmed name is shorter than 2 characters', async () => {
-    await expect(searchOrganizations(API, ' a ')).resolves.toEqual([]);
-    await expect(searchResearchers(API, '  ')).resolves.toEqual([]);
+    await expect(searchOrganizations(' a ', API)).resolves.toEqual([]);
+    await expect(searchResearchers('  ', API)).resolves.toEqual([]);
     expect(mockAxios.get).not.toHaveBeenCalled();
   });
 });

@@ -301,7 +301,7 @@ describe('StudyPartiesFields', () => {
     await waitFor(() => {
       expect(formValues().collaboratorOrganizationIds).toEqual(['org-1']);
     });
-    expect(searchOrganizations).toHaveBeenCalledWith({}, 'Sehat');
+    expect(searchOrganizations).toHaveBeenCalledWith('Sehat');
 
     await user.click(
       screen.getByRole('button', { name: 'Remove Klinik Sehat Jiwa' })
