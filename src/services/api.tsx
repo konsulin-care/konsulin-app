@@ -295,21 +295,3 @@ function setupResponseInterceptor(instance: AxiosInstance) {
     }
   );
 }
-
-/** Performs an API request and returns the response data. */
-export async function apiRequest<T>(
-  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
-  endpoint: string,
-  data?: Record<string, unknown>,
-  params?: Record<string, unknown>
-): Promise<T> {
-  const API = await getAPI();
-
-  const response = await API.request<T>({
-    method,
-    url: endpoint,
-    data,
-    params
-  });
-  return response.data;
-}

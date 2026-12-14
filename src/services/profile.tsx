@@ -1,7 +1,7 @@
 import { validateEmail } from '@/utils/validation';
 import { useMutation } from '@tanstack/react-query';
 import { Bundle, Patient, Practitioner } from 'fhir/r4';
-import { apiRequest, getAPI } from './api';
+import { apiRequest } from './api-request';
 
 type IProfileRequest = {
   payload: Patient | Practitioner;
@@ -70,7 +70,9 @@ export const createProfile = ({
     ...(telecom.length > 0 && { telecom })
   };
 
-  return apiRequest<Patient | Practitioner>('POST', `/fhir/${type}`, payload);
+  return apiRequest<Patient | Practitioner>('POST', `/fhir/${type}`, {
+    body: payload
+  });
 };
 
 /** Look up a FHIR profile by user ID and role type. */
@@ -81,10 +83,9 @@ export const getProfileByIdentifier = async ({
   userId: string;
   type: string;
 }): Promise<Patient | Practitioner | null> => {
-  const bundle = await apiRequest<Bundle>(
-    'GET',
-    `/fhir/${type}?identifier=https://login.konsulin.care/userid|${userId}`
-  );
+  const bundle = await apiRequest<Bundle>('GET', `/fhir/${type}`, {
+    params: { identifier: `https://login.konsulin.care/userid|${userId}` }
+  });
 
   const entries = bundle?.entry;
 
@@ -104,7 +105,8 @@ export const getProfileById = async (
 
   const response = await apiRequest<ProfileResource>(
     'GET',
-    `/fhir/${type}/${id}`
+    `/fhir/${type}/${id}`,
+    {}
   );
 
   return response;
@@ -112,10 +114,10 @@ export const getProfileById = async (
 
 /** Check whether an email is already registered. */
 export const checkEmailExists = (email: string) => {
-  const encodedEmail = encodeURIComponent(email);
   return apiRequest<EmailExistenceResponse>(
     'GET',
-    `/api/v1/auth/passwordless/email/exists?email=${encodedEmail}`
+    '/api/v1/auth/passwordless/email/exists',
+    { params: { email } }
   );
 };
 
@@ -124,8 +126,10 @@ export const signupByEmail = (email: string) => {
   if (!email) throw new Error('Missing email');
 
   return apiRequest('POST', '/api/v1/auth/signinup/code', {
-    email,
-    shouldTryLinkingWithSessionUser: false
+    body: {
+      email,
+      shouldTryLinkingWithSessionUser: false
+    }
   });
 };
 
@@ -136,12 +140,11 @@ export const useUpdateProfile = () => {
     mutationFn: async ({ payload }) => {
       const { id, resourceType } = payload;
       try {
-        const API = await getAPI();
-        const response = await API.put<ProfileResource>(
+        return await apiRequest<ProfileResource>(
+          'PUT',
           `/fhir/${resourceType}/${id}`,
-          payload
+          { body: payload }
         );
-        return response.data;
       } catch (error) {
         console.error(`Error updating profile ${resourceType} : `, error);
         throw error;
@@ -194,23 +197,16 @@ export const modifyProfile = async ({
   if (trimmedEmail) body.email = trimmedEmail;
   if (phoneForRequest) body.phoneNumber = phoneForRequest;
 
-  const API = await getAPI();
-
-  const response = await API.post<
-    Array<{
-      chatwoot_id: string;
-      email?: string;
-      phone_number?: string;
-    }>
-  >('/api/v1/hook/synchronous/modify-profile', body);
-
-  const isOk = response.status >= 200 && response.status < 300;
-  const data = response.data;
+  const data = await apiRequest<ModifyProfileResponseItem[]>(
+    'POST',
+    '/api/v1/hook/synchronous/modify-profile',
+    { body }
+  );
   const first: ModifyProfileResponseItem | null =
     Array.isArray(data) && data.length > 0 ? data[0] : null;
   const chatwootId = first?.chatwoot_id;
 
-  if (!isOk || !chatwootId) {
+  if (!chatwootId) {
     throw new Error('Invalid modify-profile response');
   }
 
@@ -233,24 +229,21 @@ export const uploadAvatar = async (
   formData.append('chatwoot_id', chatwootId);
   formData.append('avatar', file);
 
-  const API = await getAPI();
-  const response = await API.post<Array<{ avatar_url?: string }>>(
+  const data = await apiRequest<Array<{ avatar_url?: string }>>(
+    'POST',
     '/api/v1/hook/synchronous/update-avatar',
-    formData,
     {
+      body: formData,
       headers: {
         'Content-Type': 'multipart/form-data'
       }
     }
   );
 
-  const isOk = response.status >= 200 && response.status < 300;
   const url =
-    Array.isArray(response.data) && response.data.length > 0
-      ? response.data[0]?.avatar_url
-      : null;
+    Array.isArray(data) && data.length > 0 ? data[0]?.avatar_url : null;
 
-  if (!isOk || !url) {
+  if (!url) {
     throw new Error('Failed to upload avatar');
   }
 

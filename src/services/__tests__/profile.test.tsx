@@ -1,31 +1,27 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
-import type { AxiosInstance } from 'axios';
 import type { Practitioner } from 'fhir/r4';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/services/api', () => ({
-  apiRequest: vi.fn(),
   getAPI: vi.fn()
 }));
 
-import { apiRequest, getAPI } from '@/services/api';
-import { getProfileById, useUpdateProfile } from '@/services/profile';
+vi.mock('@/services/api-request', () => ({
+  apiRequest: vi.fn()
+}));
 
-const mockAxiosInstance = {
-  get: vi.fn(),
-  post: vi.fn(),
-  put: vi.fn(),
-  delete: vi.fn(),
-  patch: vi.fn(),
-  request: vi.fn(),
-  defaults: {},
-  interceptors: {
-    request: { use: vi.fn(), eject: vi.fn(), clear: vi.fn() },
-    response: { use: vi.fn(), eject: vi.fn(), clear: vi.fn() }
-  },
-  getUri: vi.fn()
-} as unknown as AxiosInstance;
+import { apiRequest } from '@/services/api-request';
+import {
+  checkEmailExists,
+  createProfile,
+  getProfileById,
+  getProfileByIdentifier,
+  modifyProfile,
+  signupByEmail,
+  uploadAvatar,
+  useUpdateProfile
+} from '@/services/profile';
 
 const practitionerFixture: Practitioner = {
   resourceType: 'Practitioner',
@@ -51,17 +47,85 @@ describe('profile service — Practitioner resource support', () => {
 
     expect(apiRequest).toHaveBeenCalledWith(
       'GET',
-      '/fhir/Practitioner/practitioner-1'
+      '/fhir/Practitioner/practitioner-1',
+      {}
     );
     expect(result).toEqual(practitionerFixture);
   });
 
+  it('creates a profile through apiRequest with a body', async () => {
+    vi.mocked(apiRequest).mockResolvedValue(practitionerFixture);
+
+    const result = await createProfile({
+      userId: 'user-1',
+      email: 'jane@konsulin.care',
+      phoneNumber: '',
+      type: 'Practitioner'
+    });
+
+    expect(apiRequest).toHaveBeenCalledWith(
+      'POST',
+      '/fhir/Practitioner',
+      expect.objectContaining({ body: expect.any(Object) })
+    );
+    expect(result).toEqual(practitionerFixture);
+  });
+
+  it('looks up a profile by identifier using params', async () => {
+    vi.mocked(apiRequest).mockResolvedValue({
+      entry: [{ resource: practitionerFixture }]
+    });
+
+    const result = await getProfileByIdentifier({
+      userId: 'user-1',
+      type: 'Practitioner'
+    });
+
+    expect(apiRequest).toHaveBeenCalledWith('GET', '/fhir/Practitioner', {
+      params: { identifier: 'https://login.konsulin.care/userid|user-1' }
+    });
+    expect(result).toEqual(practitionerFixture);
+  });
+
+  it('checks email existence using params', async () => {
+    const response = {
+      exists: false,
+      patientIds: [],
+      practitionerIds: [],
+      status: 'ok'
+    };
+    vi.mocked(apiRequest).mockResolvedValue(response);
+
+    const result = await checkEmailExists('jane@konsulin.care');
+
+    expect(apiRequest).toHaveBeenCalledWith(
+      'GET',
+      '/api/v1/auth/passwordless/email/exists',
+      { params: { email: 'jane@konsulin.care' } }
+    );
+    expect(result).toEqual(response);
+  });
+
+  it('signs up by email through apiRequest with a body', async () => {
+    vi.mocked(apiRequest).mockResolvedValue({ status: 'OK' });
+
+    const result = await signupByEmail('jane@konsulin.care');
+
+    expect(apiRequest).toHaveBeenCalledWith(
+      'POST',
+      '/api/v1/auth/signinup/code',
+      {
+        body: {
+          email: 'jane@konsulin.care',
+          shouldTryLinkingWithSessionUser: false
+        }
+      }
+    );
+    expect(result).toEqual({ status: 'OK' });
+  });
+
   it('PUTs a full Practitioner resource via useUpdateProfile', async () => {
-    const mockPut = vi.fn().mockResolvedValue({ data: practitionerFixture });
-    vi.mocked(getAPI).mockResolvedValue({
-      ...mockAxiosInstance,
-      put: mockPut
-    } as unknown as AxiosInstance);
+    vi.mocked(apiRequest).mockResolvedValue(practitionerFixture);
 
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } }
@@ -76,9 +140,77 @@ describe('profile service — Practitioner resource support', () => {
       await result.current.mutateAsync({ payload: practitionerFixture });
     });
 
-    expect(mockPut).toHaveBeenCalledWith(
+    expect(apiRequest).toHaveBeenCalledWith(
+      'PUT',
       '/fhir/Practitioner/practitioner-1',
-      practitionerFixture
+      { body: practitionerFixture }
     );
+  });
+
+  it('returns the modify-profile result when the request resolves', async () => {
+    vi.mocked(apiRequest).mockResolvedValue([
+      {
+        chatwoot_id: 12,
+        email: 'jane@konsulin.care',
+        phone_number: '+628123'
+      }
+    ]);
+
+    const result = await modifyProfile({
+      name: 'Jane Doe',
+      email: 'jane@konsulin.care',
+      phoneNumber: '628123'
+    });
+
+    expect(apiRequest).toHaveBeenCalledWith(
+      'POST',
+      '/api/v1/hook/synchronous/modify-profile',
+      {
+        body: {
+          name: 'Jane Doe',
+          email: 'jane@konsulin.care',
+          phoneNumber: '+628123'
+        }
+      }
+    );
+    expect(result).toEqual({
+      chatwootId: '12',
+      email: 'jane@konsulin.care',
+      phoneNumber: '+628123'
+    });
+  });
+
+  it('propagates modify-profile rejection', async () => {
+    const error = new Error('request failed');
+    vi.mocked(apiRequest).mockRejectedValue(error);
+
+    await expect(
+      modifyProfile({ name: 'Jane Doe', email: 'jane@konsulin.care' })
+    ).rejects.toBe(error);
+  });
+
+  it('returns the uploaded avatar url when the request resolves', async () => {
+    vi.mocked(apiRequest).mockResolvedValue([
+      { avatar_url: 'https://chatwoot.example/avatar.png' }
+    ]);
+
+    const result = await uploadAvatar('12', new Blob(['x']));
+
+    expect(apiRequest).toHaveBeenCalledWith(
+      'POST',
+      '/api/v1/hook/synchronous/update-avatar',
+      {
+        body: expect.any(FormData),
+        headers: { 'Content-Type': 'multipart/form-data' }
+      }
+    );
+    expect(result).toBe('https://chatwoot.example/avatar.png');
+  });
+
+  it('propagates uploadAvatar rejection', async () => {
+    const error = new Error('upload failed');
+    vi.mocked(apiRequest).mockRejectedValue(error);
+
+    await expect(uploadAvatar('12', new Blob(['x']))).rejects.toBe(error);
   });
 });
