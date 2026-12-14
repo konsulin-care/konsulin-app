@@ -2,7 +2,6 @@ import { postStudyTransaction } from '@/app/research/organization-transaction';
 import type { ResolvedPendingOrganizations } from '@/app/research/resolve-pending-organizations';
 import type { StudyPartiesFormValues } from '@/app/research/study-parties-schema';
 import type { ApiClient } from '@/services/api';
-import type { AxiosInstance } from 'axios';
 import type { Bundle, BundleEntry } from 'fhir/r4';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -23,7 +22,7 @@ vi.mock('@/app/research/resolve-pending-organizations', () => ({
 }));
 
 const post = vi.fn();
-const API = { post } as unknown as AxiosInstance;
+const API = { post } as unknown as ApiClient;
 
 const parties: StudyPartiesFormValues = {
   principalInvestigatorRoleId: 'role-1',
@@ -70,7 +69,7 @@ describe('postStudyTransaction', () => {
   });
 
   it('posts one transaction bundle whose entries are exactly the entries built from the resolved values', async () => {
-    await postStudyTransaction(API, parties, buildEntries);
+    await postStudyTransaction(parties, buildEntries, undefined, API);
 
     expect(resolvePendingOrganizations).toHaveBeenCalledTimes(1);
     expect(resolvePendingOrganizations).toHaveBeenCalledWith(parties, API);
@@ -100,9 +99,9 @@ describe('postStudyTransaction', () => {
     };
     post.mockRejectedValueOnce(conflict);
 
-    await expect(postStudyTransaction(API, parties, buildEntries)).rejects.toBe(
-      conflict
-    );
+    await expect(
+      postStudyTransaction(parties, buildEntries, undefined, API)
+    ).rejects.toBe(conflict);
 
     expect(resolvePendingOrganizations).toHaveBeenCalledTimes(1);
     expect(post).toHaveBeenCalledTimes(1);

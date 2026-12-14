@@ -402,7 +402,7 @@ export async function submitEditStudy({
         ...planEntries
       ];
     };
-    await postStudyTransaction(API, parties, buildEntries, onPartiesResolved);
+    await postStudyTransaction(parties, buildEntries, onPartiesResolved, API);
     toast.success((tToast ?? defaultToast)('study_update_success'));
     await queryClient.invalidateQueries({ queryKey: ['researcher-dashboard'] });
     router.push('/research');

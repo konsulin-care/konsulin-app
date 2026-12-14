@@ -146,7 +146,6 @@ export const submitStudy = async (
   const { data, storageKey, router, tToast, onPartiesResolved } = options;
 
   await postStudyTransaction(
-    API,
     buildParties(data),
     resolved => {
       const { entries, protocol } = buildPlanEntries(data.batches);
@@ -161,7 +160,8 @@ export const submitStudy = async (
       };
       return [...entries, studyEntry];
     },
-    onPartiesResolved
+    onPartiesResolved,
+    API
   );
 
   localStorage.removeItem(storageKey);
