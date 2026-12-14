@@ -3,7 +3,6 @@
 import AppDrawer from '@/components/ui/app-drawer';
 import { useTranslations } from '@/i18n';
 import { STORES, dbGet } from '@/lib/indexeddb';
-import { getAPI } from '@/services/api';
 import { useOrganizationLocations } from '@/services/clinic-practitioners';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
@@ -92,23 +91,21 @@ export default function RegisterPractitionerDrawer({ open, onClose }: Props) {
      */
     const register = async () => {
       try {
-        const API = await getAPI();
         const locId = selectedLocationId ?? '';
 
         // Step 1: Practitioner
         const { id: practitionerId, created } =
-          await resolveOrCreatePractitioner(API, email.trim(), name.trim());
+          await resolveOrCreatePractitioner(email.trim(), name.trim());
 
         // Step 2: PractitionerRole
         const roleId = await resolveOrCreatePractitionerRole(
-          API,
           practitionerId,
           orgId,
           locId
         );
 
         // Step 3: Schedule
-        await resolveOrCreateSchedule(API, practitionerId, roleId);
+        await resolveOrCreateSchedule(practitionerId, roleId);
 
         toast.success(
           created

@@ -1,4 +1,5 @@
-import { getAPI } from '@/services/api';
+import type { ApiClient } from '@/services/api';
+import { apiRequest } from '@/services/api-request';
 import type { Bundle, Practitioner, PractitionerRole, Schedule } from 'fhir/r4';
 
 type PractitionerName = {
@@ -30,40 +31,45 @@ export function extractFirstEntryId(data: Bundle | undefined): string | null {
 
 /** Resolve existing Practitioner by email or create one. */
 export async function resolveOrCreatePractitioner(
-  API: Awaited<ReturnType<typeof getAPI>>,
   email: string,
-  name: string
+  name: string,
+  client?: ApiClient
 ): Promise<{ id: string; created: boolean }> {
-  const searchResponse = await API.get<Bundle>(
-    `/fhir/Practitioner?email=${encodeURIComponent(email)}&_elements=name`
+  const searchData = await apiRequest<Bundle>(
+    'GET',
+    `/fhir/Practitioner?email=${encodeURIComponent(email)}&_elements=name`,
+    { client }
   );
 
-  const existingId = extractFirstEntryId(searchResponse.data);
+  const existingId = extractFirstEntryId(searchData);
   if (existingId) return { id: existingId, created: false };
 
   const parsedName = parseName(name);
-  const createResponse = await API.post<Practitioner>('/fhir/Practitioner', {
-    resourceType: 'Practitioner',
-    active: true,
-    name: [parsedName],
-    telecom: [
-      {
-        system: 'email',
-        value: email,
-        use: 'work'
-      }
-    ]
+  const created = await apiRequest<Practitioner>('POST', '/fhir/Practitioner', {
+    body: {
+      resourceType: 'Practitioner',
+      active: true,
+      name: [parsedName],
+      telecom: [
+        {
+          system: 'email',
+          value: email,
+          use: 'work'
+        }
+      ]
+    },
+    client
   });
 
-  return { id: createResponse.data.id ?? '', created: true };
+  return { id: created.id ?? '', created: true };
 }
 
 /** Resolve existing PractitionerRole or create one. */
 export async function resolveOrCreatePractitionerRole(
-  API: Awaited<ReturnType<typeof getAPI>>,
   practitionerId: string,
   orgId: string,
-  locId: string
+  locId: string,
+  client?: ApiClient
 ): Promise<string> {
   const params: string[] = [
     `organization=Organization/${orgId}`,
@@ -74,11 +80,13 @@ export async function resolveOrCreatePractitionerRole(
     params.push(`location=Location/${locId}`);
   }
 
-  const searchResponse = await API.get<Bundle>(
-    `/fhir/PractitionerRole?${params.join('&')}`
+  const searchData = await apiRequest<Bundle>(
+    'GET',
+    `/fhir/PractitionerRole?${params.join('&')}`,
+    { client }
   );
 
-  const existingId = extractFirstEntryId(searchResponse.data);
+  const existingId = extractFirstEntryId(searchData);
   if (existingId) return existingId;
 
   const payload: Record<string, unknown> = {
@@ -98,33 +106,39 @@ export async function resolveOrCreatePractitionerRole(
     };
   }
 
-  const createResponse = await API.post<PractitionerRole>(
+  const created = await apiRequest<PractitionerRole>(
+    'POST',
     '/fhir/PractitionerRole',
-    payload
+    { body: payload, client }
   );
-  return createResponse.data.id ?? '';
+  return created.id ?? '';
 }
 
 /** Resolve existing Schedule or create one. */
 export async function resolveOrCreateSchedule(
-  API: Awaited<ReturnType<typeof getAPI>>,
   practitionerId: string,
-  roleId: string
+  roleId: string,
+  client?: ApiClient
 ): Promise<string> {
-  const searchResponse = await API.get<Bundle>(
-    `/fhir/Schedule?actor=PractitionerRole/${roleId}`
+  const searchData = await apiRequest<Bundle>(
+    'GET',
+    `/fhir/Schedule?actor=PractitionerRole/${roleId}`,
+    { client }
   );
 
-  const existingId = extractFirstEntryId(searchResponse.data);
+  const existingId = extractFirstEntryId(searchData);
   if (existingId) return existingId;
 
-  const createResponse = await API.post<Schedule>('/fhir/Schedule', {
-    resourceType: 'Schedule',
-    actor: [
-      { reference: `Practitioner/${practitionerId}` },
-      { reference: `PractitionerRole/${roleId}` }
-    ]
+  const created = await apiRequest<Schedule>('POST', '/fhir/Schedule', {
+    body: {
+      resourceType: 'Schedule',
+      actor: [
+        { reference: `Practitioner/${practitionerId}` },
+        { reference: `PractitionerRole/${roleId}` }
+      ]
+    },
+    client
   });
 
-  return createResponse.data.id ?? '';
+  return created.id ?? '';
 }
