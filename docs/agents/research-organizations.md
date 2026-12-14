@@ -42,20 +42,32 @@ Picks that have no stored resource yet live in form state:
 
 ## Submit resolution
 
-Pending organizations are written ONLY on submit, in one transaction Bundle.
+Pending organizations are stored ONLY on submit, by the backend.
 
-1. Look up every pending ROR org by `Organization?identifier=https://ror.org|<suffix>`.
-2. Rewrite its key to the stored id when found; otherwise POST it in the bundle
-   with a `urn:uuid` fullUrl and `request.ifNoneExist` as a race guard.
-3. Write `Organization` resources and the `ResearchStudy` in one transaction.
-4. On conflict, re-resolve the pending ROR ids and retry the transaction once.
+1. Send the pending organizations the form references (sponsor and
+   collaborators) in one `POST /api/v1/research/organizations` call, through
+   `createStudyOrganizations`. Unreferenced ones are dropped. No call when none
+   is pending.
+2. The answer is `{ resolved: { <key>: <organizationId> } }`. A ROR entry
+   resolves to the stored Organization or is created as `ror-<suffix>`; a
+   user-added entry is always created.
+3. `postStudyTransaction` reports the resolved values through `onResolved`
+   before the write. The register and edit forms `setValue` the stored ids and
+   clear `newOrganizations`, so a retry after a failed write sends
+   `Organization/<id>` and makes no second call.
+4. Write the `ResearchStudy` and plans in one transaction. It has no
+   `Organization` entries, no `urn:uuid` party references and no retry.
+
+See `@docs/ADR/042-study-organization-creation.md`.
 
 ROR id in FHIR: `Organization.identifier = { system: 'https://ror.org',
 value: '<9-char suffix>' }`.
 
 ## Blaze 1.7.0 pitfall
 
-Verified against localhost:8080:
+Study bundles no longer contain `Organization` entries, so this no longer
+applies to them. It still applies to any bundle that mixes a conditional create
+with `urn:uuid` references. Verified against localhost:8080:
 
 - Conditional create (`request.ifNoneExist`) works inside transactions.
 - When it MATCHES an existing resource, other entries referencing its
@@ -63,9 +75,8 @@ Verified against localhost:8080:
   `OperationOutcome` code `conflict`, "Referential integrity violated".
 - Conditional references (`Organization?identifier=...`) are NOT resolved.
 
-Consequence: resolve stored ids before building the bundle, keep `ifNoneExist`
-only as a race guard, and treat HTTP 409 or an `OperationOutcome` issue code
-`conflict` as a cue to re-resolve and retry once.
+Consequence: do not combine a conditional create with `urn:uuid` references to
+it in one transaction. Resolve stored ids first.
 
 ## Related
 

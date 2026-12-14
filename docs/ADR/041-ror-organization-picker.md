@@ -29,7 +29,10 @@ Constraints:
   through the BFF would collapse every researcher behind one IP. A future
   `Client-Id` header can raise the limit, but is not required now.
 - Blaze 1.7.0 conditional create inside a transaction breaks references to a
-  matched `urn:uuid` (see `@docs/agents/research-organizations.md`).
+  matched `urn:uuid` (see `@docs/agents/research-organizations.md`), and the
+  backend only lets Superadmin write `Organization` through the FHIR proxy.
+  Organizations are therefore stored by the backend, see
+  `@docs/ADR/042-study-organization-creation.md`.
 
 # Decision
 
@@ -49,15 +52,17 @@ as a new organization`, opens a small dialog with the name prefilled and
 - Pending organizations stay in form state as `PendingOrganization[]`; their
   ids in `sponsorOrganizationId` / `collaboratorOrganizationIds` are keys
   `ror:<rorId>` or `new:<uuid>`. They are written only on submit.
-- Submit resolves pending keys to stored ids first, then writes the missing
-  organizations and the study in one FHIR transaction Bundle, and retries once
-  after re-resolving on conflict.
+- Submit sends the referenced pending organizations to
+  `POST /api/v1/research/organizations`, which stores or resolves them and
+  returns their ids. The ids are written back into the form, then the study is
+  written in one FHIR transaction Bundle that references real
+  `Organization/<id>` resources only. There is no conflict retry.
 - ROR ids are stored as `Organization.identifier = { system: 'https://ror.org',
 value: '<9-char suffix>' }`.
 
 Calling ROR from the browser spreads the request budget across users instead of
-sharing a single server IP. Keeping writes in one transaction means a partial
-picker selection never leaves orphan organizations behind.
+sharing a single server IP. Writing the ids back into the form means a retry
+after a failed study write never creates the same organization twice.
 
 # Impact
 
@@ -66,9 +71,12 @@ picker selection never leaves orphan organizations behind.
 - Browser calls to a third-party origin mean CORS and the per-user IP limit
   matter, but the BFF stays free of a new proxy family. A `Client-Id` header
   can be added later without a schema change.
-- The submit path is transaction-based and conflict-aware, which costs one
-  extra resolve-and-retry round on races but never writes half a study.
-- ROR organizations become real FHIR `Organization` resources only on submit,
-  so abandoned forms leave no residue.
-- The identifier system is stable, so later syncs and the Blaze pitfall workaround
-  can both look organizations up by `https://ror.org|<suffix>`.
+- The submit path makes one extra request before the study transaction. The
+  study transaction itself carries no Organization entries, so the collaborator
+  tags always derive from real references.
+- Organizations become real FHIR resources only on submit, so abandoned forms
+  leave no residue. A study write that fails after the organization request
+  leaves the stored organizations in place; ROR ones are idempotent and the
+  form keeps their ids.
+- The identifier system is stable, so later syncs can look organizations up by
+  `https://ror.org|<suffix>`.
