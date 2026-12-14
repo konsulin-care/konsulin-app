@@ -1,3 +1,5 @@
+import type { ApiClient } from '@/services/api';
+import { apiRequest } from '@/services/api-request';
 import type { AxiosInstance } from 'axios';
 
 /** Outcome of looking up a researcher by email. */
@@ -116,23 +118,24 @@ function normalizeEmail(email: string): string {
  * Returns `not_found` without issuing a request when the email is not a
  * plausible address, and normalizes a missing `affiliations` field to `[]`.
  *
- * @param API - Axios instance used for the request.
  * @param email - Email to look up.
+ * @param client - Optional API client instance.
  * @returns The lookup result.
  */
 export async function lookupResearcherByEmail(
-  API: AxiosInstance,
-  email: string
+  email: string,
+  client?: ApiClient
 ): Promise<ResearcherLookupResult> {
   const normalized = normalizeEmail(email);
   if (!isPlausibleEmail(normalized)) {
     return { status: 'not_found', affiliations: [] };
   }
 
-  const response = await API.get<ResearcherLookupResponse>(
-    `${RESEARCHERS_PATH}?email=${encodeURIComponent(normalized)}`
+  const data = await apiRequest<ResearcherLookupResponse>(
+    'GET',
+    `${RESEARCHERS_PATH}?email=${encodeURIComponent(normalized)}`,
+    { client }
   );
-  const data = response.data;
   return { ...data, affiliations: data.affiliations ?? [] };
 }
 

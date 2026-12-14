@@ -5,7 +5,6 @@ import AsyncCombobox, {
 } from '@/components/shared/async-combobox';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useTranslations } from '@/i18n';
-import { getAPI } from '@/services/api';
 import {
   lookupResearcherByEmail,
   type ResearcherAffiliation,
@@ -136,10 +135,8 @@ export default function CollaboratorResearcherField({
 
   const lookup = useQuery({
     queryKey: ['researcher-lookup', email],
-    queryFn: async (): Promise<ResearcherLookupResult> => {
-      const API = await getAPI();
-      return lookupResearcherByEmail(API, email);
-    },
+    queryFn: async (): Promise<ResearcherLookupResult> =>
+      lookupResearcherByEmail(email),
     enabled
   });
 

@@ -33,7 +33,7 @@ describe('lookupResearcherByEmail', () => {
       }
     });
 
-    const result = await lookupResearcherByEmail(API, '  Ada@Example.COM ');
+    const result = await lookupResearcherByEmail('  Ada@Example.COM ', API);
 
     expect(API.get).toHaveBeenCalledTimes(1);
     expect(API.get).toHaveBeenCalledWith(
@@ -59,7 +59,7 @@ describe('lookupResearcherByEmail', () => {
       data: { status: 'not_researcher', practitionerId: 'Practitioner/2' }
     });
 
-    await expect(lookupResearcherByEmail(API, 'x@y.org')).resolves.toEqual({
+    await expect(lookupResearcherByEmail('x@y.org', API)).resolves.toEqual({
       status: 'not_researcher',
       practitionerId: 'Practitioner/2',
       affiliations: []
@@ -70,9 +70,9 @@ describe('lookupResearcherByEmail', () => {
     const API = makeAPI();
 
     await expect(
-      lookupResearcherByEmail(API, '  not-an-email ')
+      lookupResearcherByEmail('  not-an-email ', API)
     ).resolves.toEqual({ status: 'not_found', affiliations: [] });
-    await expect(lookupResearcherByEmail(API, 'user@nodot')).resolves.toEqual({
+    await expect(lookupResearcherByEmail('user@nodot', API)).resolves.toEqual({
       status: 'not_found',
       affiliations: []
     });

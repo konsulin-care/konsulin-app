@@ -275,10 +275,7 @@ describe('StudyPartiesFields', () => {
     await waitFor(() => {
       expect(formValues().collaboratorRoleIds).toEqual(['PractitionerRole/9']);
     });
-    expect(lookupResearcherByEmail).toHaveBeenCalledWith(
-      {},
-      'budi@example.com'
-    );
+    expect(lookupResearcherByEmail).toHaveBeenCalledWith('budi@example.com');
     expect(
       screen.getByRole('button', { name: 'Remove Budi Santoso' })
     ).toBeInTheDocument();

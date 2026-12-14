@@ -22,12 +22,6 @@ vi.mock('@/hooks/useDebounce', () => ({
   useDebounce: (value: string) => value
 }));
 
-const apiInstance = vi.hoisted(() => ({}));
-
-vi.mock('@/services/api', () => ({
-  getAPI: () => Promise.resolve(apiInstance)
-}));
-
 const lookupResearcherByEmailMock = vi.hoisted(() => vi.fn());
 
 vi.mock('@/services/api/researcher-directory', () => ({
@@ -197,10 +191,7 @@ describe('CollaboratorResearcherField', () => {
     expect(rows[0].textContent).toContain('Klinik Sehat Jiwa');
     expect(rows[1].textContent).toContain('University of Indonesia');
 
-    expect(lookupResearcherByEmailMock).toHaveBeenCalledWith(
-      apiInstance,
-      'ada@example.com'
-    );
+    expect(lookupResearcherByEmailMock).toHaveBeenCalledWith('ada@example.com');
 
     await user.click(rows[1]);
 
