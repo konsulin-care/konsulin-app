@@ -20,7 +20,8 @@ import {
 } from '@tanstack/react-query';
 import type { Bundle } from 'fhir/r4';
 import { useMemo } from 'react';
-import { getAPI } from '../api';
+import type { ApiClient } from '../api';
+import { apiRequest } from '../api-request';
 import type { CountRequest, CountTotal } from './research-count-batch';
 
 /** Minimum visible completion total to avoid re-identifying individuals. */
@@ -119,17 +120,20 @@ function readTotal(resource: unknown): number {
  *
  * @param requests - Count queries to send, in the order totals are wanted.
  * @param priority - Limiter queue the batch is admitted to.
+ * @param client - Optional API client.
  * @returns One `{ key, total }` per request; `total` is null when absent.
  */
 async function fetchCountBundle(
   requests: readonly CountRequest[],
-  priority: RequestPriority
+  priority: RequestPriority,
+  client?: ApiClient
 ): Promise<CountTotal[]> {
   if (requests.length === 0) return [];
 
-  const API = await getAPI();
-  const { data } = await API.post<Bundle>('/fhir', buildCountBatch(requests), {
-    priority
+  const data = await apiRequest<Bundle>('POST', '/fhir', {
+    body: buildCountBatch(requests),
+    priority,
+    client
   });
   const entries = data.entry ?? [];
 
@@ -146,6 +150,117 @@ async function fetchCountBundle(
     }
     return { key: request.key, total: readTotal(entry.resource) };
   });
+}
+
+/**
+ * Fetches the completed response total for a research batch.
+ *
+ * @param batchId - Research batch id.
+ * @param client - Optional API client.
+ * @returns Completed response count.
+ */
+async function fetchBatchResponsesTotal(
+  batchId: string,
+  client?: ApiClient
+): Promise<number> {
+  const batchTag = tagToken(FhirSystems.researchBatch, batchId);
+  const data = await apiRequest<Bundle>(
+    'GET',
+    `/fhir/QuestionnaireResponse?_tag=${batchTag}&status=completed&_summary=count`,
+    { client }
+  );
+  return data.total ?? 0;
+}
+
+/**
+ * Fetches the completed milestone total for a research batch.
+ *
+ * @param batchId - Research batch id.
+ * @param client - Optional API client.
+ * @returns Completion count.
+ */
+async function fetchBatchCompletionsTotal(
+  batchId: string,
+  client?: ApiClient
+): Promise<number> {
+  const batchTag = tagToken(FhirSystems.researchBatch, batchId);
+  const milestoneTag = tagToken(
+    FhirSystems.researchMilestone,
+    BATCH_COMPLETE_CODE
+  );
+  const data = await apiRequest<Bundle>(
+    'GET',
+    `/fhir/QuestionnaireResponse?_tag=${batchTag}&_tag=${milestoneTag}&status=completed&_summary=count`,
+    { client }
+  );
+  return data.total ?? 0;
+}
+
+/**
+ * Fetches the joined-participant total for a study.
+ *
+ * @param studyId - ResearchStudy id.
+ * @param client - Optional API client.
+ * @returns Participant count.
+ */
+async function fetchStudyParticipantTotal(
+  studyId: string,
+  client?: ApiClient
+): Promise<number> {
+  const data = await apiRequest<Bundle>(
+    'GET',
+    studyJoinedCountPath([studyId]),
+    { client }
+  );
+  return data.total ?? 0;
+}
+
+/**
+ * Fetches the completed response total for a study.
+ *
+ * @param studyId - ResearchStudy id.
+ * @param client - Optional API client.
+ * @returns Completed response count.
+ */
+async function fetchStudyResponseTotal(
+  studyId: string,
+  client?: ApiClient
+): Promise<number> {
+  const studyTag = tagToken(FhirSystems.researchStudy, studyId);
+  const data = await apiRequest<Bundle>(
+    'GET',
+    `/fhir/QuestionnaireResponse?_tag=${studyTag}&status=completed&_summary=count`,
+    { client }
+  );
+  return data.total ?? 0;
+}
+
+/**
+ * Fetches completion counts per questionnaire.
+ *
+ * @param questionnaireIds - Bare questionnaire ids.
+ * @param client - Optional API client.
+ * @returns Map of questionnaire id to completion count.
+ */
+async function fetchPerQuestionnaireCounts(
+  questionnaireIds: readonly string[],
+  client?: ApiClient
+): Promise<PerQuestionnaireCounts> {
+  const entries = await Promise.all(
+    questionnaireIds.map(async (id): Promise<[string, number] | null> => {
+      const canonical = toCanonicalQuestionnaireUrl(id);
+      if (!canonical) return null;
+      const data = await apiRequest<{ total?: number }>(
+        'GET',
+        `/fhir/QuestionnaireResponse?_summary=count&questionnaire=${canonical}`,
+        { client }
+      );
+      return [id, data.total ?? 0];
+    })
+  );
+  return new Map(
+    entries.filter((entry): entry is [string, number] => entry !== null)
+  );
 }
 
 /**
@@ -198,36 +313,21 @@ function shiftIsoDate(isoDate: string, days: number): string {
  */
 export function useBatchCounts(batchId: string | undefined): BatchCounts {
   const enabled = Boolean(batchId);
-  const batchTag = batchId ? tagToken(FhirSystems.researchBatch, batchId) : '';
-  const milestoneTag = tagToken(
-    FhirSystems.researchMilestone,
-    BATCH_COMPLETE_CODE
-  );
 
   const responsesQuery = useQuery({
     queryKey: ['batch-counts', 'responses', batchId],
     enabled,
     staleTime: COUNT_STALE_TIME,
-    queryFn: async (): Promise<number> => {
-      const API = await getAPI();
-      const { data } = await API.get<Bundle>(
-        `/fhir/QuestionnaireResponse?_tag=${batchTag}&status=completed&_summary=count`
-      );
-      return data.total ?? 0;
-    }
+    queryFn: (): Promise<number> =>
+      batchId ? fetchBatchResponsesTotal(batchId) : Promise.resolve(0)
   });
 
   const completionsQuery = useQuery({
     queryKey: ['batch-counts', 'completions', batchId],
     enabled,
     staleTime: COUNT_STALE_TIME,
-    queryFn: async (): Promise<number> => {
-      const API = await getAPI();
-      const { data } = await API.get<Bundle>(
-        `/fhir/QuestionnaireResponse?_tag=${batchTag}&_tag=${milestoneTag}&status=completed&_summary=count`
-      );
-      return data.total ?? 0;
-    }
+    queryFn: (): Promise<number> =>
+      batchId ? fetchBatchCompletionsTotal(batchId) : Promise.resolve(0)
   });
 
   return {
@@ -359,12 +459,8 @@ export function useStudyParticipantCount(
     queryKey: ['study-participant-count', studyId],
     enabled: Boolean(studyId) && (options?.enabled ?? true),
     staleTime: COUNT_STALE_TIME,
-    queryFn: async (): Promise<number> => {
-      if (!studyId) return 0;
-      const API = await getAPI();
-      const { data } = await API.get<Bundle>(studyJoinedCountPath([studyId]));
-      return data.total ?? 0;
-    }
+    queryFn: (): Promise<number> =>
+      studyId ? fetchStudyParticipantTotal(studyId) : Promise.resolve(0)
   });
 }
 
@@ -383,15 +479,8 @@ export function useStudyResponseCount(
     queryKey: ['study-response-count', studyId],
     enabled: Boolean(studyId) && (options?.enabled ?? true),
     staleTime: COUNT_STALE_TIME,
-    queryFn: async (): Promise<number> => {
-      if (!studyId) return 0;
-      const API = await getAPI();
-      const studyTag = tagToken(FhirSystems.researchStudy, studyId);
-      const { data } = await API.get<Bundle>(
-        `/fhir/QuestionnaireResponse?_tag=${studyTag}&status=completed&_summary=count`
-      );
-      return data.total ?? 0;
-    }
+    queryFn: (): Promise<number> =>
+      studyId ? fetchStudyResponseTotal(studyId) : Promise.resolve(0)
   });
 }
 
@@ -504,21 +593,7 @@ export function usePerQuestionnaireCounts(questionnaireIds: string[]) {
     queryKey: ['per-questionnaire-counts', ids],
     enabled: ids.length > 0,
     staleTime: COUNT_STALE_TIME,
-    queryFn: async (): Promise<PerQuestionnaireCounts> => {
-      const API = await getAPI();
-      const entries = await Promise.all(
-        ids.map(async (id): Promise<[string, number] | null> => {
-          const canonical = toCanonicalQuestionnaireUrl(id);
-          if (!canonical) return null;
-          const response = await API.get<{ total?: number }>(
-            `/fhir/QuestionnaireResponse?_summary=count&questionnaire=${canonical}`
-          );
-          return [id, response.data.total ?? 0];
-        })
-      );
-      return new Map(
-        entries.filter((entry): entry is [string, number] => entry !== null)
-      );
-    }
+    queryFn: (): Promise<PerQuestionnaireCounts> =>
+      fetchPerQuestionnaireCounts(ids)
   });
 }
