@@ -1,9 +1,9 @@
-import type { AxiosInstance } from 'axios';
+import type { ApiClient } from '@/services/api';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createStudyOrganizations } from '../study-organizations';
 
 const mockAxios = { post: vi.fn() };
-const API = mockAxios as unknown as AxiosInstance;
+const API = mockAxios as unknown as ApiClient;
 
 describe('createStudyOrganizations', () => {
   beforeEach(() => {

@@ -1,5 +1,5 @@
-import type { AxiosInstance } from 'axios';
-import { getAPI } from '../api';
+import type { ApiClient } from '@/services/api';
+import { apiRequest } from '@/services/api-request';
 
 /** Endpoint that stores or resolves study-party organizations. */
 const ORGANIZATIONS_PATH = '/api/v1/research/organizations';
@@ -49,24 +49,27 @@ function compact(
  * batch.
  *
  * @param organizations - The keyed organizations to store or resolve.
- * @param client - Axios client to use; defaults to the shared API client.
+ * @param client - API client to use; defaults to the shared API client.
  * @returns Requested form key to bare Organization id.
  */
 export async function createStudyOrganizations(
   organizations: StudyOrganizationRequest[],
-  client?: AxiosInstance
+  client?: ApiClient
 ): Promise<Map<string, string>> {
   const resolved = new Map<string, string>();
   if (organizations.length === 0) return resolved;
 
-  const API = client ?? (await getAPI());
-  const response = await API.post<StudyOrganizationsResponse>(
+  const data = await apiRequest<StudyOrganizationsResponse>(
+    'POST',
     ORGANIZATIONS_PATH,
-    { organizations: organizations.map(entry => compact(entry)) }
+    {
+      body: { organizations: organizations.map(entry => compact(entry)) },
+      client
+    }
   );
 
   const requested = new Set(organizations.map(entry => entry.key));
-  for (const [key, id] of Object.entries(response.data.resolved ?? {})) {
+  for (const [key, id] of Object.entries(data.resolved ?? {})) {
     if (requested.has(key)) resolved.set(key, id);
   }
   return resolved;
