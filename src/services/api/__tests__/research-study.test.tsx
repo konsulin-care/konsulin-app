@@ -83,7 +83,7 @@ describe('useStudyById', () => {
       )
     );
     expect(result.current.data?.study.sponsor?.display).toBe('Konsulin');
-    expect(fetchDirectory.mock.calls[0][2]).toEqual([
+    expect(fetchDirectory.mock.calls[0][1]).toEqual([
       'PractitionerRole/role-1',
       'Organization/org-1'
     ]);

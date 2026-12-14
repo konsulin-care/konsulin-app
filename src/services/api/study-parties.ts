@@ -34,7 +34,7 @@ export async function hydrateStudies<T extends { study: ResearchStudy }>(
     return items;
   }
   try {
-    const directory = await fetchDirectory(queryClient, API, references);
+    const directory = await fetchDirectory(queryClient, references, API);
     return items.map(item => ({
       ...item,
       study: hydrateStudyParties(item.study, directory)
@@ -74,7 +74,7 @@ export function useStudyCollaboratorNames(
     queryFn: async () => {
       if (!study) return [];
       const API = await getAPI();
-      const directory = await fetchDirectory(queryClient, API, references);
+      const directory = await fetchDirectory(queryClient, references, API);
       return collaboratorNames(study, directory);
     }
   });

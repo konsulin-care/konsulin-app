@@ -52,7 +52,7 @@ describe('fetchDirectory', () => {
     const orgs = Array.from({ length: 60 }, (_, i) => `Organization/o${i}`);
     const API = makeAPI(() => makeBundle());
 
-    await fetchDirectory(queryClient, API, [...roles, ...orgs]);
+    await fetchDirectory(queryClient, [...roles, ...orgs], API);
 
     const urls = vi.mocked(API.get).mock.calls.map(call => String(call[0]));
     const roleUrls = urls.filter(url =>
@@ -79,10 +79,11 @@ describe('fetchDirectory', () => {
       )
     );
 
-    const result = await fetchDirectory(queryClient, API, [
-      'PractitionerRole/r1',
-      'Organization/o1'
-    ]);
+    const result = await fetchDirectory(
+      queryClient,
+      ['PractitionerRole/r1', 'Organization/o1'],
+      API
+    );
 
     expect(result.get('PractitionerRole/r1')).toEqual({
       resourceType: 'PractitionerRole',
@@ -109,9 +110,11 @@ describe('fetchDirectory', () => {
     });
     const API = makeAPI(() => makeBundle());
 
-    const result = await fetchDirectory(queryClient, API, [
-      'PractitionerRole/cached'
-    ]);
+    const result = await fetchDirectory(
+      queryClient,
+      ['PractitionerRole/cached'],
+      API
+    );
 
     expect(API.get).not.toHaveBeenCalled();
     expect(result.get('PractitionerRole/cached')).toMatchObject({
@@ -137,9 +140,11 @@ describe('fetchDirectory', () => {
     });
     const API = makeAPI(() => makeBundle());
 
-    const result = await fetchDirectory(queryClient, API, [
-      'PractitionerRole/role-1'
-    ]);
+    const result = await fetchDirectory(
+      queryClient,
+      ['PractitionerRole/role-1'],
+      API
+    );
 
     expect(API.get).not.toHaveBeenCalled();
     expect(result.get('Practitioner/p1')).toMatchObject({ id: 'p1' });
@@ -157,9 +162,11 @@ describe('fetchDirectory', () => {
         : makeBundle()
     );
 
-    const result = await fetchDirectory(queryClient, API, [
-      'PractitionerRole/role-1'
-    ]);
+    const result = await fetchDirectory(
+      queryClient,
+      ['PractitionerRole/role-1'],
+      API
+    );
 
     expect(
       vi.mocked(API.get).mock.calls.map(call => String(call[0]))

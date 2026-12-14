@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
-import type { AxiosInstance } from 'axios';
 import type { Bundle, PractitionerRole, Resource } from 'fhir/r4';
+import type { ApiClient } from '../api';
+import { apiRequest } from '../api-request';
 
 /** Directory cache entries stay fresh for one hour. */
 export const DIRECTORY_STALE_TIME = 60 * 60_000;
@@ -146,20 +147,22 @@ function seedBundle(
  * Fetch a batch of resources by id and seed them into the directory cache.
  *
  * @param queryClient - TanStack query client holding the directory cache.
- * @param API - Authenticated FHIR client.
+ * @param client - Authenticated FHIR client.
  * @param url - Search URL with an `_id` placeholder replaced per chunk.
  * @param ids - Bare ids to fetch.
  * @param directory - Map collecting the resolved resources.
  */
 async function fetchChunks(
   queryClient: QueryClient,
-  API: AxiosInstance,
+  client: ApiClient | undefined,
   url: (ids: string[]) => string,
   ids: string[],
   directory: Map<string, Resource>
 ): Promise<void> {
   for (const idsChunk of chunk(ids, CHUNK_SIZE)) {
-    const { data } = await API.get<Bundle<Resource>>(url(idsChunk));
+    const data = await apiRequest<Bundle<Resource>>('GET', url(idsChunk), {
+      client
+    });
     seedBundle(queryClient, data, directory);
   }
 }
@@ -172,15 +175,47 @@ async function fetchChunks(
  * practitioner and organization includes. A failed request rejects.
  *
  * @param queryClient - TanStack query client holding the directory cache.
+ * @param references - `Type/id` references to resolve.
+ * @param client - Authenticated FHIR client.
+ * @returns Every resolved resource keyed by `Type/id`, cached ones included.
+ */
+export function fetchDirectory(
+  queryClient: QueryClient,
+  references: string[],
+  client?: ApiClient
+): Promise<Map<string, Resource>>;
+/**
+ * @deprecated removed by the directory caller migration
+ *
+ * @param queryClient - TanStack query client holding the directory cache.
  * @param API - Authenticated FHIR client.
  * @param references - `Type/id` references to resolve.
  * @returns Every resolved resource keyed by `Type/id`, cached ones included.
  */
+export function fetchDirectory(
+  queryClient: QueryClient,
+  API: ApiClient,
+  references: string[]
+): Promise<Map<string, Resource>>;
+/**
+ * Resolve study party names into the per-resource directory cache.
+ *
+ * @param queryClient - TanStack query client holding the directory cache.
+ * @param referencesOrClient - References in the standard order, or the legacy client argument.
+ * @param clientOrReferences - Client in the standard order, or legacy references.
+ * @returns Every resolved resource keyed by `Type/id`, cached ones included.
+ */
 export async function fetchDirectory(
   queryClient: QueryClient,
-  API: AxiosInstance,
-  references: string[]
+  referencesOrClient: string[] | ApiClient,
+  clientOrReferences?: ApiClient | string[]
 ): Promise<Map<string, Resource>> {
+  const references = Array.isArray(referencesOrClient)
+    ? referencesOrClient
+    : (clientOrReferences as string[]);
+  const client = Array.isArray(referencesOrClient)
+    ? (clientOrReferences as ApiClient | undefined)
+    : referencesOrClient;
   const directory = new Map<string, Resource>();
   const missing: Record<DirectoryType, string[]> = {
     PractitionerRole: [],
@@ -210,7 +245,7 @@ export async function fetchDirectory(
 
   await fetchChunks(
     queryClient,
-    API,
+    client,
     ids =>
       `/fhir/PractitionerRole?_id=${ids.join(',')}` +
       '&_include=PractitionerRole:practitioner' +
@@ -220,14 +255,14 @@ export async function fetchDirectory(
   );
   await fetchChunks(
     queryClient,
-    API,
+    client,
     ids => `/fhir/Organization?_id=${ids.join(',')}&_count=100`,
     missing.Organization,
     directory
   );
   await fetchChunks(
     queryClient,
-    API,
+    client,
     ids => `/fhir/Practitioner?_id=${ids.join(',')}&_count=100`,
     missing.Practitioner,
     directory
