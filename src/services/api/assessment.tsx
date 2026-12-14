@@ -25,12 +25,12 @@ import {
   Reference,
   ResearchStudy
 } from 'fhir/r4';
-import { useMemo } from 'react';
 import {
   buildAnonymousIdentifier,
   ensureAnonymousSession
 } from '../anonymous-session';
-import { getAPI } from '../api';
+import type { ApiClient } from '../api';
+import { apiRequest } from '../api-request';
 
 /** Parse a canonical URL or reference to extract the resource ID. */
 function parseCanonicalOrReference(
@@ -84,18 +84,157 @@ export const RESULT_BRIEF_PLACEHOLDER =
  */
 export const OFFLINE_QUEUED = { queued: true } as const;
 
+/**
+ * Fetch active research studies for a given date.
+ *
+ * @param today - Reference date formatted as yyyy-MM-dd.
+ * @param client - Optional API client instance.
+ * @returns Bundle of ResearchStudy and PlanDefinition resources.
+ */
+export async function fetchOngoingResearch(
+  today: string,
+  client?: ApiClient
+): Promise<Bundle> {
+  return apiRequest<Bundle>(
+    'GET',
+    `/fhir/ResearchStudy?date=ge${today}&status=active&_include=ResearchStudy:protocol`,
+    { client }
+  );
+}
+
+/** Fetch a single questionnaire Bundle by id. */
+export async function fetchQuestionnaire(
+  questionnaireId: number | string,
+  client?: ApiClient
+): Promise<Bundle<Questionnaire>> {
+  return apiRequest<Bundle<Questionnaire>>(
+    'GET',
+    `/fhir/Questionnaire?_id=${questionnaireId}`,
+    { client }
+  );
+}
+
+/** Fetch the SOAP questionnaire resource. */
+export async function fetchSoapQuestionnaire(
+  client?: ApiClient
+): Promise<Questionnaire> {
+  return apiRequest<Questionnaire>('GET', '/fhir/Questionnaire/soap', {
+    client
+  });
+}
+
+/** Submit a SOAP questionnaire response bundle. */
+export async function submitSoapBundle(
+  bundle: Bundle,
+  client?: ApiClient
+): Promise<Bundle> {
+  return apiRequest<Bundle>('POST', '/fhir', { body: bundle, client });
+}
+
+/** Create a completed questionnaire response. */
+export async function createQuestionnaireResponse(
+  payload: QuestionnaireResponse,
+  client?: ApiClient
+): Promise<QuestionnaireResponse> {
+  return apiRequest<QuestionnaireResponse>(
+    'POST',
+    '/fhir/QuestionnaireResponse',
+    { body: payload, client }
+  );
+}
+
+/** Update an existing questionnaire response by id. */
+export async function updateQuestionnaireResponse(
+  id: string | undefined,
+  payload: QuestionnaireResponse,
+  client?: ApiClient
+): Promise<QuestionnaireResponse> {
+  return apiRequest<QuestionnaireResponse>(
+    'PUT',
+    `/fhir/QuestionnaireResponse/${id}`,
+    { body: payload, client }
+  );
+}
+
+/** Fetch a questionnaire response or search for a patient's responses. */
+export async function fetchQuestionnaireResponse(
+  {
+    questionnaireId,
+    patientId
+  }: Pick<IQuestionnaireResponse, 'questionnaireId' | 'patientId'>,
+  client?: ApiClient
+): Promise<Bundle> {
+  const baseUrl = '/fhir/QuestionnaireResponse';
+  let url: string;
+  if (!patientId && questionnaireId) {
+    url = `${baseUrl}/${questionnaireId}`;
+  } else {
+    const canonical = questionnaireId
+      ? toCanonicalQuestionnaireUrl(questionnaireId)
+      : '';
+    const questionnaireParam = canonical ? `&questionnaire=${canonical}` : '';
+    url = `${baseUrl}?patient=${patientId}${questionnaireParam}&_elements=item&_sort=-_lastUpdated`;
+  }
+  return apiRequest<Bundle>('GET', url, { client });
+}
+
+/** Fetch questionnaires matching a search query and optional context. */
+export async function fetchQuestionnaireSearch(
+  query: string,
+  context?: string,
+  client?: ApiClient
+): Promise<Bundle<Questionnaire>> {
+  let url =
+    '/fhir/Questionnaire?_elements=title,description&subject-type=Person,Patient';
+  if (query) {
+    url += `&_text=${encodeURIComponent(query)}`;
+  }
+  if (context) {
+    url += `&context=${context}`;
+  }
+  return apiRequest<Bundle<Questionnaire>>('GET', url, { client });
+}
+
+/** Fetch curated regular questionnaires with display fields. */
+export async function fetchCuratedAssessments(
+  client?: ApiClient
+): Promise<Bundle<Questionnaire>> {
+  return apiRequest<Bundle<Questionnaire>>(
+    'GET',
+    '/fhir/Questionnaire?context=regular&status=active&_elements=id,title,description,extension,useContext,code',
+    { client }
+  );
+}
+
+/** Fetch featured popular questionnaires with display fields. */
+export async function fetchFeaturedAssessments(
+  client?: ApiClient
+): Promise<Bundle<Questionnaire>> {
+  return apiRequest<Bundle<Questionnaire>>(
+    'GET',
+    '/fhir/Questionnaire?context=popular&_elements=id,title,description,extension,useContext,code',
+    { client }
+  );
+}
+
+/** Fetch legacy popular questionnaires as BundleEntries. */
+export async function fetchPopularAssessments(
+  client?: ApiClient
+): Promise<Bundle<Questionnaire>> {
+  return apiRequest<Bundle<Questionnaire>>(
+    'GET',
+    '/fhir/Questionnaire?_elements=title,description&subject-type=Person,Patient&context=popular',
+    { client }
+  );
+}
+
 /** Fetch ongoing active research studies with linked questionnaires. */
 export const useOngoingResearch = () => {
   return useQuery({
     queryKey: ['research'],
     queryFn: async () => {
       const today = format(new Date(), 'yyyy-MM-dd');
-      const API = await getAPI();
-
-      const response = await API.get<Bundle>(
-        `/fhir/ResearchStudy?date=ge${today}&status=active&_include=ResearchStudy:protocol`
-      );
-      return response.data;
+      return fetchOngoingResearch(today);
     },
     select: data => {
       let entries: unknown[];
@@ -172,13 +311,7 @@ export const useOngoingResearch = () => {
 export const questionnaireQueryOptions = (questionnaireId: number | string) =>
   queryOptions({
     queryKey: ['assessments', questionnaireId],
-    queryFn: async () => {
-      const API = await getAPI();
-      const response = await API.get<Bundle<Questionnaire>>(
-        `/fhir/Questionnaire?_id=${questionnaireId}`
-      );
-      return response;
-    },
+    queryFn: async () => fetchQuestionnaire(questionnaireId),
     staleTime: 30_000,
     retry: 1
   });
@@ -188,7 +321,7 @@ export const useQuestionnaire = (questionnaireId: number | string) => {
   return useQuery({
     ...questionnaireQueryOptions(questionnaireId),
     select: response => {
-      return response.data.entry ?? null;
+      return response.entry ?? null;
     }
   });
 };
@@ -197,13 +330,9 @@ export const useQuestionnaire = (questionnaireId: number | string) => {
 export const useQuestionnaireSoap = () => {
   return useQuery({
     queryKey: ['SOAP'],
-    queryFn: async () => {
-      const API = await getAPI();
-      const response = await API.get<Questionnaire>('/fhir/Questionnaire/soap');
-      return response;
-    },
+    queryFn: async () => fetchSoapQuestionnaire(),
     select: response => {
-      return response.data || null;
+      return response || null;
     }
   });
 };
@@ -213,10 +342,8 @@ export const useSubmitSoapBundle = () => {
   return useMutation({
     mutationKey: ['soap-response'],
     mutationFn: async (bundle: Bundle) => {
-      const API = await getAPI();
       try {
-        const response = await API.post<Bundle>('/fhir', bundle);
-        return response.data;
+        return await submitSoapBundle(bundle);
       } catch (error) {
         if (isNetworkError(error)) {
           await enqueueSubmission(SOAP_BUNDLE_KIND, bundle, {
@@ -254,8 +381,6 @@ export const useSubmitQuestionnaire = (
 
       const timestamp = new Date().toISOString();
 
-      const API = await getAPI();
-
       let identifier = questionnaireResponse.identifier;
       let ownerId = '';
       if (!isAuthenticated) {
@@ -270,7 +395,7 @@ export const useSubmitQuestionnaire = (
         }
       }
 
-      const payload = {
+      const payload: QuestionnaireResponse = {
         author,
         item,
         identifier,
@@ -284,10 +409,7 @@ export const useSubmitQuestionnaire = (
       };
 
       try {
-        const response = await API.post<QuestionnaireResponse>(
-          '/fhir/QuestionnaireResponse',
-          payload
-        );
+        const response = await createQuestionnaireResponse(payload);
 
         // Only delete draft after successful server submission.
         if (isAuthenticated) {
@@ -299,7 +421,7 @@ export const useSubmitQuestionnaire = (
           markGuestSubmission();
         }
 
-        return response.data;
+        return response;
       } catch (error) {
         // Network-level failure: queue for replay instead of failing the
         // submission. The marker keeps the mutation's public type stable.
@@ -340,34 +462,30 @@ export const useUpdateSubmitQuestionnaire = (
         localStorage.removeItem(`response_${questionnaireId}`);
       }
 
-      const API = await getAPI();
-
       let identifier = questionnaireResponse.identifier;
       if (!isAuthenticated) {
         const guestId = await ensureAnonymousSession(false);
         identifier = buildAnonymousIdentifier(guestId);
       }
 
-      const response = await API.put<QuestionnaireResponse>(
-        `/fhir/QuestionnaireResponse/${id}`,
-        {
-          id,
-          author,
-          item,
-          identifier,
-          resourceType,
-          questionnaire: toCanonicalQuestionnaireUrl(questionnaireId),
-          status: 'completed',
-          authored: timestamp,
-          subject,
-          // Research codings from withResearchTags must survive the payload.
-          ...(meta ? { meta } : {})
-        }
-      );
+      const payload: QuestionnaireResponse = {
+        id,
+        author,
+        item,
+        identifier,
+        resourceType,
+        questionnaire: toCanonicalQuestionnaireUrl(questionnaireId),
+        status: 'completed',
+        authored: timestamp,
+        subject,
+        // Research codings from withResearchTags must survive the payload.
+        ...(meta ? { meta } : {})
+      };
+      const response = await updateQuestionnaireResponse(id, payload);
 
       if (!isAuthenticated) markGuestSubmission();
 
-      return response.data;
+      return response;
     },
     onSuccess: () => {
       // Reflect the updated contribution in research progress widgets.
@@ -383,29 +501,11 @@ export const useQuestionnaireResponse = ({
   patientId,
   enabled
 }: IQuestionnaireResponse) => {
-  const url = useMemo(() => {
-    const baseUrl = '/fhir/QuestionnaireResponse';
-
-    if (!patientId && questionnaireId) {
-      return `${baseUrl}/${questionnaireId}`;
-    }
-
-    const canonical = questionnaireId
-      ? toCanonicalQuestionnaireUrl(questionnaireId)
-      : '';
-    const questionnaireParam = canonical ? `&questionnaire=${canonical}` : '';
-
-    return `${baseUrl}?patient=${patientId}${questionnaireParam}&_elements=item&_sort=-_lastUpdated`;
-  }, [patientId, questionnaireId]);
-
   return useQuery({
     queryKey: ['questionnaire-response', questionnaireId, patientId],
-    queryFn: async () => {
-      const API = await getAPI();
-      const response = await API.get<Bundle>(url);
-      return response;
-    },
-    select: response => response.data || null,
+    queryFn: async () =>
+      fetchQuestionnaireResponse({ questionnaireId, patientId }),
+    select: response => response || null,
     enabled
   });
 };
@@ -418,10 +518,10 @@ export const useQuestionnaireResponse = ({
  */
 export const searchQuestionnaires = async (
   query: string,
-  context?: string
+  context?: string,
+  client?: ApiClient
 ): Promise<BundleEntry[]> => {
   try {
-    const API = await getAPI();
     let url =
       '/fhir/Questionnaire?_elements=title,description&subject-type=Person,Patient';
 
@@ -441,12 +541,14 @@ export const searchQuestionnaires = async (
       for (const strategy of searchStrategies) {
         try {
           const testUrl = url + strategy;
-          const response = await API.get<Bundle<Questionnaire>>(testUrl);
+          const data = await apiRequest<Bundle<Questionnaire>>('GET', testUrl, {
+            client
+          });
 
           // If we get results, return them
           // eslint-disable-next-line max-depth
-          if (response.data.entry && response.data.entry.length > 0) {
-            return response.data.entry ?? [];
+          if (data.entry && data.entry.length > 0) {
+            return data.entry ?? [];
           }
         } catch (strategyError) {
           console.warn(
@@ -462,8 +564,10 @@ export const searchQuestionnaires = async (
       return [];
     }
 
-    const response = await API.get<Bundle<Questionnaire>>(url);
-    return response.data.entry ?? [];
+    const data = await apiRequest<Bundle<Questionnaire>>('GET', url, {
+      client
+    });
+    return data.entry ?? [];
   } catch (error) {
     console.error('Error searching questionnaires:', error);
     // Return empty array instead of throwing to maintain consistent behavior
@@ -478,29 +582,10 @@ export const searchQuestionnaires = async (
  * @returns useQuery result with questionnaire search results
  */
 export const useSearchQuestionnaire = (query: string, context?: string) => {
-  const url = useMemo(() => {
-    let url =
-      '/fhir/Questionnaire?_elements=title,description&subject-type=Person,Patient';
-
-    if (query) {
-      url += `&_text=${encodeURIComponent(query)}`;
-    }
-
-    if (context) {
-      url += `&context=${context}`;
-    }
-
-    return url;
-  }, [query, context]);
-
   return useQuery({
     queryKey: ['search-questionnaire', query, context],
-    queryFn: async () => {
-      const API = await getAPI();
-      const response = await API.get<Bundle<Questionnaire>>(url);
-      return response;
-    },
-    select: response => response.data.entry ?? [],
+    queryFn: async () => fetchQuestionnaireSearch(query, context),
+    select: response => response.entry ?? [],
     enabled: Boolean(query) && query.length >= 3 // Only enable if query is meaningful
   });
 };
@@ -513,15 +598,9 @@ export const useSearchQuestionnaire = (query: string, context?: string) => {
 export const useCuratedAssessments = () => {
   return useQuery({
     queryKey: ['curated-assessments'],
-    queryFn: async () => {
-      const API = await getAPI();
-      const response = await API.get<Bundle<Questionnaire>>(
-        '/fhir/Questionnaire?context=regular&status=active&_elements=id,title,description,extension,useContext,code'
-      );
-      return response;
-    },
+    queryFn: async () => fetchCuratedAssessments(),
     select: response =>
-      (response.data.entry ?? [])
+      (response.entry ?? [])
         .map(e => e.resource)
         .filter((r): r is Questionnaire => r?.resourceType === 'Questionnaire')
   });
@@ -535,15 +614,9 @@ export const useCuratedAssessments = () => {
 export const useFeaturedAssessments = () => {
   return useQuery({
     queryKey: ['featured-assessments'],
-    queryFn: async () => {
-      const API = await getAPI();
-      const response = await API.get<Bundle<Questionnaire>>(
-        '/fhir/Questionnaire?context=popular&_elements=id,title,description,extension,useContext,code'
-      );
-      return response;
-    },
+    queryFn: async () => fetchFeaturedAssessments(),
     select: response =>
-      (response.data.entry ?? [])
+      (response.entry ?? [])
         .map(e => e.resource)
         .filter((r): r is Questionnaire => r?.resourceType === 'Questionnaire')
   });
@@ -553,13 +626,7 @@ export const useFeaturedAssessments = () => {
 export const usePopularAssessments = () => {
   return useQuery({
     queryKey: ['popular-assessments'],
-    queryFn: async () => {
-      const API = await getAPI();
-      const response = await API.get<Bundle<Questionnaire>>(
-        '/fhir/Questionnaire?_elements=title,description&subject-type=Person,Patient&context=popular'
-      );
-      return response;
-    },
-    select: response => response.data.entry ?? null
+    queryFn: async () => fetchPopularAssessments(),
+    select: response => response.entry ?? null
   });
 };
