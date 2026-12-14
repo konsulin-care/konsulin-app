@@ -1,9 +1,14 @@
 import { renderWithQuery } from '@/__tests__/react-test-utils';
-import { screen } from '@testing-library/react';
+import { getDurationInMinutes } from '@/utils/fhir/duration';
+import { FhirExtensionUrls } from '@/utils/fhir/extensions';
+import { getQuestionnaireImageUrl } from '@/utils/fhir/questionnaire-image';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import type { Questionnaire } from 'fhir/r4';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { mockLocale } = vi.hoisted(() => ({
-  mockLocale: { current: 'en' }
+const { mockLocale, mockPost } = vi.hoisted(() => ({
+  mockLocale: { current: 'en' },
+  mockPost: vi.fn()
 }));
 
 vi.mock('@/i18n', () => ({
@@ -44,6 +49,32 @@ vi.mock('@/i18n', () => ({
 
 import QuestionnaireUploadDrawer from '../questionnaire-upload-drawer';
 
+vi.mock('@/components/shared/questionnaire-uploader', () => ({
+  default: ({
+    onChange
+  }: {
+    onChange: (questionnaire: Questionnaire) => void;
+  }) => (
+    <button
+      type='button'
+      onClick={() => {
+        onChange({
+          resourceType: 'Questionnaire',
+          id: 'q1',
+          status: 'draft',
+          title: 'Sample'
+        });
+      }}
+    >
+      choose-questionnaire
+    </button>
+  )
+}));
+
+vi.mock('react-toastify', () => ({
+  toast: { success: vi.fn(), error: vi.fn() }
+}));
+
 vi.mock('@/context/auth/authContext', () => ({
   useAuth: () => ({
     state: {
@@ -61,13 +92,15 @@ vi.mock('@/services/api', () => ({
   getAPI: () =>
     Promise.resolve({
       get: vi.fn().mockResolvedValue({ data: { name: 'Test Org' } }),
-      post: vi.fn().mockResolvedValue({ data: { id: 'new-q-id' } })
+      post: mockPost
     })
 }));
 
 describe('QuestionnaireUploadDrawer', () => {
   beforeEach(() => {
     mockLocale.current = 'en';
+    mockPost.mockReset();
+    mockPost.mockResolvedValue({ data: { id: 'new-q-id' } });
   });
 
   it('renders upload field and duration input', () => {
@@ -178,5 +211,52 @@ describe('QuestionnaireUploadDrawer', () => {
     expect(screen.getByLabelText(/kategori/i)).toBeInTheDocument();
     expect(screen.getByText('Pilih kategori')).toBeInTheDocument();
     expect(screen.getByText('Kirim')).toBeInTheDocument();
+  });
+
+  it('uploads the enriched payload to the questionnaire endpoint', async () => {
+    const onUploaded = vi.fn();
+    renderWithQuery(
+      <QuestionnaireUploadDrawer
+        open
+        showFee={false}
+        onClose={vi.fn()}
+        onUploaded={onUploaded}
+        resolvePublisher={vi.fn().mockResolvedValue('Test Publisher')}
+      />
+    );
+
+    fireEvent.click(screen.getByText('choose-questionnaire'));
+    fireEvent.change(screen.getByLabelText(/image url/i), {
+      target: { value: 'https://example.com/image.png' }
+    });
+    fireEvent.change(screen.getByLabelText(/estimated duration/i), {
+      target: { value: '15' }
+    });
+    fireEvent.change(screen.getByLabelText(/category/i), {
+      target: { value: 'physical-health' }
+    });
+    fireEvent.click(screen.getByText('Submit'));
+
+    await waitFor(() => {
+      expect(mockPost).toHaveBeenCalledTimes(1);
+    });
+    const [path, payload] = mockPost.mock.calls[0] as [string, Questionnaire];
+    expect(path).toBe('/fhir/Questionnaire');
+    expect(payload.id).toBe('q1');
+    expect(payload.status).toBe('draft');
+    expect(getQuestionnaireImageUrl(payload)).toBe(
+      'https://example.com/image.png'
+    );
+    expect(
+      getDurationInMinutes(
+        payload,
+        FhirExtensionUrls.questionnaireEstimatedDuration
+      )
+    ).toBe(15);
+    await waitFor(() => {
+      expect(onUploaded).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'new-q-id' })
+      );
+    });
   });
 });

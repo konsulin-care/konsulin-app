@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { ASSESSMENT_CATEGORIES } from '@/constants/assessment-categories';
 import { useAuth } from '@/context/auth/authContext';
 import { useTranslations } from '@/i18n';
-import { getAPI } from '@/services/api';
+import { uploadQuestionnaire } from '@/services/api/questionnaire-upload';
 import { setQuestionnaireDuration } from '@/utils/fhir/duration';
 import { setFee } from '@/utils/fhir/fee';
 import { setQuestionnaireCategory } from '@/utils/fhir/questionnaire-category';
@@ -61,8 +61,6 @@ async function submitQuestionnaire(params: {
   contact: { name?: string; email?: string; phone?: string };
   context: 'assessment' | 'research';
 }): Promise<Questionnaire> {
-  const API = await getAPI();
-
   let payload: Questionnaire = params.questionnaire;
   if (params.imageUrl) {
     payload = setQuestionnaireImageUrl(payload, params.imageUrl);
@@ -85,8 +83,7 @@ async function submitQuestionnaire(params: {
   payload = appendQuestionnaireContact(payload, params.contact);
   payload = { ...payload, status: 'draft' };
 
-  const res = await API.post<{ id: string }>('/fhir/Questionnaire', payload);
-  return { ...payload, id: res.data.id };
+  return uploadQuestionnaire(payload);
 }
 
 /**
