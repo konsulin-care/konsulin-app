@@ -3,7 +3,6 @@
 import QuestionnaireUploadDrawer from '@/components/shared/questionnaire-upload-drawer';
 import { useAuth } from '@/context/auth/authContext';
 import { useTranslations } from '@/i18n';
-import { getAPI } from '@/services/api';
 import { useOrganizationName } from '@/services/api/organization';
 import { useResearcherRoles } from '@/services/api/researcher-roles';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -206,8 +205,7 @@ export default function ResearchForm() {
   const onSubmitForm = useCallback(
     async (data: FormData) => {
       try {
-        const API = await getAPI();
-        await submitStudy(API, {
+        await submitStudy({
           data,
           storageKey: authDefaults.storageKey,
           router,

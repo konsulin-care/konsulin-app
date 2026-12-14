@@ -1,7 +1,6 @@
 import { postStudyTransaction } from '@/app/research/organization-transaction';
 import type { StudyPartiesFormValues } from '@/app/research/study-parties-schema';
 import enToast from '@/messages/en/toast.json';
-import { getAPI } from '@/services/api';
 import { extractQuestionnaireId } from '@/utils/fhir/research';
 import { setResearchTarget } from '@/utils/fhir/research-target';
 import {
@@ -380,7 +379,6 @@ export async function submitEditStudy({
   onPartiesResolved
 }: SubmitEditStudyParams) {
   try {
-    const API = await getAPI();
     const parties: StudyPartiesFormValues = {
       principalInvestigatorRoleId: data.principalInvestigatorRoleId ?? '',
       contactEmail: data.contactEmail ?? '',
@@ -402,7 +400,7 @@ export async function submitEditStudy({
         ...planEntries
       ];
     };
-    await postStudyTransaction(parties, buildEntries, onPartiesResolved, API);
+    await postStudyTransaction(parties, buildEntries, onPartiesResolved);
     toast.success((tToast ?? defaultToast)('study_update_success'));
     await queryClient.invalidateQueries({ queryKey: ['researcher-dashboard'] });
     router.push('/research');

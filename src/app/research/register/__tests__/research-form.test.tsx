@@ -92,7 +92,7 @@ function mockAPI(resolved: Record<string, string> = {}) {
     })
   );
   return {
-    API: { post, get } as unknown as Parameters<typeof submitStudy>[0],
+    API: { post, get } as unknown as Parameters<typeof submitStudy>[1],
     post
   };
 }
@@ -416,7 +416,7 @@ describe('submitStudy', () => {
     const { API, post } = mockAPI({ 'ror:05xyzab34': 'ror-05xyzab34' });
     const router = {
       push: vi.fn()
-    } as unknown as Parameters<typeof submitStudy>[1]['router'];
+    } as unknown as Parameters<typeof submitStudy>[0]['router'];
     const storageKey = 'research-form-test-user';
     localStorage.setItem(storageKey, 'stale data');
     const data: FormData = {
@@ -438,12 +438,15 @@ describe('submitStudy', () => {
       batches
     };
 
-    await submitStudy(API, {
-      data,
-      storageKey,
-      router,
-      tToast: key => key
-    });
+    await submitStudy(
+      {
+        data,
+        storageKey,
+        router,
+        tToast: key => key
+      },
+      API
+    );
 
     expect(post.mock.calls.map(([path]) => path)).toEqual([
       '/api/v1/research/organizations',
@@ -503,7 +506,7 @@ describe('submitStudy', () => {
     };
     const router = {
       push: vi.fn()
-    } as unknown as Parameters<typeof submitStudy>[1]['router'];
+    } as unknown as Parameters<typeof submitStudy>[0]['router'];
 
     /** Register form data with or without a pending sponsor. */
     function dataOf(hasPending: boolean): FormData {
@@ -534,13 +537,16 @@ describe('submitStudy', () => {
       });
       const onPartiesResolved = vi.fn(() => order.push('callback'));
 
-      await submitStudy(API, {
-        data: dataOf(true),
-        storageKey: 'research-form-callback-user',
-        router,
-        tToast: key => key,
-        onPartiesResolved
-      });
+      await submitStudy(
+        {
+          data: dataOf(true),
+          storageKey: 'research-form-callback-user',
+          router,
+          tToast: key => key,
+          onPartiesResolved
+        },
+        API
+      );
 
       expect(onPartiesResolved).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -563,13 +569,16 @@ describe('submitStudy', () => {
       const onPartiesResolved = vi.fn();
 
       await expect(
-        submitStudy(API, {
-          data: dataOf(true),
-          storageKey: 'research-form-callback-fail-user',
-          router,
-          tToast: key => key,
-          onPartiesResolved
-        })
+        submitStudy(
+          {
+            data: dataOf(true),
+            storageKey: 'research-form-callback-fail-user',
+            router,
+            tToast: key => key,
+            onPartiesResolved
+          },
+          API
+        )
       ).rejects.toThrow('write failed');
 
       expect(onPartiesResolved).toHaveBeenCalledTimes(1);
@@ -583,7 +592,7 @@ describe('submitStudy', () => {
     const { API, post } = mockAPI();
     const router = {
       push: vi.fn()
-    } as unknown as Parameters<typeof submitStudy>[1]['router'];
+    } as unknown as Parameters<typeof submitStudy>[0]['router'];
     const data: FormData = {
       title: 'My Study',
       description: 'Study description',
@@ -597,12 +606,15 @@ describe('submitStudy', () => {
       ]
     };
 
-    await submitStudy(API, {
-      data,
-      storageKey: 'research-form-dedupe-test-user',
-      router,
-      tToast: key => key
-    });
+    await submitStudy(
+      {
+        data,
+        storageKey: 'research-form-dedupe-test-user',
+        router,
+        tToast: key => key
+      },
+      API
+    );
 
     const bundle = postedBundle(post);
     const plan = (bundle.entry ?? []).find(
@@ -618,7 +630,7 @@ describe('submitStudy', () => {
     const { API, post } = mockAPI();
     const router = {
       push: vi.fn()
-    } as unknown as Parameters<typeof submitStudy>[1]['router'];
+    } as unknown as Parameters<typeof submitStudy>[0]['router'];
     const data: FormData = {
       title: 'My Study',
       description: 'Study description',
@@ -632,12 +644,15 @@ describe('submitStudy', () => {
       ]
     };
 
-    await submitStudy(API, {
-      data,
-      storageKey: 'research-form-target-test-user',
-      router,
-      tToast: key => key
-    });
+    await submitStudy(
+      {
+        data,
+        storageKey: 'research-form-target-test-user',
+        router,
+        tToast: key => key
+      },
+      API
+    );
 
     const study = postedStudy(postedBundle(post));
     const extension = (
@@ -657,7 +672,7 @@ describe('submitStudy', () => {
     const { API, post } = mockAPI();
     const router = {
       push: vi.fn()
-    } as unknown as Parameters<typeof submitStudy>[1]['router'];
+    } as unknown as Parameters<typeof submitStudy>[0]['router'];
     const data: FormData = {
       title: 'My Study',
       description: 'Study description',
@@ -676,12 +691,15 @@ describe('submitStudy', () => {
       ]
     };
 
-    await submitStudy(API, {
-      data,
-      storageKey: 'research-form-metadata-test-user',
-      router,
-      tToast: key => key
-    });
+    await submitStudy(
+      {
+        data,
+        storageKey: 'research-form-metadata-test-user',
+        router,
+        tToast: key => key
+      },
+      API
+    );
 
     const study = postedStudy(postedBundle(post));
 
@@ -723,7 +741,7 @@ describe('submitStudy', () => {
     const { API, post } = mockAPI();
     const router = {
       push: vi.fn()
-    } as unknown as Parameters<typeof submitStudy>[1]['router'];
+    } as unknown as Parameters<typeof submitStudy>[0]['router'];
     const data: FormData = {
       title: 'My Study',
       description: 'Study description',
@@ -743,12 +761,15 @@ describe('submitStudy', () => {
       ]
     };
 
-    await submitStudy(API, {
-      data,
-      storageKey: 'research-form-questions-test-user',
-      router,
-      tToast: key => key
-    });
+    await submitStudy(
+      {
+        data,
+        storageKey: 'research-form-questions-test-user',
+        router,
+        tToast: key => key
+      },
+      API
+    );
 
     const study = postedStudy(postedBundle(post));
     expect(study.objective?.map(item => item.name)).toEqual([
@@ -762,7 +783,7 @@ describe('submitStudy', () => {
     const { API, post } = mockAPI();
     const router = {
       push: vi.fn()
-    } as unknown as Parameters<typeof submitStudy>[1]['router'];
+    } as unknown as Parameters<typeof submitStudy>[0]['router'];
     const data: FormData = {
       title: 'My Study',
       researchQuestion: 'Does sleep help?',
@@ -779,12 +800,15 @@ describe('submitStudy', () => {
       ]
     };
 
-    await submitStudy(API, {
-      data,
-      storageKey: 'research-form-no-org-test-user',
-      router,
-      tToast: key => key
-    });
+    await submitStudy(
+      {
+        data,
+        storageKey: 'research-form-no-org-test-user',
+        router,
+        tToast: key => key
+      },
+      API
+    );
 
     const study = postedStudy(postedBundle(post));
     expect(study.sponsor).toBeUndefined();

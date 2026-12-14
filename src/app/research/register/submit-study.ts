@@ -1,6 +1,6 @@
 import { postStudyTransaction } from '@/app/research/organization-transaction';
 import type { StudyPartiesFormValues } from '@/app/research/study-parties-schema';
-import { getAPI } from '@/services/api';
+import type { ApiClient } from '@/services/api';
 import { setResearchTarget } from '@/utils/fhir/research-target';
 import { applyStudyProfile } from '@/utils/fhir/study-profile';
 import type { BundleEntry, PlanDefinition, ResearchStudy } from 'fhir/r4';
@@ -135,13 +135,13 @@ function buildParties(data: FormData): StudyPartiesFormValues {
  * stored through the backend first by `postStudyTransaction`, which reports
  * the stored ids through `onPartiesResolved` before the write.
  *
- * @param API - API client
  * @param options - form data, router and toast translator
+ * @param client - optional API client
  * @returns nothing; clears the draft, toasts success and routes home
  */
 export const submitStudy = async (
-  API: Awaited<ReturnType<typeof getAPI>>,
-  options: SubmitStudyOptions
+  options: SubmitStudyOptions,
+  client?: ApiClient
 ) => {
   const { data, storageKey, router, tToast, onPartiesResolved } = options;
 
@@ -161,7 +161,7 @@ export const submitStudy = async (
       return [...entries, studyEntry];
     },
     onPartiesResolved,
-    API
+    client
   );
 
   localStorage.removeItem(storageKey);
