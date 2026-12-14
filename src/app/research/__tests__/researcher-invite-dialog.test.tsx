@@ -10,11 +10,6 @@ vi.mock('@/i18n', async () => {
 });
 
 const registerResearcherMock = vi.hoisted(() => vi.fn());
-const apiInstance = vi.hoisted(() => ({}));
-
-vi.mock('@/services/api', () => ({
-  getAPI: () => Promise.resolve(apiInstance)
-}));
 
 vi.mock('@/services/api/researcher-directory', () => ({
   registerResearcher: registerResearcherMock
@@ -133,7 +128,7 @@ describe('ResearcherInviteDialog', () => {
     await waitFor(() => expect(onInvited).toHaveBeenCalledWith(INVITE_RESULT));
 
     expect(registerResearcherMock).toHaveBeenCalledTimes(1);
-    expect(registerResearcherMock).toHaveBeenCalledWith(apiInstance, {
+    expect(registerResearcherMock).toHaveBeenCalledWith({
       email: 'ada@example.com',
       name: 'Ada Lovelace',
       organizations: [
@@ -161,7 +156,7 @@ describe('ResearcherInviteDialog', () => {
     await user.click(screen.getByRole('button', { name: 'Send invite' }));
 
     await waitFor(() => expect(onInvited).toHaveBeenCalledWith(INVITE_RESULT));
-    expect(registerResearcherMock).toHaveBeenCalledWith(apiInstance, {
+    expect(registerResearcherMock).toHaveBeenCalledWith({
       email: 'ada@example.com',
       organizations: []
     });

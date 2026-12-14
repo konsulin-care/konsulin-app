@@ -4,7 +4,6 @@ import AppDrawerDialog from '@/components/ui/app-drawer-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useTranslations } from '@/i18n';
-import { getAPI } from '@/services/api';
 import {
   registerResearcher,
   type ResearcherInviteResult
@@ -83,8 +82,7 @@ export default function ResearcherInviteDialog({
     setError(null);
     const trimmedName = name.trim();
     try {
-      const API = await getAPI();
-      const result = await registerResearcher(API, {
+      const result = await registerResearcher({
         email,
         ...(trimmedName === '' ? {} : { name: trimmedName }),
         organizations: picked.map(option => toInviteOrganization(option))

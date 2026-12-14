@@ -1,4 +1,4 @@
-import type { AxiosInstance } from 'axios';
+import type { ApiClient } from '@/services/api';
 import { describe, expect, it, vi } from 'vitest';
 import {
   lookupResearcherByEmail,
@@ -9,7 +9,7 @@ function makeAPI() {
   return {
     get: vi.fn(),
     post: vi.fn()
-  } as unknown as AxiosInstance & {
+  } as unknown as ApiClient & {
     get: ReturnType<typeof vi.fn>;
     post: ReturnType<typeof vi.fn>;
   };
@@ -99,14 +99,21 @@ describe('registerResearcher', () => {
       }
     });
 
-    const result = await registerResearcher(API, {
-      email: '  Ada@Example.COM ',
-      name: '   ',
-      organizations: [
-        { id: 'Organization/1' },
-        { rorId: '05abcde12', name: 'Universitas Contoh', country: 'Indonesia' }
-      ]
-    });
+    const result = await registerResearcher(
+      {
+        email: '  Ada@Example.COM ',
+        name: '   ',
+        organizations: [
+          { id: 'Organization/1' },
+          {
+            rorId: '05abcde12',
+            name: 'Universitas Contoh',
+            country: 'Indonesia'
+          }
+        ]
+      },
+      API
+    );
 
     expect(API.post).toHaveBeenCalledTimes(1);
     expect(API.post).toHaveBeenCalledWith('/api/v1/research/researchers', {

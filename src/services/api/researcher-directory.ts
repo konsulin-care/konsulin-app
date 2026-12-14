@@ -1,6 +1,5 @@
 import type { ApiClient } from '@/services/api';
 import { apiRequest } from '@/services/api-request';
-import type { AxiosInstance } from 'axios';
 
 /** Outcome of looking up a researcher by email. */
 export type ResearcherLookupStatus =
@@ -144,13 +143,13 @@ export async function lookupResearcherByEmail(
  *
  * Sends the trimmed lowercase email; a blank `name` is omitted from the body.
  *
- * @param API - Axios instance used for the request.
  * @param body - Invite/register payload.
+ * @param client - Optional API client instance.
  * @returns The registered researcher with affiliations.
  */
 export async function registerResearcher(
-  API: AxiosInstance,
-  body: ResearcherInviteRequest
+  body: ResearcherInviteRequest,
+  client?: ApiClient
 ): Promise<ResearcherInviteResult> {
   const name = body.name?.trim();
   const payload: ResearcherInviteRequest = {
@@ -159,9 +158,8 @@ export async function registerResearcher(
     ...(body.organizations ? { organizations: body.organizations } : {})
   };
 
-  const response = await API.post<ResearcherInviteResult>(
-    RESEARCHERS_PATH,
-    payload
-  );
-  return response.data;
+  return apiRequest<ResearcherInviteResult>('POST', RESEARCHERS_PATH, {
+    body: payload,
+    client
+  });
 }
