@@ -52,8 +52,8 @@ describe('fetchResearcherRoles', () => {
     mockAxios.get.mockResolvedValue({ data: makeRoleBundle([]) });
 
     await fetchResearcherRoles(
-      mockAxios as unknown as AxiosInstance,
-      'practitioner-1'
+      'practitioner-1',
+      mockAxios as unknown as AxiosInstance
     );
 
     expect(mockAxios.get).toHaveBeenCalledWith(
@@ -78,8 +78,8 @@ describe('fetchResearcherRoles', () => {
     });
 
     const roles = await fetchResearcherRoles(
-      mockAxios as unknown as AxiosInstance,
-      'practitioner-1'
+      'practitioner-1',
+      mockAxios as unknown as AxiosInstance
     );
 
     expect(roles).toEqual([

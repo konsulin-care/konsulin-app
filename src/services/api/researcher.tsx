@@ -253,7 +253,7 @@ export function useResearcherDashboard(
       }
 
       const API = await getAPI();
-      const roles = await fetchResearcherRoles(API, practitionerId);
+      const roles = await fetchResearcherRoles(practitionerId);
 
       const responses = await Promise.all(
         researcherStudySearchPaths(practitionerId, roles).map(path =>

@@ -2,9 +2,9 @@
 
 import { ResearcherRoleCode } from '@/constants/practitioner-roles';
 import { useQuery } from '@tanstack/react-query';
-import type { AxiosInstance } from 'axios';
 import type { Bundle, PractitionerRole } from 'fhir/r4';
-import { getAPI } from '../api';
+import type { ApiClient } from '../api';
+import { apiRequest } from '../api-request';
 
 /** An active researcher PractitionerRole, reduced for study party selection. */
 export interface ResearcherRole {
@@ -57,20 +57,22 @@ export function parseResearcherRoles(
 /**
  * Fetch the active researcher roles of a practitioner.
  *
- * @param API - The authenticated FHIR client.
  * @param practitionerId - Bare Practitioner id (no resource type prefix).
+ * @param client - Optional authenticated FHIR client.
  * @returns The researcher roles found for that practitioner.
  */
 export async function fetchResearcherRoles(
-  API: AxiosInstance,
-  practitionerId: string
+  practitionerId: string,
+  client?: ApiClient
 ): Promise<ResearcherRole[]> {
   const role = `${ResearcherRoleCode.system}|${ResearcherRoleCode.code}`;
-  const response = await API.get<Bundle<PractitionerRole>>(
+  const bundle = await apiRequest<Bundle<PractitionerRole>>(
+    'GET',
     `/fhir/PractitionerRole?practitioner=Practitioner/${practitionerId}` +
-      `&role=${role}&active=true`
+      `&role=${role}&active=true`,
+    { client }
   );
-  return parseResearcherRoles(response.data);
+  return parseResearcherRoles(bundle);
 }
 
 /**
@@ -86,8 +88,7 @@ export function useResearcherRoles(practitionerId?: string) {
     staleTime: 60 * 60_000,
     queryFn: async (): Promise<ResearcherRole[]> => {
       if (!practitionerId) return [];
-      const API = await getAPI();
-      return fetchResearcherRoles(API, practitionerId);
+      return fetchResearcherRoles(practitionerId);
     }
   });
 }
