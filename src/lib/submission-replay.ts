@@ -5,7 +5,7 @@ import {
   buildAnonymousIdentifier,
   ensureAnonymousSession
 } from '@/services/anonymous-session';
-import { getAPI } from '@/services/api';
+import { apiRequest } from '@/services/api-request';
 
 /** Kind for a queued questionnaire response submission. */
 export const QUESTIONNAIRE_RESPONSE_KIND = 'questionnaire-response';
@@ -139,7 +139,6 @@ export function registerSubmissionReplayHandlers(): void {
   registerSubmissionHandler(
     QUESTIONNAIRE_RESPONSE_KIND,
     async (payload: unknown) => {
-      const API = await getAPI();
       let outgoing = payload;
       if (isUnboundGuestPayload(payload)) {
         const identifier = buildAnonymousIdentifier(
@@ -148,13 +147,16 @@ export function registerSubmissionReplayHandlers(): void {
         outgoing = bindAnonymousIdentifier(payload, identifier);
       }
 
-      const probe = await API.get<{ total?: number }>(
+      const probe = await apiRequest<{ total?: number }>(
+        'GET',
         buildExistsProbeUrl(outgoing)
       );
-      const total = probe.data?.total;
+      const total = probe?.total;
       if (typeof total === 'number' && total >= 1) return;
 
-      await API.post('/fhir/QuestionnaireResponse', outgoing);
+      await apiRequest('POST', '/fhir/QuestionnaireResponse', {
+        body: outgoing
+      });
       // Reflect the synced contribution in research progress widgets.
       const queryClient = getAppQueryClient();
       if (queryClient) {
@@ -165,7 +167,6 @@ export function registerSubmissionReplayHandlers(): void {
   );
 
   registerSubmissionHandler(SOAP_BUNDLE_KIND, async (payload: unknown) => {
-    const API = await getAPI();
-    await API.post('/fhir', payload);
+    await apiRequest('POST', '/fhir', { body: payload });
   });
 }

@@ -1,4 +1,4 @@
-import { getAPI } from '@/services/api';
+import { apiRequest } from '@/services/api-request';
 import type { IRecord } from '@/types/record';
 import type { QueryClient } from '@tanstack/react-query';
 import type { Bundle, Questionnaire } from 'fhir/r4';
@@ -56,9 +56,8 @@ export async function resolveQuestionnaireTitles(
   );
 
   if (uncachedIds.length > 0) {
-    const api = await getAPI();
     const url = `/fhir/Questionnaire?_id=${uncachedIds.join(',')}&_elements=title`;
-    const { data } = await api.get<Bundle>(url, { signal });
+    const data = await apiRequest<Bundle>('GET', url, { signal });
 
     // Seed individual cache entries from batch response
     for (const entry of data.entry ?? []) {
