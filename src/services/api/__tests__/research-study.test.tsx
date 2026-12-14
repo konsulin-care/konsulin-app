@@ -35,7 +35,7 @@ describe('useStudyById', () => {
     fetchStudiesByIds.mockResolvedValue([progress]);
     const { result } = renderHook(() => useStudyById('s1'), { wrapper });
     await waitFor(() => expect(result.current.data).toEqual(progress));
-    expect(fetchStudiesByIds.mock.calls[0][1]).toEqual(['s1']);
+    expect(fetchStudiesByIds.mock.calls[0][0]).toEqual(['s1']);
   });
 
   it('resolves PI and sponsor displays from the directory', async () => {

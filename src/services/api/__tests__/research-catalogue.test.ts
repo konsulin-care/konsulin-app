@@ -73,7 +73,7 @@ describe('research catalogue', () => {
       ),
       subjects([['b', 'on-study']])
     ]);
-    const ids = await fetchConsentedStudyIds(api, 'p1');
+    const ids = await fetchConsentedStudyIds('p1', api);
     expect(get.mock.calls[0][0]).toBe(
       '/fhir/ResearchSubject?patient=Patient/p1&_elements=study,status,individual&_count=100'
     );
@@ -82,7 +82,7 @@ describe('research catalogue', () => {
 
   it('GETs active studies with protocol included', async () => {
     const { api, get } = fakeApi([page('a')]);
-    await fetchStudyCatalogue(api, TODAY);
+    await fetchStudyCatalogue(TODAY, api);
     expect(get).toHaveBeenCalledWith(
       `/fhir/ResearchStudy?status=active&date=ge${TODAY}&_include=ResearchStudy:protocol&_count=50`
     );
@@ -93,7 +93,7 @@ describe('research catalogue', () => {
       page('a', 'http://x/fhir/ResearchStudy?_page=2'),
       page('b')
     ]);
-    const result = await fetchStudyCatalogue(api, TODAY);
+    const result = await fetchStudyCatalogue(TODAY, api);
     expect(get).toHaveBeenCalledTimes(2);
     expect(get.mock.calls[1][0]).toBe('/fhir/ResearchStudy?_page=2');
     expect(result.map(entry => entry.study.id)).toEqual(['a', 'b']);
@@ -102,9 +102,9 @@ describe('research catalogue', () => {
 
   it('fetches by ids and skips the request for none', async () => {
     const { api, get } = fakeApi([page('a')]);
-    expect(await fetchStudiesByIds(api, [])).toEqual([]);
+    expect(await fetchStudiesByIds([], '', api)).toEqual([]);
     expect(get).not.toHaveBeenCalled();
-    await fetchStudiesByIds(api, ['a', 'b']);
+    await fetchStudiesByIds(['a', 'b'], '', api);
     expect(get).toHaveBeenCalledWith(
       '/fhir/ResearchStudy?_id=a,b&_include=ResearchStudy:protocol&_count=50'
     );

@@ -150,14 +150,14 @@ async function fetchResearchProgress(
   const today = format(new Date(), 'yyyy-MM-dd');
   const API = await getAPI();
 
-  const catalogue = await fetchStudyCatalogue(API, today);
+  const catalogue = await fetchStudyCatalogue(today);
   const consentedStudyIds =
     identity.kind === 'patient'
-      ? await fetchConsentedStudyIds(API, identity.id)
+      ? await fetchConsentedStudyIds(identity.id)
       : [];
   const known = new Set(catalogue.map(study => study.study.id));
   const missing = consentedStudyIds.filter(id => !known.has(id));
-  const closed = await fetchStudiesByIds(API, missing, today);
+  const closed = await fetchStudiesByIds(missing, today);
   const merged = [...catalogue, ...closed];
   const studyProgress = await hydrateStudies(queryClient, merged, API);
 
