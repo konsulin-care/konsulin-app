@@ -6,7 +6,6 @@ import { describe, expect, it } from 'vitest';
 const require = createRequire(import.meta.url);
 const guards: {
   layerGuardConfigs: Linter.Config[];
-  AXIOS_ALLOWLIST: string[];
 } = require('../../eslint-layer-guards.cjs');
 const parser: Linter.Parser = require('@typescript-eslint/parser');
 const linter = new LinterClass({ configType: 'flat' });
@@ -77,11 +76,41 @@ describe('axios layer guard', () => {
     );
   });
 
-  it('allows axios imports in every allowlisted module', () => {
+  it('flags axios imports in every non-owner non-test src file', () => {
     const code = "import axios from 'axios';\nexport const client = axios;";
 
-    for (const file of guards.AXIOS_ALLOWLIST) {
-      expect(lintRestricted(code, file)).toEqual([]);
-    }
+    expect(lintRestricted(code, 'src/services/admin-api.ts')).not.toEqual([]);
+    expect(lintRestricted(code, 'src/services/api/cities.tsx')).not.toEqual([]);
+    expect(
+      lintRestricted(code, 'src/app/research/organization-transaction.ts')
+    ).not.toEqual([]);
+    expect(lintRestricted(code, 'src/components/sample.tsx')).not.toEqual([]);
+    expect(lintRestricted(code, 'src/hooks/useSample.ts')).not.toEqual([]);
+  });
+});
+
+describe('getAPI layer guard', () => {
+  const code =
+    "import { getAPI } from '@/services/api';\nexport const client = getAPI();";
+
+  it('flags getAPI imports in components, app and hooks', () => {
+    expect(lintRestricted(code, 'src/components/sample.tsx')).not.toEqual([]);
+    expect(lintRestricted(code, 'src/app/sample.ts')).not.toEqual([]);
+    expect(lintRestricted(code, 'src/hooks/useSample.ts')).not.toEqual([]);
+  });
+
+  it('does not flag getAPI imports in tests or services', () => {
+    expect(lintRestricted(code, 'src/components/__tests__/sample.tsx')).toEqual(
+      []
+    );
+    expect(lintRestricted(code, 'src/app/sample.test.ts')).toEqual([]);
+    expect(lintRestricted(code, 'src/services/sample.ts')).toEqual([]);
+  });
+
+  it('allows type-only ApiClient imports in component files', () => {
+    const typeCode =
+      "import type { ApiClient } from '@/services/api';\nexport type Client = ApiClient;";
+
+    expect(lintRestricted(typeCode, 'src/components/sample.tsx')).toEqual([]);
   });
 });
