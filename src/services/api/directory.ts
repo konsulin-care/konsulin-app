@@ -179,43 +179,11 @@ async function fetchChunks(
  * @param client - Authenticated FHIR client.
  * @returns Every resolved resource keyed by `Type/id`, cached ones included.
  */
-export function fetchDirectory(
+export async function fetchDirectory(
   queryClient: QueryClient,
   references: string[],
   client?: ApiClient
-): Promise<Map<string, Resource>>;
-/**
- * @deprecated removed by the directory caller migration
- *
- * @param queryClient - TanStack query client holding the directory cache.
- * @param API - Authenticated FHIR client.
- * @param references - `Type/id` references to resolve.
- * @returns Every resolved resource keyed by `Type/id`, cached ones included.
- */
-export function fetchDirectory(
-  queryClient: QueryClient,
-  API: ApiClient,
-  references: string[]
-): Promise<Map<string, Resource>>;
-/**
- * Resolve study party names into the per-resource directory cache.
- *
- * @param queryClient - TanStack query client holding the directory cache.
- * @param referencesOrClient - References in the standard order, or the legacy client argument.
- * @param clientOrReferences - Client in the standard order, or legacy references.
- * @returns Every resolved resource keyed by `Type/id`, cached ones included.
- */
-export async function fetchDirectory(
-  queryClient: QueryClient,
-  referencesOrClient: string[] | ApiClient,
-  clientOrReferences?: ApiClient | string[]
 ): Promise<Map<string, Resource>> {
-  const references = Array.isArray(referencesOrClient)
-    ? referencesOrClient
-    : (clientOrReferences as string[]);
-  const client = Array.isArray(referencesOrClient)
-    ? (clientOrReferences as ApiClient | undefined)
-    : referencesOrClient;
   const directory = new Map<string, Resource>();
   const missing: Record<DirectoryType, string[]> = {
     PractitionerRole: [],

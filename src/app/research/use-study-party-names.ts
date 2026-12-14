@@ -5,7 +5,6 @@ import {
   applyStudyParties,
   type StudyPartiesFormValues
 } from '@/app/research/study-parties-schema';
-import { getAPI } from '@/services/api';
 import { DIRECTORY_STALE_TIME, fetchDirectory } from '@/services/api/directory';
 import {
   collaboratorNames,
@@ -107,10 +106,7 @@ export function useStudyPartyNames(
     queryKey: ['study-party-names', references],
     enabled: references.length > 0,
     staleTime: DIRECTORY_STALE_TIME,
-    queryFn: async () => {
-      const API = await getAPI();
-      return fetchDirectory(queryClient, API, references);
-    }
+    queryFn: () => fetchDirectory(queryClient, references)
   });
   const directory =
     data && typeof data.get === 'function' ? data : EMPTY_DIRECTORY;

@@ -1,14 +1,10 @@
 import { wrapper } from '@/__tests__/react-test-utils';
 import type { StudyPartiesFormValues } from '@/app/research/study-parties-schema';
-import { getAPI } from '@/services/api';
 import { fetchDirectory } from '@/services/api/directory';
 import type { StudyPartyDirectory } from '@/utils/fhir/study-party-names';
 import { renderHook, waitFor } from '@testing-library/react';
-import type { AxiosInstance } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useStudyPartyNames } from '../use-study-party-names';
-
-vi.mock('@/services/api', () => ({ getAPI: vi.fn() }));
 
 vi.mock('@/services/api/directory', async () => {
   const actual = await vi.importActual<
@@ -74,7 +70,6 @@ function makeValues(
 
 describe('useStudyPartyNames', () => {
   beforeEach(() => {
-    vi.mocked(getAPI).mockResolvedValue({} as AxiosInstance);
     vi.mocked(fetchDirectory).mockReset();
     vi.mocked(fetchDirectory).mockResolvedValue(DIRECTORY);
   });
@@ -89,6 +84,16 @@ describe('useStudyPartyNames', () => {
     });
     expect(result.current[COLLABORATOR_ID]).toBe('Beta Org');
     expect(result.current[ROLE_ID]).toBe('Budi Santoso');
+    const call = vi.mocked(fetchDirectory).mock.calls[0];
+    expect(call?.[2]).toBeUndefined();
+    expect(call?.[1]).toEqual(
+      expect.arrayContaining([
+        `Organization/${SPONSOR_ID}`,
+        `Organization/${COLLABORATOR_ID}`,
+        `PractitionerRole/${ROLE_ID}`
+      ])
+    );
+    expect(call?.[0]).toBeDefined();
   });
 
   it('leaves out an id the directory resolves no name for', async () => {

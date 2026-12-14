@@ -3,7 +3,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Practitioner } from 'fhir/r4';
-import { getAPI } from '../api';
 import { directoryKey, fetchDirectory } from './directory';
 
 /** Photo url per author reference, or undefined when the Practitioner has none. */
@@ -66,8 +65,7 @@ export async function resolvePractitionerPhotos(
   );
 
   if (missing.length > 0) {
-    const API = await getAPI();
-    await fetchDirectory(queryClient, API, missing);
+    await fetchDirectory(queryClient, missing);
   }
 
   const photos: PractitionerPhotos = {};

@@ -6,7 +6,6 @@ import StudyProfileView, {
   type StudyProfileViewModel
 } from '@/app/study/study-profile-view';
 import type { EthicsCode } from '@/app/study/study-run-by';
-import { getAPI } from '@/services/api';
 import { fetchDirectory } from '@/services/api/directory';
 import type { ResearchBatch } from '@/utils/fhir/research';
 import {
@@ -232,10 +231,7 @@ function useDraftDirectory(
   const { data } = useQuery<StudyPartyDirectory>({
     queryKey: ['study-form-preview-parties', references],
     enabled: references.length > 0,
-    queryFn: async () => {
-      const API = await getAPI();
-      return fetchDirectory(queryClient, API, references);
-    }
+    queryFn: () => fetchDirectory(queryClient, references)
   });
   return data && typeof data.get === 'function' ? data : EMPTY_DIRECTORY;
 }
