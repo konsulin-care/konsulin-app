@@ -13,13 +13,6 @@ const AXIOS_OWNERS = ['src/services/api.tsx', 'src/services/api-error.ts'];
 const AXIOS_ALLOWLIST = [
   'src/services/admin-api.ts',
   'src/services/api/cities.tsx',
-  'src/services/api/party-search.ts',
-  'src/services/api/directory.ts',
-  'src/services/api/study-parties.ts',
-  'src/services/api/researcher-roles.ts',
-  'src/services/api/research-catalogue.ts',
-  'src/services/api/researcher-directory.ts',
-  'src/services/api/study-organizations.ts',
   'src/app/research/organization-transaction.ts',
   'src/app/research/resolve-pending-organizations.ts'
 ];

@@ -66,6 +66,17 @@ describe('axios layer guard', () => {
     expect(lintRestricted(code, 'src/services/sample.test.tsx')).toEqual([]);
   });
 
+  it('flags axios imports in migrated modules', () => {
+    const code = "import axios from 'axios';\nexport const client = axios;";
+
+    expect(
+      lintRestricted(code, 'src/services/api/party-search.ts')
+    ).not.toEqual([]);
+    expect(lintRestricted(code, 'src/services/api/directory.ts')).not.toEqual(
+      []
+    );
+  });
+
   it('allows axios imports in every allowlisted module', () => {
     const code = "import axios from 'axios';\nexport const client = axios;";
 
