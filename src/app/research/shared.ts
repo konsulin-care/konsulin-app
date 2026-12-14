@@ -1,4 +1,4 @@
-import { getAPI } from '@/services/api';
+import { apiRequest } from '@/services/api-request';
 import { getQuestionnaireCategoryLabel } from '@/utils/fhir/questionnaire-category';
 import { getQuestionnaireDuration } from '@/utils/fhir/service-duration';
 import type { Bundle, Questionnaire } from 'fhir/r4';
@@ -13,11 +13,11 @@ export type QuestionnaireOption = {
 
 /** Fetches questionnaire library from FHIR API. */
 export async function fetchLibraryQuestionnaires(): Promise<Questionnaire[]> {
-  const API = await getAPI();
-  const res = await API.get<Bundle>(
+  const data = await apiRequest<Bundle>(
+    'GET',
     '/fhir/Questionnaire?context=popular,regular&status=active&_elements=id,title,description,extension,useContext,code'
   );
-  return (res.data.entry ?? []).map(e => e.resource as Questionnaire);
+  return (data.entry ?? []).map(e => e.resource as Questionnaire);
 }
 
 /** Maps raw questionnaires to combobox options with metadata. */

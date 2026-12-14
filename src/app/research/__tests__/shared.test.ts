@@ -1,6 +1,12 @@
 import type { Questionnaire } from 'fhir/r4';
-import { describe, expect, it } from 'vitest';
-import { libraryOptionsFromQuery } from '../shared';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fetchLibraryQuestionnaires, libraryOptionsFromQuery } from '../shared';
+
+const { get } = vi.hoisted(() => ({ get: vi.fn() }));
+
+vi.mock('@/services/api', () => ({
+  getAPI: vi.fn(async () => ({ get }))
+}));
 
 function buildQuestionnaire(
   overrides: Partial<Questionnaire> = {}
@@ -11,6 +17,34 @@ function buildQuestionnaire(
     ...overrides
   };
 }
+
+describe('fetchLibraryQuestionnaires', () => {
+  beforeEach(() => {
+    get.mockReset();
+  });
+
+  it('issues the library GET and returns the questionnaire resources', async () => {
+    const questionnaire: Questionnaire = {
+      resourceType: 'Questionnaire',
+      id: 'gad7',
+      status: 'active'
+    };
+    get.mockResolvedValueOnce({
+      data: {
+        resourceType: 'Bundle',
+        type: 'searchset',
+        entry: [{ resource: questionnaire }]
+      }
+    });
+
+    const result = await fetchLibraryQuestionnaires();
+
+    expect(get).toHaveBeenCalledWith(
+      '/fhir/Questionnaire?context=popular,regular&status=active&_elements=id,title,description,extension,useContext,code'
+    );
+    expect(result).toEqual([questionnaire]);
+  });
+});
 
 describe('libraryOptionsFromQuery', () => {
   it('returns code, name, duration, and category for each questionnaire', () => {

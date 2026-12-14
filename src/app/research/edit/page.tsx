@@ -8,7 +8,7 @@ import { useAuth } from '@/context/auth/authContext';
 import { useTranslations } from '@/i18n';
 import enCommon from '@/messages/en/common.json';
 import enResearch from '@/messages/en/research.json';
-import { getAPI } from '@/services/api';
+import { fetchFhirResource } from '@/services/api/fhir-read';
 import { useResearcherRoles } from '@/services/api/researcher-roles';
 import type { PlanDefinition, ResearchStudy } from 'fhir/r4';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -100,22 +100,20 @@ export default function EditPage() {
     const fetchStudy = async () => {
       setIsFetching(true);
       try {
-        const API = await getAPI();
-        const studyRes = await API.get<ResearchStudy>(
+        const studyData = await fetchFhirResource<ResearchStudy>(
           `/fhir/ResearchStudy/${studyId}`
         );
-        setStudy(studyRes.data);
+        setStudy(studyData);
 
-        const planRefs = studyRes.data.protocol ?? [];
+        const planRefs = studyData.protocol ?? [];
         const planFetches = await Promise.all(
           planRefs.map(async ref => {
             const planId = extractIdFromReference(ref.reference);
             if (!planId) return null;
             try {
-              const planRes = await API.get<PlanDefinition>(
+              return await fetchFhirResource<PlanDefinition>(
                 `/fhir/PlanDefinition/${planId}`
               );
-              return planRes.data;
             } catch {
               return null;
             }
