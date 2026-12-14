@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Bundle, BundleEntry, Organization, PractitionerRole } from 'fhir/r4';
-import { useMemo } from 'react';
-import { getAPI } from './api';
+import type { ApiClient } from './api';
+import { apiRequest } from './api-request';
 
 export type IUseClinicParams = {
   page?: number;
@@ -17,6 +17,42 @@ export type IUseClinicParams = {
   // days?: String[];
 };
 
+/** Fetch the clinic organization bundle with optional city and name filters. */
+export async function fetchListClinics(
+  {
+    cityFilter,
+    nameFilter
+  }: {
+    cityFilter?: string;
+    nameFilter?: string;
+  },
+  client?: ApiClient
+): Promise<Bundle<Organization>> {
+  let url = '/fhir/Organization?_elements=name,address';
+
+  if (cityFilter) {
+    url += `&address-city:contains=${cityFilter}`;
+  }
+
+  if (nameFilter) {
+    url += `&name:contains=${nameFilter}`;
+  }
+
+  return apiRequest<Bundle<Organization>>('GET', url, { client });
+}
+
+/** Fetch the practitioner role bundle for a clinic organization. */
+export async function fetchClinicById(
+  clinicId: string,
+  client?: ApiClient
+): Promise<Bundle> {
+  return apiRequest<Bundle>(
+    'GET',
+    `/fhir/PractitionerRole?active=true&organization=${clinicId}&_include=PractitionerRole:organization&_include=PractitionerRole:practitioner`,
+    { client }
+  );
+}
+
 /** List clinics with optional city/name filters. */
 export const useListClinics = ({
   cityFilter,
@@ -25,28 +61,10 @@ export const useListClinics = ({
   cityFilter?: string;
   nameFilter?: string;
 }) => {
-  const url = useMemo(() => {
-    let url = '/fhir/Organization?_elements=name,address';
-
-    if (cityFilter) {
-      url += `&address-city:contains=${cityFilter}`;
-    }
-
-    if (nameFilter) {
-      url += `&name:contains=${nameFilter}`;
-    }
-
-    return url;
-  }, [cityFilter, nameFilter]);
-
   return useQuery({
     queryKey: ['list-clinics', cityFilter, nameFilter],
-    queryFn: async () => {
-      const API = await getAPI();
-      const response = await API.get<Bundle<Organization>>(url);
-      return response;
-    },
-    select: response => response.data.entry ?? [],
+    queryFn: () => fetchListClinics({ cityFilter, nameFilter }),
+    select: response => response.entry ?? [],
     // Always run to get base clinic list, but only fetch when filters are meaningful
     enabled: true
   });
@@ -56,14 +74,8 @@ export const useListClinics = ({
 export const useClinicById = (clinicId: string) => {
   const { data, isLoading, isError, isFetching } = useQuery({
     queryKey: ['clinic', clinicId],
-    queryFn: async () => {
-      const API = await getAPI();
-      const response = await API.get<Bundle>(
-        `/fhir/PractitionerRole?active=true&organization=${clinicId}&_include=PractitionerRole:organization&_include=PractitionerRole:practitioner`
-      );
-      return response;
-    },
-    select: response => response.data.entry ?? null,
+    queryFn: () => fetchClinicById(clinicId),
+    select: response => response.entry ?? null,
     enabled: Boolean(clinicId)
   });
 

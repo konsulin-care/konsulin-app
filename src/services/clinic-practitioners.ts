@@ -10,7 +10,8 @@ import {
   Schedule
 } from 'fhir/r4';
 import { useMemo } from 'react';
-import { getAPI } from './api';
+import type { ApiClient } from './api';
+import { apiRequest } from './api-request';
 
 /** Practitioner detail data type. */
 export type DetailPractitionerData = Omit<BundleEntry, 'resource'> & {
@@ -22,18 +23,27 @@ export type DetailPractitionerData = Omit<BundleEntry, 'resource'> & {
   healthcareServices: HealthcareService[];
 };
 
+/** Fetch practitioner detail bundle including related resources. */
+export async function fetchPractitionerDetail(
+  practitionerRoleId: string,
+  client?: ApiClient
+): Promise<Bundle> {
+  const path =
+    `/fhir/PractitionerRole?active=true&_id=${practitionerRoleId}` +
+    '&_include=PractitionerRole:organization' +
+    '&_include=PractitionerRole:location' +
+    '&_include=PractitionerRole:practitioner' +
+    '&_include=PractitionerRole:service' +
+    '&_revinclude=Schedule:actor';
+  return apiRequest<Bundle>('GET', path, { client });
+}
+
 /** Fetch practitioner detail including schedule, services, and location. */
 export const useDetailPractitioner = (practitionerRoleId: string) => {
   const { data, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: ['practitioner-detail', practitionerRoleId],
-    queryFn: async () => {
-      const API = await getAPI();
-      const response = await API.get<Bundle>(
-        `/fhir/PractitionerRole?active=true&_id=${practitionerRoleId}&_include=PractitionerRole:organization&_include=PractitionerRole:location&_include=PractitionerRole:practitioner&_include=PractitionerRole:service&_revinclude=Schedule:actor`
-      );
-      return response;
-    },
-    select: response => response.data.entry ?? null,
+    queryFn: () => fetchPractitionerDetail(practitionerRoleId),
+    select: response => response.entry ?? null,
     enabled: Boolean(practitionerRoleId)
   });
 
@@ -92,6 +102,24 @@ export type PractitionerListingEntry = {
   practitionerRoleId: string;
 };
 
+/** Fetch HealthcareService resources linked to a practitioner role. */
+export async function fetchPractitionerRoleHealthcareServices(
+  practitionerRoleId: string,
+  client?: ApiClient
+): Promise<HealthcareService[]> {
+  const response = await apiRequest<Bundle>(
+    'GET',
+    `/fhir/PractitionerRole?_id=${practitionerRoleId}&_include=PractitionerRole:service`,
+    { client }
+  );
+  const entries = response.entry ?? [];
+  return entries
+    .filter(
+      (e: BundleEntry) => e.resource?.resourceType === 'HealthcareService'
+    )
+    .map((e: BundleEntry) => e.resource as HealthcareService);
+}
+
 /**
  * Fetch HealthcareService resources linked to a practitioner role.
  */
@@ -100,46 +128,35 @@ export function usePractitionerRoleHealthcareServices(
 ) {
   return useQuery({
     queryKey: ['practitioner-healthcare-services', practitionerRoleId],
-    queryFn: async () => {
-      const API = await getAPI();
-      const response = await API.get<Bundle>(
-        `/fhir/PractitionerRole?_id=${practitionerRoleId}&_include=PractitionerRole:service`
-      );
-      const entries = response.data.entry ?? [];
-      return entries
-        .filter(
-          (e: BundleEntry) => e.resource?.resourceType === 'HealthcareService'
-        )
-        .map((e: BundleEntry) => e.resource as HealthcareService);
-    },
+    queryFn: () => fetchPractitionerRoleHealthcareServices(practitionerRoleId),
     enabled: Boolean(practitionerRoleId)
   });
+}
+
+/** Fetch practitioner role bundle for a clinic, optionally scoped to a location. */
+export async function fetchPractitionerListing(
+  clinicId: string,
+  locationId?: string,
+  client?: ApiClient
+): Promise<Bundle> {
+  const filter = locationId
+    ? `location=Location/${locationId}`
+    : `organization=${clinicId}`;
+  const path =
+    `/fhir/PractitionerRole?${filter}` +
+    '&_include=PractitionerRole:practitioner' +
+    '&_include=PractitionerRole:service';
+  return apiRequest<Bundle>('GET', path, { client });
 }
 
 /**
  * Fetch practitioners for a clinic, optionally scoped to a location.
  */
 export function usePractitionerListing(clinicId: string, locationId?: string) {
-  const url = useMemo(() => {
-    const filter = locationId
-      ? `location=Location/${locationId}`
-      : `organization=${clinicId}`;
-
-    return (
-      `/fhir/PractitionerRole?${filter}` +
-      '&_include=PractitionerRole:practitioner' +
-      '&_include=PractitionerRole:service'
-    );
-  }, [clinicId, locationId]);
-
   const { data, isLoading, isError, isFetching } = useQuery({
     queryKey: ['practitioner-listing', clinicId, locationId],
-    queryFn: async () => {
-      const API = await getAPI();
-      const response = await API.get<Bundle>(url);
-      return response;
-    },
-    select: response => response.data.entry ?? null,
+    queryFn: () => fetchPractitionerListing(clinicId, locationId),
+    select: response => response.entry ?? null,
     enabled: Boolean(clinicId)
   });
 
@@ -208,6 +225,25 @@ export interface OrganizationLocation {
   name: string;
 }
 
+/** Fetch Location resources for the current organization. */
+export async function fetchOrganizationLocations(
+  clinicId: string,
+  client?: ApiClient
+): Promise<OrganizationLocation[]> {
+  const response = await apiRequest<Bundle<Location>>(
+    'GET',
+    `/fhir/Location?organization=${clinicId}&_elements=name,id`,
+    { client }
+  );
+  const entries = response.entry ?? [];
+  return entries
+    .filter((e: BundleEntry) => e.resource?.resourceType === 'Location')
+    .map((e: BundleEntry) => {
+      const loc = e.resource as Location;
+      return { id: loc.id ?? '', name: loc.name ?? '' };
+    });
+}
+
 /**
  * Fetch Location resources for the current organization.
  */
@@ -219,19 +255,7 @@ export function useOrganizationLocations(clinicId: string) {
     isFetching
   } = useQuery({
     queryKey: ['organization-locations', clinicId],
-    queryFn: async () => {
-      const API = await getAPI();
-      const response = await API.get<Bundle<Location>>(
-        `/fhir/Location?organization=${clinicId}&_elements=name,id`
-      );
-      const entries = response.data.entry ?? [];
-      return entries
-        .filter((e: BundleEntry) => e.resource?.resourceType === 'Location')
-        .map((e: BundleEntry) => {
-          const loc = e.resource as Location;
-          return { id: loc.id ?? '', name: loc.name ?? '' };
-        });
-    },
+    queryFn: () => fetchOrganizationLocations(clinicId),
     enabled: Boolean(clinicId)
   });
 
