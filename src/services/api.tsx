@@ -24,6 +24,9 @@ declare module 'axios' {
   }
 }
 
+/** Type of an Axios instance returned by {@link getAPI}. */
+export type ApiClient = AxiosInstance;
+
 export interface UserProfile {
   userId: string;
   role_name?: string;
