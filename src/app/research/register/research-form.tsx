@@ -211,13 +211,21 @@ export default function ResearchForm() {
           data,
           storageKey: authDefaults.storageKey,
           router,
-          tToast
+          tToast,
+          onPartiesResolved: resolved => {
+            setValue('sponsorOrganizationId', resolved.sponsorOrganizationId);
+            setValue(
+              'collaboratorOrganizationIds',
+              resolved.collaboratorOrganizationIds ?? []
+            );
+            setValue('newOrganizations', []);
+          }
         });
       } catch {
         toast.error(tToast('research_create_failed'));
       }
     },
-    [authDefaults.storageKey, router, tToast]
+    [authDefaults.storageKey, router, tToast, setValue]
   );
 
   const handleNavigate = useCallback(

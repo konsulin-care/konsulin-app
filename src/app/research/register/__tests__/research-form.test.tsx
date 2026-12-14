@@ -495,6 +495,90 @@ describe('submitStudy', () => {
     expect(router.push).toHaveBeenCalledWith('/');
   });
 
+  describe('onPartiesResolved', () => {
+    const pending = {
+      key: 'ror:05xyzab34',
+      name: 'Pending Institute',
+      rorId: '05xyzab34'
+    };
+    const router = {
+      push: vi.fn()
+    } as unknown as Parameters<typeof submitStudy>[1]['router'];
+
+    /** Register form data with or without a pending sponsor. */
+    function dataOf(hasPending: boolean): FormData {
+      return {
+        title: 'My Study',
+        description: 'Study description',
+        targetParticipants: 10,
+        principalInvestigatorRoleId: 'role-1',
+        sponsorOrganizationId: hasPending ? pending.key : 'org-stored',
+        collaboratorRoleIds: [],
+        collaboratorOrganizationIds: [],
+        newOrganizations: hasPending ? [pending] : [],
+        batches
+      };
+    }
+
+    it('reports the resolved party ids before posting the study bundle', async () => {
+      const { API, post } = mockAPI({ [pending.key]: 'ror-05xyzab34' });
+      const order: string[] = [];
+      post.mockImplementation(path => {
+        order.push(path);
+        return Promise.resolve({
+          data:
+            path === ORGANIZATIONS_PATH
+              ? { resolved: { [pending.key]: 'ror-05xyzab34' } }
+              : {}
+        });
+      });
+      const onPartiesResolved = vi.fn(() => order.push('callback'));
+
+      await submitStudy(API, {
+        data: dataOf(true),
+        storageKey: 'research-form-callback-user',
+        router,
+        tToast: key => key,
+        onPartiesResolved
+      });
+
+      expect(onPartiesResolved).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sponsorOrganizationId: 'ror-05xyzab34',
+          newOrganizations: []
+        })
+      );
+      expect(order).toEqual([ORGANIZATIONS_PATH, 'callback', '/fhir']);
+    });
+
+    it('reports the resolved party ids even when the study write fails', async () => {
+      const { API, post } = mockAPI({ [pending.key]: 'ror-05xyzab34' });
+      post.mockImplementation(path =>
+        path === ORGANIZATIONS_PATH
+          ? Promise.resolve({
+              data: { resolved: { [pending.key]: 'ror-05xyzab34' } }
+            })
+          : Promise.reject(new Error('write failed'))
+      );
+      const onPartiesResolved = vi.fn();
+
+      await expect(
+        submitStudy(API, {
+          data: dataOf(true),
+          storageKey: 'research-form-callback-fail-user',
+          router,
+          tToast: key => key,
+          onPartiesResolved
+        })
+      ).rejects.toThrow('write failed');
+
+      expect(onPartiesResolved).toHaveBeenCalledTimes(1);
+      expect(onPartiesResolved).toHaveBeenCalledWith(
+        expect.objectContaining({ sponsorOrganizationId: 'ror-05xyzab34' })
+      );
+    });
+  });
+
   it('dedupes duplicate questionnaire ids within a batch', async () => {
     const { API, post } = mockAPI();
     const router = {

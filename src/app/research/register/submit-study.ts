@@ -16,6 +16,8 @@ export interface SubmitStudyOptions {
   storageKey: string;
   router: ReturnType<typeof useRouter>;
   tToast: (key: string) => string;
+  /** Receives the stored party ids before the write, so a retry reuses them. */
+  onPartiesResolved?: (values: StudyPartiesFormValues) => void;
 }
 
 /** PlanDefinition transaction entries with their urn:uuid references. */
@@ -129,8 +131,9 @@ function buildParties(data: FormData): StudyPartiesFormValues {
  * POST a new research study as one FHIR transaction.
  *
  * PlanDefinitions and the ResearchStudy are POSTed with urn:uuid fullUrls so
- * the study protocol can reference the plans; pending organizations are
- * created in the same transaction by `postStudyTransaction`.
+ * the study protocol can reference the plans. Pending organizations are
+ * stored through the backend first by `postStudyTransaction`, which reports
+ * the stored ids through `onPartiesResolved` before the write.
  *
  * @param API - API client
  * @param options - form data, router and toast translator
@@ -140,17 +143,26 @@ export const submitStudy = async (
   API: Awaited<ReturnType<typeof getAPI>>,
   options: SubmitStudyOptions
 ) => {
-  const { data, storageKey, router, tToast } = options;
+  const { data, storageKey, router, tToast, onPartiesResolved } = options;
 
-  await postStudyTransaction(API, buildParties(data), resolved => {
-    const { entries, protocol } = buildPlanEntries(data.batches);
-    const study = applyFormProfile(buildStudy(data, protocol), data, resolved);
-    const studyEntry: BundleEntry<ResearchStudy> = {
-      resource: study,
-      request: { method: 'POST', url: 'ResearchStudy' }
-    };
-    return [...entries, studyEntry];
-  });
+  await postStudyTransaction(
+    API,
+    buildParties(data),
+    resolved => {
+      const { entries, protocol } = buildPlanEntries(data.batches);
+      const study = applyFormProfile(
+        buildStudy(data, protocol),
+        data,
+        resolved
+      );
+      const studyEntry: BundleEntry<ResearchStudy> = {
+        resource: study,
+        request: { method: 'POST', url: 'ResearchStudy' }
+      };
+      return [...entries, studyEntry];
+    },
+    onPartiesResolved
+  );
 
   localStorage.removeItem(storageKey);
   toast.success(tToast('research_create_success'));
