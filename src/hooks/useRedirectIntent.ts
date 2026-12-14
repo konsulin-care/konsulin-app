@@ -4,8 +4,10 @@
 import { Roles } from '@/constants/roles';
 import { useTranslations } from '@/i18n';
 import { STORES, dbDelete, dbGetAll } from '@/lib/indexeddb';
-import { ensureAnonymousSession } from '@/services/anonymous-session';
-import { getAPI } from '@/services/api';
+import {
+  claimAnonymousSession,
+  ensureAnonymousSession
+} from '@/services/anonymous-session';
 import { fetchCSRFToken, getAuthCookieSession } from '@/services/auth';
 import type { Intent } from '@/utils/redirect-intent';
 import {
@@ -152,8 +154,7 @@ async function claimAssessmentResult(
   signal: AbortSignal,
   queryClient: QueryClient
 ): Promise<void> {
-  const api = await getAPI();
-  await api.patch('/api/v1/auth/anonymous/claim', null, { signal });
+  await claimAnonymousSession(signal);
   // The claim succeeded, so anonymous session rotation can resume.
   clearGuestSubmission();
 

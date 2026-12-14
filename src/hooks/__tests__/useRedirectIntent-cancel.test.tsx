@@ -32,9 +32,11 @@ vi.mock('@/services/api', () => ({
   getAPI: vi.fn()
 }));
 
-vi.mock('@/services/anonymous-session', () => ({
-  ensureAnonymousSession: vi.fn()
-}));
+vi.mock('@/services/anonymous-session', async importOriginal => {
+  const actual =
+    await importOriginal<typeof import('@/services/anonymous-session')>();
+  return { ...actual, ensureAnonymousSession: vi.fn() };
+});
 
 vi.mock('@/services/auth', () => ({
   getAuthCookieSession: vi.fn(),

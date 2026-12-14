@@ -126,6 +126,23 @@ export const readAnonymousSessionExpiry = (): number | null => {
   }
 };
 
+/**
+ * Claims the anonymous session for the authenticated user.
+ *
+ * @param signal - optional abort signal for the claim request
+ * @param client - optional API client override
+ */
+export const claimAnonymousSession = async (
+  signal?: AbortSignal,
+  client?: ApiClient
+): Promise<void> => {
+  await apiRequest('PATCH', '/api/v1/auth/anonymous/claim', {
+    body: null,
+    signal,
+    client
+  });
+};
+
 /** Builds a FHIR Identifier for the anonymous session guest ID. */
 export const buildAnonymousIdentifier = (guestId: string): Identifier => {
   return {
