@@ -2,8 +2,7 @@
 
 import LoadingSpinnerIcon from '@/components/icons/loading-spinner-icon';
 import { useTranslations } from '@/i18n';
-import { getAPI } from '@/services/api';
-import { fetchCSRFToken } from '@/services/auth';
+import { uploadLocationImage } from '@/services/location-image';
 import { type ChangeEvent, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 
@@ -71,13 +70,8 @@ export async function uploadImage(file: File): Promise<string> {
   const fd = new FormData();
   fd.append('file', file);
 
-  const csrfToken = await fetchCSRFToken();
-  const API = await getAPI({ proxy: false, multipart: true });
-  const resp = await API.post<{ url: string }>('/api/media/location', fd, {
-    headers: csrfToken ? { 'X-CSRF-Token': csrfToken } : {}
-  });
-
-  return resp.data.url;
+  const { url } = await uploadLocationImage(fd);
+  return url;
 }
 
 /** Preview/upload-toggle button for location image. */
