@@ -16,15 +16,22 @@ const FHIR_BUNDLE_PATH = '/fhir';
  * @param API - The authenticated FHIR client.
  * @param parties - The study party form values.
  * @param buildEntries - Builds the bundle entries from the resolved values.
+ * @param onResolved - Called with the resolved values before the transaction
+ * is posted, only when the form held pending organizations. Lets the caller
+ * keep the stored ids so a retry does not create them again.
  * @returns Nothing; rejects when the organization or the transaction request
  * fails.
  */
 export async function postStudyTransaction(
   API: AxiosInstance,
   parties: StudyPartiesFormValues,
-  buildEntries: (resolved: StudyPartiesFormValues) => BundleEntry[]
+  buildEntries: (resolved: StudyPartiesFormValues) => BundleEntry[],
+  onResolved?: (values: StudyPartiesFormValues) => void
 ): Promise<void> {
   const resolved = await resolvePendingOrganizations(API, parties);
+  if ((parties.newOrganizations ?? []).length > 0) {
+    onResolved?.(resolved.values);
+  }
   const bundle: Bundle = {
     resourceType: 'Bundle',
     type: 'transaction',

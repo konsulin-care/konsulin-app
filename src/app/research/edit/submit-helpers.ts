@@ -354,6 +354,8 @@ interface SubmitEditStudyParams {
   queryClient: QueryClient;
   /** Optional translator for toast keys; falls back to the en messages. */
   tToast?: (key: string) => string;
+  /** Receives the stored party ids before the write, so a retry reuses them. */
+  onPartiesResolved?: (values: StudyPartiesFormValues) => void;
 }
 
 /** Toast messages keyed by translation key; avoids variable-key indexing. */
@@ -374,7 +376,8 @@ export async function submitEditStudy({
   data,
   router,
   queryClient,
-  tToast
+  tToast,
+  onPartiesResolved
 }: SubmitEditStudyParams) {
   try {
     const API = await getAPI();
@@ -386,7 +389,7 @@ export async function submitEditStudy({
       collaboratorOrganizationIds: data.collaboratorOrganizationIds ?? [],
       newOrganizations: data.newOrganizations ?? []
     };
-    await postStudyTransaction(API, parties, resolved => {
+    const buildEntries = (resolved: StudyPartiesFormValues): BundleEntry[] => {
       const values: FormData = { ...data, ...resolved };
       const { entries: planEntries, newPlanTempIds } = buildPlanEntries(
         values,
@@ -394,15 +397,12 @@ export async function submitEditStudy({
         lockedBatchIndices,
         planDefinitions
       );
-      const studyEntry = buildStudyEntry(
-        study,
-        planIds,
-        newPlanTempIds,
-        values
-      );
-      const entries: BundleEntry[] = [studyEntry, ...planEntries];
-      return entries;
-    });
+      return [
+        buildStudyEntry(study, planIds, newPlanTempIds, values),
+        ...planEntries
+      ];
+    };
+    await postStudyTransaction(API, parties, buildEntries, onPartiesResolved);
     toast.success((tToast ?? defaultToast)('study_update_success'));
     await queryClient.invalidateQueries({ queryKey: ['researcher-dashboard'] });
     router.push('/research');

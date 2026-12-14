@@ -662,6 +662,98 @@ describe('submitEditStudy', () => {
     ]);
     expect(push).toHaveBeenCalledWith('/research');
   });
+
+  describe('onPartiesResolved', () => {
+    const organization = { key: 'new:org-1', name: 'New Organization' };
+    const router = { push: vi.fn() } as unknown as ReturnType<
+      typeof import('next/navigation').useRouter
+    >;
+    const queryClient = {
+      invalidateQueries: vi.fn().mockResolvedValue(undefined)
+    } as unknown as import('@tanstack/react-query').QueryClient;
+
+    /** Answer the endpoint with a stored id and the bundle with `fhir`. */
+    function answerEndpoint(fhir: () => Promise<{ data: unknown }>): void {
+      mockPost.mockImplementation((path: string) =>
+        path === '/api/v1/research/organizations'
+          ? Promise.resolve({
+              data: { resolved: { [organization.key]: 'org-77' } }
+            })
+          : fhir()
+      );
+    }
+
+    /** Edit form data with or without a pending organization. */
+    function dataOf(pending: boolean): FormData {
+      return {
+        title: 'Study',
+        description: 'Desc',
+        sponsorOrganizationId: pending ? organization.key : 'org-stored',
+        collaboratorOrganizationIds: [],
+        collaboratorRoleIds: [],
+        newOrganizations: pending ? [organization] : [],
+        batches: [makeBatch()]
+      };
+    }
+
+    /** Submit the edit form with the given callback. */
+    function submit(
+      data: FormData,
+      onPartiesResolved: (values: unknown) => void
+    ): Promise<void> {
+      return submitEditStudy({
+        study: makeStudy({ protocol: [] }),
+        planIds: [undefined],
+        lockedBatchIndices: [],
+        planDefinitions: [],
+        data,
+        router,
+        queryClient,
+        onPartiesResolved
+      });
+    }
+
+    it('reports the resolved party ids before posting the study bundle', async () => {
+      const order: string[] = [];
+      answerEndpoint(() => {
+        order.push('fhir');
+        return Promise.resolve({ data: {} });
+      });
+      const onPartiesResolved = vi.fn(() => order.push('callback'));
+
+      await submit(dataOf(true), onPartiesResolved);
+
+      expect(onPartiesResolved).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sponsorOrganizationId: 'org-77',
+          newOrganizations: []
+        })
+      );
+      expect(order).toEqual(['callback', 'fhir']);
+    });
+
+    it('reports the resolved party ids even when the study write fails', async () => {
+      answerEndpoint(() => Promise.reject(new Error('write failed')));
+      const onPartiesResolved = vi.fn();
+
+      await submit(dataOf(true), onPartiesResolved);
+
+      expect(onPartiesResolved).toHaveBeenCalledTimes(1);
+      expect(onPartiesResolved).toHaveBeenCalledWith(
+        expect.objectContaining({ sponsorOrganizationId: 'org-77' })
+      );
+    });
+
+    it('does not call onPartiesResolved when no organization is pending', async () => {
+      answerEndpoint(() => Promise.resolve({ data: {} }));
+      const onPartiesResolved = vi.fn();
+
+      await submit(dataOf(false), onPartiesResolved);
+
+      expect(onPartiesResolved).not.toHaveBeenCalled();
+      expect(mockPost.mock.calls.map(([path]) => path)).toEqual(['/fhir']);
+    });
+  });
 });
 
 describe('mapToFormData', () => {

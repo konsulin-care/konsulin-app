@@ -208,10 +208,26 @@ export default function EditResearchForm({
         planDefinitions,
         data,
         router,
-        queryClient
+        queryClient,
+        onPartiesResolved: resolved => {
+          setValue('sponsorOrganizationId', resolved.sponsorOrganizationId);
+          setValue(
+            'collaboratorOrganizationIds',
+            resolved.collaboratorOrganizationIds ?? []
+          );
+          setValue('newOrganizations', []);
+        }
       });
     },
-    [study, planIds, lockedBatchIndices, planDefinitions, router, queryClient]
+    [
+      study,
+      planIds,
+      lockedBatchIndices,
+      planDefinitions,
+      router,
+      queryClient,
+      setValue
+    ]
   );
 
   const handleOpenUploadDrawer = useCallback(() => {
