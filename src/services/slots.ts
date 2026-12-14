@@ -1,4 +1,5 @@
-import { getAPI } from '@/services/api';
+import type { ApiClient } from '@/services/api';
+import { apiRequest } from '@/services/api-request';
 import { useQuery } from '@tanstack/react-query';
 import type {
   Bundle,
@@ -168,25 +169,40 @@ export function computeFreeSlots(
 }
 
 /**
- * Hook to fetch busy slots for a practitioner role on a given date.
+ * Fetch busy slot entries for a practitioner role on a given date.
  *
  * Queries Slot resources with explicit non-free statuses
  * (busy, busy-unavailable, busy-tentative) since Blaze does not
  * support the :not search modifier.
+ *
+ * @param practitionerRoleId - FHIR PractitionerRole ID.
+ * @param date - ISO date string (e.g. '2026-07-02').
+ * @param client - Optional API client instance.
+ * @returns The bundle entries for the role's busy slots.
+ */
+export async function fetchPractitionerSlots(
+  practitionerRoleId: string,
+  date: string,
+  client?: ApiClient
+): Promise<BundleEntry[]> {
+  const geParam = encodeURIComponent(`${date}T00:00:00Z`);
+  const leParam = encodeURIComponent(`${date}T23:59:59Z`);
+  const response = await apiRequest<Bundle>(
+    'GET',
+    `/fhir/Slot?schedule.actor=PractitionerRole/${practitionerRoleId}` +
+      `&start=ge${geParam}&start=le${leParam}&status=busy,busy-unavailable,busy-tentative`,
+    { client }
+  );
+  return response.entry ?? [];
+}
+
+/**
+ * Hook to fetch busy slots for a practitioner role on a given date.
  */
 export function usePractitionerSlots(practitionerRoleId: string, date: string) {
   return useQuery({
     queryKey: ['practitioner-slots', practitionerRoleId, date],
-    queryFn: async () => {
-      const API = await getAPI();
-      const geParam = encodeURIComponent(`${date}T00:00:00Z`);
-      const leParam = encodeURIComponent(`${date}T23:59:59Z`);
-      const response = await API.get<Bundle>(
-        `/fhir/Slot?schedule.actor=PractitionerRole/${practitionerRoleId}` +
-          `&start=ge${geParam}&start=le${leParam}&status=busy,busy-unavailable,busy-tentative`
-      );
-      return response.data.entry ?? [];
-    },
+    queryFn: () => fetchPractitionerSlots(practitionerRoleId, date),
     select: (entries: BundleEntry[]) =>
       entries
         .filter(e => e.resource?.resourceType === 'Slot')
@@ -197,14 +213,34 @@ export function usePractitionerSlots(practitionerRoleId: string, date: string) {
 }
 
 /**
- * Hook to fetch busy slots for a practitioner across all roles.
+ * Fetch busy slot entries for a practitioner across all roles on a date.
  *
  * Queries Slot resources by Practitioner ID (not PractitionerRole)
  * to get all occupied slots regardless of which role they belong to.
  *
- * @param practitionerId - FHIR Practitioner ID
- * @param date - ISO date string (e.g. '2026-07-02')
- * @returns Query result with Array<{start: string; end: string}>
+ * @param practitionerId - FHIR Practitioner ID.
+ * @param date - ISO date string (e.g. '2026-07-02').
+ * @param client - Optional API client instance.
+ * @returns The bundle entries for the practitioner's busy slots.
+ */
+export async function fetchBusySlotsByPractitioner(
+  practitionerId: string,
+  date: string,
+  client?: ApiClient
+): Promise<BundleEntry[]> {
+  const geParam = encodeURIComponent(`${date}T00:00:00Z`);
+  const leParam = encodeURIComponent(`${date}T23:59:59Z`);
+  const response = await apiRequest<Bundle>(
+    'GET',
+    `/fhir/Slot?schedule.actor=Practitioner/${practitionerId}` +
+      `&start=ge${geParam}&start=le${leParam}&status=busy,busy-unavailable,busy-tentative`,
+    { client }
+  );
+  return response.entry ?? [];
+}
+
+/**
+ * Hook to fetch busy slots for a practitioner across all roles.
  */
 export function useBusySlotsByPractitioner(
   practitionerId: string,
@@ -212,16 +248,7 @@ export function useBusySlotsByPractitioner(
 ) {
   return useQuery({
     queryKey: ['practitioner-busy-slots', practitionerId, date],
-    queryFn: async () => {
-      const API = await getAPI();
-      const geParam = encodeURIComponent(`${date}T00:00:00Z`);
-      const leParam = encodeURIComponent(`${date}T23:59:59Z`);
-      const response = await API.get<Bundle>(
-        `/fhir/Slot?schedule.actor=Practitioner/${practitionerId}` +
-          `&start=ge${geParam}&start=le${leParam}&status=busy,busy-unavailable,busy-tentative`
-      );
-      return response.data.entry ?? [];
-    },
+    queryFn: () => fetchBusySlotsByPractitioner(practitionerId, date),
     select: (entries: BundleEntry[]) =>
       entries
         .filter(e => e.resource?.resourceType === 'Slot')

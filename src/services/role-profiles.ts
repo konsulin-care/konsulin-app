@@ -5,7 +5,8 @@ import {
   ResearcherRoleCode
 } from '@/constants/practitioner-roles';
 import { Roles } from '@/constants/roles';
-import { getAPI } from '@/services/api';
+import type { ApiClient } from '@/services/api';
+import { apiRequest } from '@/services/api-request';
 import { mergeNames } from '@/utils/helper';
 import { roleToFhirResource } from '@/utils/role-fhir';
 import type { Bundle, Patient, Practitioner, PractitionerRole } from 'fhir/r4';
@@ -129,8 +130,7 @@ function parseRoleCodedProfile(searchset: Bundle): RoleProfile | null {
  */
 function parsePlainProfile(searchset: Bundle): RoleProfile | null {
   const resource = searchset?.entry?.[0]?.resource as
-    | ProfileResource
-    | undefined;
+    ProfileResource | undefined;
   if (!resource) return null;
   return {
     name: mergeNames(resource.name ?? []),
@@ -174,12 +174,14 @@ function parseRoleProfile(searchset: Bundle, role: string): RoleProfile | null {
  * @param roles - The role names to fetch profiles for.
  * @param activeRole - The active role. Appended to the bundle as a full
  *   entry when missing from `roles`.
+ * @param client - Optional API client instance.
  * @returns The full active profile resource and the per-role profile map.
  */
 export async function fetchUserProfilesBundle(
   userId: string,
   roles: string[],
-  activeRole: string
+  activeRole: string,
+  client?: ApiClient
 ): Promise<UserProfilesBundleResult> {
   const roleList = roles.includes(activeRole) ? roles : [...roles, activeRole];
 
@@ -200,9 +202,11 @@ export async function fetchUserProfilesBundle(
     })
   };
 
-  const API = await getAPI();
-  const response = await API.post<Bundle>('/fhir', bundle);
-  const responseEntries = response.data.entry ?? [];
+  const response = await apiRequest<Bundle>('POST', '/fhir', {
+    body: bundle,
+    client
+  });
+  const responseEntries = response.entry ?? [];
 
   let activeProfile: ProfileResource | null = null;
   const roleProfiles: Record<string, RoleProfile | null> = {};

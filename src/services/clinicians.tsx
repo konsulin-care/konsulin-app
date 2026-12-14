@@ -8,7 +8,51 @@ import {
   Location,
   PractitionerRole
 } from 'fhir/r4';
-import { getAPI } from './api';
+import type { ApiClient } from './api';
+import { apiRequest } from './api-request';
+
+/**
+ * Fetch practitioner availability for a practitioner role within a date range.
+ *
+ * @param params - Practitioner role id and encoded start boundary window.
+ * @param client - Optional API client instance.
+ * @returns The Slot searchset bundle including the schedule.
+ */
+export async function fetchPractitionerAvailability(
+  {
+    practitionerRoleId,
+    ge,
+    le
+  }: { practitionerRoleId: string; ge: string; le: string },
+  client?: ApiClient
+): Promise<Bundle> {
+  // Encode datetimes so '+' in timezone is not interpreted as space
+  const geParam = encodeURIComponent(ge);
+  const leParam = encodeURIComponent(le);
+  return apiRequest<Bundle>(
+    'GET',
+    `/fhir/Slot?schedule.actor=PractitionerRole/${practitionerRoleId}&start=ge${geParam}&start=le${leParam}&_include=Slot:schedule`,
+    { client }
+  );
+}
+
+/**
+ * Update a practitioner role resource via PUT.
+ *
+ * @param payload - The PractitionerRole resource to persist.
+ * @param client - Optional API client instance.
+ * @returns The updated resource response body.
+ */
+export async function updatePractitionerRole(
+  payload: PractitionerRole,
+  client?: ApiClient
+): Promise<PractitionerRole> {
+  return apiRequest<PractitionerRole>(
+    'PUT',
+    `/fhir/PractitionerRole/${payload.id}`,
+    { body: payload, client }
+  );
+}
 
 /** Fetch practitioner availability for a given date range. */
 export const useFindAvailability = ({
@@ -39,17 +83,13 @@ export const useFindAvailability = ({
       practitionerRoleId,
       dayKey || dateReference || ge
     ],
-    queryFn: async () => {
-      const API = await getAPI();
-      // Encode datetimes so '+' in timezone is not interpreted as space
-      const geParam = encodeURIComponent(ge);
-      const leParam = encodeURIComponent(le);
-      const response = await API.get<Bundle>(
-        `/fhir/Slot?schedule.actor=PractitionerRole/${practitionerRoleId}&start=ge${geParam}&start=le${leParam}&_include=Slot:schedule`
-      );
-      return response;
-    },
-    select: response => response.data.entry ?? null,
+    queryFn: () =>
+      fetchPractitionerAvailability({
+        practitionerRoleId,
+        ge: ge ?? '',
+        le: le ?? ''
+      }),
+    select: response => response.entry ?? null,
     enabled: Boolean(practitionerRoleId) && Boolean(ge) && Boolean(le),
     staleTime: 5 * 60 * 1000 // 5 minutes
   });
@@ -60,13 +100,8 @@ export const useUpdatePractitionerInfo = () => {
   return useMutation({
     mutationKey: ['update-practitioner-role'],
     mutationFn: async (payload: PractitionerRole) => {
-      const API = await getAPI();
       try {
-        const response = await API.put(
-          `/fhir/PractitionerRole/${payload.id}`,
-          payload
-        );
-        return response.data; // eslint-disable-line @typescript-eslint/no-unsafe-return
+        return await updatePractitionerRole(payload);
       } catch (error) {
         console.error('Error when updating practitioner information :', error);
         throw error;
@@ -85,6 +120,24 @@ export type PractitionerWorkingLocationData = {
 };
 
 /**
+ * Fetch a practitioner's roles with Location and HealthcareService includes.
+ *
+ * @param practitionerId - FHIR Practitioner ID.
+ * @param client - Optional API client instance.
+ * @returns The PractitionerRole searchset bundle with includes.
+ */
+export async function fetchPractitionerRoleWorkingLocations(
+  practitionerId: string,
+  client?: ApiClient
+): Promise<Bundle> {
+  return apiRequest<Bundle>(
+    'GET',
+    `/fhir/PractitionerRole?practitioner=${practitionerId}&_include=PractitionerRole:location&_include=PractitionerRole:service`,
+    { client }
+  );
+}
+
+/**
  * Fetch practitioner's own roles with Location and HealthcareService includes.
  *
  * Used by the practitioner listing page to display working location cards
@@ -101,15 +154,9 @@ export type PractitionerWorkingLocationData = {
 export function useGetPractitionerRoleWorkingLocations(practitionerId: string) {
   return useQuery({
     queryKey: ['practitioner-working-locations', practitionerId],
-    queryFn: async () => {
-      const API = await getAPI();
-      const response = await API.get<Bundle>(
-        `/fhir/PractitionerRole?practitioner=${practitionerId}&_include=PractitionerRole:location&_include=PractitionerRole:service`
-      );
-      return response;
-    },
+    queryFn: () => fetchPractitionerRoleWorkingLocations(practitionerId),
     select: response => {
-      const entries = response.data.entry ?? [];
+      const entries = response.entry ?? [];
 
       const practitionerRoles = entries.filter(
         (e: BundleEntry) => e.resource?.resourceType === 'PractitionerRole'
