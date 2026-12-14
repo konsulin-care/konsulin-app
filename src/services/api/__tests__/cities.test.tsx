@@ -8,11 +8,10 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockGet = vi.hoisted(() => vi.fn());
+const mockGetAPI = vi.hoisted(() => vi.fn());
 
-vi.mock('axios', () => ({
-  default: {
-    get: mockGet
-  }
+vi.mock('@/services/api', () => ({
+  getAPI: mockGetAPI
 }));
 
 const mockProvinces = [
@@ -46,6 +45,7 @@ describe('useGetProvinces', () => {
       defaultOptions: { queries: { retry: false } }
     });
     vi.clearAllMocks();
+    mockGetAPI.mockResolvedValue({ get: mockGet });
   });
 
   afterEach(() => {
@@ -61,6 +61,8 @@ describe('useGetProvinces', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
+    expect(mockGetAPI).toHaveBeenCalledWith({ proxy: false });
+    expect(mockGet).toHaveBeenCalledWith('/api/provinces');
     expect(result.current.data).toHaveLength(3);
     expect(result.current.data?.[0]).toEqual({ code: '11', name: 'ACEH' });
     expect(result.current.data?.[1]).toEqual({
@@ -94,6 +96,7 @@ describe('useGetCities', () => {
       defaultOptions: { queries: { retry: false } }
     });
     vi.clearAllMocks();
+    mockGetAPI.mockResolvedValue({ get: mockGet });
   });
 
   afterEach(() => {
@@ -109,6 +112,8 @@ describe('useGetCities', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
+    expect(mockGetAPI).toHaveBeenCalledWith({ proxy: false });
+    expect(mockGet).toHaveBeenCalledWith('/api/regencies/32');
     expect(result.current.data).toHaveLength(2);
     expect(result.current.data?.[0]).toEqual({
       code: '3204',
@@ -129,6 +134,7 @@ describe('useGetCities', () => {
 
     expect(result.current.data).toEqual([]);
     expect(mockGet).not.toHaveBeenCalled();
+    expect(mockGetAPI).not.toHaveBeenCalled();
   });
 
   it('is disabled when provinceCode is undefined', () => {
@@ -149,6 +155,7 @@ describe('useGetDistricts', () => {
       defaultOptions: { queries: { retry: false } }
     });
     vi.clearAllMocks();
+    mockGetAPI.mockResolvedValue({ get: mockGet });
   });
 
   afterEach(() => {
@@ -164,6 +171,8 @@ describe('useGetDistricts', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
+    expect(mockGetAPI).toHaveBeenCalledWith({ proxy: false });
+    expect(mockGet).toHaveBeenCalledWith('/api/districts/3204');
     expect(result.current.data).toHaveLength(2);
     expect(result.current.data?.[0]).toEqual({
       code: '3204050',
@@ -184,5 +193,6 @@ describe('useGetDistricts', () => {
 
     expect(result.current.data).toEqual([]);
     expect(mockGet).not.toHaveBeenCalled();
+    expect(mockGetAPI).not.toHaveBeenCalled();
   });
 });

@@ -3,6 +3,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Practitioner } from 'fhir/r4';
+import type { ApiClient } from '../api';
 import { directoryKey, fetchDirectory } from './directory';
 
 /** Photo url per author reference, or undefined when the Practitioner has none. */
@@ -51,11 +52,13 @@ function readPractitioner(
  *
  * @param queryClient - TanStack query client holding the directory cache.
  * @param references - Author references such as `Practitioner/p1`.
+ * @param client - Optional API client to use instead of the default.
  * @returns Photo url per resolved reference.
  */
 export async function resolvePractitionerPhotos(
   queryClient: QueryClient,
-  references: string[]
+  references: string[],
+  client?: ApiClient
 ): Promise<PractitionerPhotos> {
   const uniqueReferences = [...new Set(references)].toSorted((a, b) =>
     a.localeCompare(b)
@@ -65,7 +68,7 @@ export async function resolvePractitionerPhotos(
   );
 
   if (missing.length > 0) {
-    await fetchDirectory(queryClient, missing);
+    await fetchDirectory(queryClient, missing, client);
   }
 
   const photos: PractitionerPhotos = {};
@@ -81,11 +84,13 @@ export async function resolvePractitionerPhotos(
  *
  * @param queryClient - TanStack query client holding the directory cache.
  * @param references - Author references such as `Practitioner/p1`.
+ * @param client - Optional API client to use instead of the default.
  * @returns Query key, query function and stale time for the lookup.
  */
 export function practitionerPhotosQuery(
   queryClient: QueryClient,
-  references: string[]
+  references: string[],
+  client?: ApiClient
 ): {
   queryKey: readonly unknown[];
   queryFn: () => Promise<PractitionerPhotos>;
@@ -96,7 +101,7 @@ export function practitionerPhotosQuery(
       'practitioner-photos',
       [...new Set(references)].toSorted((a, b) => a.localeCompare(b))
     ],
-    queryFn: () => resolvePractitionerPhotos(queryClient, references),
+    queryFn: () => resolvePractitionerPhotos(queryClient, references, client),
     staleTime: PHOTO_STALE_TIME
   };
 }
