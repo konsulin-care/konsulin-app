@@ -2,7 +2,8 @@
 /* eslint-disable @typescript-eslint/no-unsafe-return */
 
 import { ANONYMOUS_SESSION_IDENTIFIER_SYSTEM } from '@/constants/anonymous-session';
-import { getAPI } from '@/services/api';
+import { getAPI, type ApiClient } from '@/services/api';
+import { apiRequest } from '@/services/api-request';
 import { Identifier } from 'fhir/r4';
 
 type AnonymousSessionResponse = {
@@ -33,44 +34,51 @@ export const decodeJwtPayload = (
 };
 
 /**
- * Ensures an anonymous session exists, creating one if needed.
- * Returns the resolved guest ID from the session token or response body.
+ * Resolves the guest ID from a session token claim or the response body.
+ *
+ * @param token - anonymous session token
+ * @param guestIdFromResponse - fallback guest ID from the response body
+ * @returns the guest ID or an empty string when none can be resolved
  */
-export const ensureAnonymousSession = async (
-  forceNew = false
-): Promise<string> => {
-  const API = await getAPI();
-  const url = '/api/v1/auth/anonymous-session';
-  const config = forceNew ? { params: { force_new: 'true' } } : undefined;
-  const response = await API.post<{ data?: AnonymousSessionResponse }>(
-    url,
-    undefined,
-    config
-  );
-
-  const payload = response.data?.data ?? {};
-  const token = payload.token?.trim() ?? '';
-  const guestIdFromResponse = payload.guest_id?.trim() ?? '';
-
-  let guestId = '';
+const resolveGuestId = (token: string, guestIdFromResponse: string): string => {
   if (token) {
     const decoded = decodeJwtPayload(token);
     const claim = decoded?.guest_id;
-    if (typeof claim === 'string') {
-      guestId = claim;
-    }
+    if (typeof claim === 'string') return claim;
   }
+  return guestIdFromResponse;
+};
 
-  if (!guestId && guestIdFromResponse) {
-    guestId = guestIdFromResponse;
-  }
+/**
+ * Ensures an anonymous session exists, creating one if needed.
+ * Returns the resolved guest ID from the session token or response body.
+ *
+ * @param forceNew - force creation of a fresh anonymous session
+ * @param client - optional API client override
+ * @returns the resolved guest ID
+ */
+export const ensureAnonymousSession = async (
+  forceNew = false,
+  client?: ApiClient
+): Promise<string> => {
+  const api = client ?? (await getAPI());
+  const params = forceNew ? { force_new: 'true' } : undefined;
+  const data = await apiRequest<{ data?: AnonymousSessionResponse }>(
+    'POST',
+    '/api/v1/auth/anonymous-session',
+    { params, client: api }
+  );
+
+  const payload = data?.data ?? {};
+  const token = payload.token?.trim() ?? '';
+  const guestIdFromResponse = payload.guest_id?.trim() ?? '';
+  const guestId = resolveGuestId(token, guestIdFromResponse);
 
   if (!guestId) {
     throw new Error('Failed to resolve guest_id from anonymous session');
   }
 
   persistSessionExpiry(token, guestId);
-
   return guestId;
 };
 
