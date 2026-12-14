@@ -1,5 +1,6 @@
 import { getAvailableDays } from '@/app/practitioner/utils';
-import { getAPI } from '@/services/api';
+import type { ApiClient } from '@/services/api';
+import { apiRequest } from '@/services/api-request';
 import type { MergedSession } from '@/types/appointment';
 import {
   extractAppointmentLocations,
@@ -24,6 +25,58 @@ type UsePractitionerDashboardParams = {
   monthEnd: Date;
   selectedDate?: Date | null;
 };
+
+/** Fetch month-scoped appointments with role and location includes. */
+export async function fetchDashboardMonth(
+  practitionerId: string | undefined,
+  utcStart: string,
+  utcEnd: string,
+  client?: ApiClient
+): Promise<Bundle> {
+  const path =
+    `/fhir/Appointment?actor=Practitioner/${practitionerId}` +
+    `&slot.start=ge${utcStart}&slot.start=le${utcEnd}` +
+    '&_elements=id,participant,start' +
+    '&_include=Appointment:actor:PractitionerRole' +
+    '&_include=Appointment:actor:Location&_count=200';
+  return apiRequest<Bundle>('GET', path, { client });
+}
+
+/** Fetch full day-scoped appointments with all includes for cards. */
+export async function fetchDashboardDay(
+  practitionerId: string | undefined,
+  dayStartISO: string | undefined,
+  dayEndISO: string | undefined,
+  client?: ApiClient
+): Promise<Bundle> {
+  const path =
+    `/fhir/Appointment?actor=Practitioner/${practitionerId}` +
+    `&slot.start=ge${dayStartISO}&slot.start=le${dayEndISO}` +
+    '&_include=Appointment:actor:Patient&_include=Appointment:slot:Slot' +
+    '&_include=Appointment:actor:Location' +
+    '&_include=Appointment:actor:HealthcareService&_count=50';
+  return apiRequest<Bundle>('GET', path, { client });
+}
+
+/** Fetch PractitionerRole resources for a practitioner. */
+export async function fetchDashboardRoles(
+  practitionerId: string | undefined,
+  client?: ApiClient
+): Promise<PractitionerRole[]> {
+  const bundle = await apiRequest<Bundle>(
+    'GET',
+    `/fhir/PractitionerRole?practitioner=Practitioner/${practitionerId}`,
+    { client }
+  );
+  return (
+    bundle.entry
+      ?.filter(
+        (e): e is BundleEntry & { resource: PractitionerRole } =>
+          e.resource?.resourceType === 'PractitionerRole'
+      )
+      .map(e => e.resource) ?? []
+  );
+}
 
 type UsePractitionerDashboardReturn = {
   sessions: MergedSession[];
@@ -87,13 +140,7 @@ function useMonthQuery(
 ) {
   return useQuery<Bundle>({
     queryKey: ['dashboard-month', practitionerId, utcStart, utcEnd],
-    queryFn: async () => {
-      const API = await getAPI();
-      const response = await API.get<Bundle>(
-        `/fhir/Appointment?actor=Practitioner/${practitionerId}&slot.start=ge${utcStart}&slot.start=le${utcEnd}&_elements=id,participant,start&_include=Appointment:actor:PractitionerRole&_include=Appointment:actor:Location&_count=200`
-      );
-      return response.data;
-    },
+    queryFn: () => fetchDashboardMonth(practitionerId, utcStart, utcEnd),
     staleTime: 30_000,
     placeholderData: keepPreviousData,
     enabled: Boolean(practitionerId)
@@ -129,13 +176,7 @@ function useDayQuery(
 
   return useQuery<Bundle>({
     queryKey: ['dashboard-day', practitionerId, dayStartISO],
-    queryFn: async () => {
-      const API = await getAPI();
-      const response = await API.get<Bundle>(
-        `/fhir/Appointment?actor=Practitioner/${practitionerId}&slot.start=ge${dayStartISO}&slot.start=le${dayEndISO}&_include=Appointment:actor:Patient&_include=Appointment:slot:Slot&_include=Appointment:actor:Location&_include=Appointment:actor:HealthcareService&_count=50`
-      );
-      return response.data;
-    },
+    queryFn: () => fetchDashboardDay(practitionerId, dayStartISO, dayEndISO),
     enabled: Boolean(practitionerId) && Boolean(selectedDate)
   });
 }
@@ -171,21 +212,7 @@ function useRoleQuery(
 
   return useQuery({
     queryKey: roleQueryKey,
-    queryFn: async () => {
-      const API = await getAPI();
-      const response = await API.get<Bundle>(
-        `/fhir/PractitionerRole?practitioner=Practitioner/${practitionerId}`
-      );
-      const bundle = response.data;
-      return (
-        bundle.entry
-          ?.filter(
-            (e): e is BundleEntry & { resource: PractitionerRole } =>
-              e.resource?.resourceType === 'PractitionerRole'
-          )
-          .map(e => e.resource) ?? []
-      );
-    },
+    queryFn: () => fetchDashboardRoles(practitionerId),
     staleTime: Infinity,
     gcTime: 30 * 60 * 1000,
     enabled:
@@ -219,9 +246,7 @@ export function usePractitionerDashboard({
   const dayQuery = useDayQuery(practitionerId, selectedDate);
   const daySessions = dayQuery.data ? parseMergedSessions(dayQuery.data) : [];
 
-  const availableTime = ((roles ?? []) as PractitionerRole[]).flatMap(
-    r => r.availableTime ?? []
-  );
+  const availableTime = (roles ?? []).flatMap(r => r.availableTime ?? []);
   const listAvailableDate = getAvailableDays(availableTime, monthStart);
 
   const locations = extractResources<Location>(monthData, 'Location');
