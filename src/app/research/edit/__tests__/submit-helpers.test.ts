@@ -593,8 +593,16 @@ describe('buildStudyEntry', () => {
 });
 
 describe('submitEditStudy', () => {
-  it('posts one transaction with organization, plan and study entries', async () => {
+  it('resolves the pending organization first, then posts plan and study entries without an organization entry', async () => {
     const organization = { key: 'new:org-1', name: 'New Organization' };
+    mockPost.mockImplementation((path: string) =>
+      Promise.resolve({
+        data:
+          path === '/api/v1/research/organizations'
+            ? { resolved: { [organization.key]: 'org-77' } }
+            : {}
+      })
+    );
     const data: FormData = {
       title: 'Study',
       description: 'Desc',
@@ -620,21 +628,17 @@ describe('submitEditStudy', () => {
       } as unknown as import('@tanstack/react-query').QueryClient
     });
 
-    expect(mockPost).toHaveBeenCalledTimes(1);
-    const [path, bundle] = mockPost.mock.calls[0] as [string, Bundle];
-    expect(path).toBe('/fhir');
+    expect(mockPost.mock.calls.map(([path]) => path)).toEqual([
+      '/api/v1/research/organizations',
+      '/fhir'
+    ]);
+    const [, bundle] = mockPost.mock.calls[1] as [string, Bundle];
     expect(bundle.type).toBe('transaction');
 
     const entries = bundle.entry ?? [];
-    const organizationEntry = entries.find(
-      entry => entry.resource?.resourceType === 'Organization'
-    );
-    expect(organizationEntry?.request).toEqual({
-      method: 'POST',
-      url: 'Organization'
-    });
-    const organizationUrn = organizationEntry?.fullUrl;
-    expect(organizationUrn).toMatch(/^urn:uuid:/);
+    expect(
+      entries.filter(entry => entry.resource?.resourceType === 'Organization')
+    ).toEqual([]);
 
     const planEntry = entries.find(
       entry => entry.resource?.resourceType === 'PlanDefinition'
@@ -652,9 +656,9 @@ describe('submitEditStudy', () => {
       url: 'ResearchStudy/study-1'
     });
     const studyResource = studyEntry?.resource as ResearchStudy;
-    expect(studyResource.sponsor).toEqual({ reference: organizationUrn });
+    expect(studyResource.sponsor).toEqual({ reference: 'Organization/org-77' });
     expect(getStudyCollaborators(studyResource)).toEqual([
-      { reference: organizationUrn }
+      { reference: 'Organization/org-77' }
     ]);
     expect(push).toHaveBeenCalledWith('/research');
   });

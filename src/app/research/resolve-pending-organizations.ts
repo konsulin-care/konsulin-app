@@ -4,104 +4,18 @@ import {
 } from '@/app/research/pending-organization';
 import type { StudyPartiesFormValues } from '@/app/research/study-parties-schema';
 import {
-  findOrganizationsByRorIds,
-  type OrganizationSearchResult
-} from '@/services/api/party-search';
+  createStudyOrganizations,
+  type StudyOrganizationRequest
+} from '@/services/api/study-organizations';
 import type { AxiosInstance } from 'axios';
-import type { BundleEntry, Organization } from 'fhir/r4';
-
-/** FHIR identifier system carrying the ROR id of an Organization. */
-const ROR_SYSTEM = 'https://ror.org';
-
-/** Prefix of a temporary reference to an entry created in the same bundle. */
-const URN_UUID_PREFIX = 'urn:uuid:';
+import type { BundleEntry } from 'fhir/r4';
 
 /** Outcome of resolving the pending organizations of a study form. */
 export interface ResolvedPendingOrganizations {
-  /** POST Organization entries for pending organizations missing in FHIR. */
+  /** Always empty: organizations are stored by the backend, not the bundle. */
   entries: BundleEntry[];
   /** Form values with pending keys replaced and `newOrganizations` cleared. */
   values: StudyPartiesFormValues;
-}
-
-/**
- * Build the optional address block of a pending organization.
- *
- * @param pending - The pending organization.
- * @returns One address with the known city and country parts, or undefined.
- */
-function addressOf(
-  pending: PendingOrganization
-): Organization['address'] | undefined {
-  const address: NonNullable<Organization['address']>[number] = {
-    ...(pending.city ? { city: pending.city } : {}),
-    ...(pending.country ? { country: pending.country } : {})
-  };
-  return Object.keys(address).length > 0 ? [address] : undefined;
-}
-
-/**
- * Build the optional URL telecom block of a pending organization.
- *
- * @param pending - The pending organization.
- * @returns One `url` telecom entry, or undefined without a website.
- */
-function telecomOf(
-  pending: PendingOrganization
-): Organization['telecom'] | undefined {
-  return pending.website
-    ? [{ system: 'url', value: pending.website }]
-    : undefined;
-}
-
-/**
- * Build the Organization resource for a pending organization.
- *
- * ROR-derived organizations carry the ROR identifier; user-added ones do not.
- *
- * @param pending - The pending organization.
- * @returns The Organization to create.
- */
-function organizationOf(pending: PendingOrganization): Organization {
-  const address = addressOf(pending);
-  const telecom = telecomOf(pending);
-  return {
-    resourceType: 'Organization',
-    active: true,
-    name: pending.name,
-    ...(pending.aliases && pending.aliases.length > 0
-      ? { alias: pending.aliases }
-      : {}),
-    ...(pending.rorId
-      ? { identifier: [{ system: ROR_SYSTEM, value: pending.rorId }] }
-      : {}),
-    ...(address ? { address } : {}),
-    ...(telecom ? { telecom } : {})
-  };
-}
-
-/**
- * Build the transaction entry that creates a pending organization.
- *
- * A ROR-derived organization keeps `ifNoneExist` as a race guard; a
- * user-added one has no conditional create.
- *
- * @param pending - The pending organization.
- * @param tempId - The urn:uuid id shared by the entry and its references.
- * @returns The POST Organization bundle entry.
- */
-function entryOf(pending: PendingOrganization, tempId: string): BundleEntry {
-  return {
-    fullUrl: `${URN_UUID_PREFIX}${tempId}`,
-    resource: organizationOf(pending),
-    request: {
-      method: 'POST',
-      url: 'Organization',
-      ...(pending.rorId
-        ? { ifNoneExist: `identifier=${ROR_SYSTEM}|${pending.rorId}` }
-        : {})
-    }
-  };
 }
 
 /**
@@ -121,50 +35,55 @@ function referencedKeys(values: StudyPartiesFormValues): Set<string> {
 }
 
 /**
- * Map the pending organizations of a form to transaction entries.
+ * Map a pending organization to the endpoint request entry.
+ *
+ * @param pending - The pending organization.
+ * @returns The keyed request entry with only the known fields.
+ */
+function requestOf(pending: PendingOrganization): StudyOrganizationRequest {
+  return {
+    key: pending.key,
+    name: pending.name,
+    ...(pending.rorId ? { rorId: pending.rorId } : {}),
+    ...(pending.aliases && pending.aliases.length > 0
+      ? { aliases: pending.aliases }
+      : {}),
+    ...(pending.city ? { city: pending.city } : {}),
+    ...(pending.country ? { country: pending.country } : {}),
+    ...(pending.website ? { website: pending.website } : {})
+  };
+}
+
+/**
+ * Resolve the pending organizations of a form through the backend.
  *
  * Only pending organizations referenced by the sponsor or a collaborator are
- * considered; unreferenced ones are dropped. ROR-derived organizations already
- * stored in FHIR are resolved to their stored id with one lookup.
+ * sent, in one request; unreferenced ones are dropped. The referenced keys are
+ * replaced by the stored Organization ids the endpoint returns, so the study
+ * only ever references real `Organization/<id>` resources. A rejected request
+ * leaves the input untouched.
  *
  * @param API - The authenticated FHIR client.
  * @param values - The study parties form values.
- * @returns The Organization entries to create and the updated form values.
+ * @returns The form values with stored ids and no pending organizations.
  */
 export async function resolvePendingOrganizations(
   API: AxiosInstance,
   values: StudyPartiesFormValues
 ): Promise<ResolvedPendingOrganizations> {
   const referenced = referencedKeys(values);
-  const pending = (values.newOrganizations ?? []).filter(organization =>
-    referenced.has(organization.key)
-  );
-  const rorIds = pending
-    .map(organization => organization.rorId)
-    .filter(Boolean);
-  const stored = await findOrganizationsByRorIds(API, rorIds);
+  const requests = (values.newOrganizations ?? [])
+    .filter(organization => referenced.has(organization.key))
+    .map(organization => requestOf(organization));
+  const stored =
+    requests.length > 0
+      ? await createStudyOrganizations(requests, API)
+      : new Map<string, string>();
 
-  const entries: BundleEntry[] = [];
-  const replacements = new Map<string, string>();
-
-  for (const organization of pending) {
-    const match: OrganizationSearchResult | undefined =
-      organization.rorId === undefined
-        ? undefined
-        : stored.get(organization.rorId);
-    if (match) {
-      replacements.set(organization.key, match.id);
-      continue;
-    }
-    const tempId = crypto.randomUUID();
-    entries.push(entryOf(organization, tempId));
-    replacements.set(organization.key, `${URN_UUID_PREFIX}${tempId}`);
-  }
-
-  const replaceId = (id: string): string => replacements.get(id) ?? id;
+  const replaceId = (id: string): string => stored.get(id) ?? id;
   const sponsor = values.sponsorOrganizationId;
   return {
-    entries,
+    entries: [],
     values: {
       ...values,
       sponsorOrganizationId: sponsor ? replaceId(sponsor) : sponsor,

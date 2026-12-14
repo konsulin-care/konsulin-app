@@ -1,36 +1,24 @@
 import type { PendingOrganization } from '@/app/research/pending-organization';
 import { resolvePendingOrganizations } from '@/app/research/resolve-pending-organizations';
 import type { StudyPartiesFormValues } from '@/app/research/study-parties-schema';
-import type { OrganizationSearchResult } from '@/services/api/party-search';
+import type { StudyOrganizationRequest } from '@/services/api/study-organizations';
 import type { AxiosInstance } from 'axios';
-import type { BundleEntry } from 'fhir/r4';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-/**
- * Read the name of an Organization bundle entry.
- *
- * @param entry - The bundle entry to inspect.
- * @returns The organization name, or undefined for other resources.
- */
-function organizationNameOf(entry: BundleEntry): string | undefined {
-  const resource = entry.resource;
-  return resource?.resourceType === 'Organization' ? resource.name : undefined;
-}
-
-const findOrganizationsByRorIds =
+const createStudyOrganizations =
   vi.fn<
     (
-      api: AxiosInstance,
-      rorIds: string[]
-    ) => Promise<Map<string, OrganizationSearchResult>>
+      organizations: StudyOrganizationRequest[],
+      client?: AxiosInstance
+    ) => Promise<Map<string, string>>
   >();
 
-vi.mock('@/services/api/party-search', () => ({
-  findOrganizationsByRorIds: (
-    api: AxiosInstance,
-    rorIds: string[]
-  ): Promise<Map<string, OrganizationSearchResult>> =>
-    findOrganizationsByRorIds(api, rorIds)
+vi.mock('@/services/api/study-organizations', () => ({
+  createStudyOrganizations: (
+    organizations: StudyOrganizationRequest[],
+    client?: AxiosInstance
+  ): Promise<Map<string, string>> =>
+    createStudyOrganizations(organizations, client)
 }));
 
 const API = {} as AxiosInstance;
@@ -68,83 +56,89 @@ function valuesOf(
 describe('resolvePendingOrganizations', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    findOrganizationsByRorIds.mockResolvedValue(new Map());
+    createStudyOrganizations.mockResolvedValue(new Map());
   });
 
-  it('replaces a stored ROR pending organization with its stored id and creates no entry', async () => {
-    findOrganizationsByRorIds.mockResolvedValue(
-      new Map([['05xyzab34', { id: 'org-1', name: 'Pending Institute' }]])
+  it('replaces the referenced pending keys with the ids returned by the endpoint and clears newOrganizations', async () => {
+    createStudyOrganizations.mockResolvedValue(
+      new Map([
+        [rorPending.key, 'ror-05xyzab34'],
+        [addedPending.key, 'org-9']
+      ])
     );
 
-    const result = await resolvePendingOrganizations(API, valuesOf());
-
-    expect(result.entries).toEqual([]);
-    expect(result.values.sponsorOrganizationId).toBe('org-1');
-    expect(result.values.newOrganizations).toEqual([]);
-    expect(findOrganizationsByRorIds).toHaveBeenCalledTimes(1);
-    expect(findOrganizationsByRorIds).toHaveBeenCalledWith(API, ['05xyzab34']);
-  });
-
-  it('creates a POST entry with urn:uuid, ROR identifier and ifNoneExist for a missing ROR organization', async () => {
-    const result = await resolvePendingOrganizations(API, valuesOf());
-
-    expect(result.entries).toHaveLength(1);
-    const entry = result.entries[0];
-    expect(entry.fullUrl).toMatch(/^urn:uuid:/);
-    expect(entry.resource).toEqual({
-      resourceType: 'Organization',
-      active: true,
-      name: 'Pending Institute',
-      alias: ['PI'],
-      identifier: [{ system: 'https://ror.org', value: '05xyzab34' }],
-      address: [{ city: 'Bandung', country: 'Indonesia' }],
-      telecom: [{ system: 'url', value: 'https://pending.example.org' }]
-    });
-    expect(entry.request).toEqual({
-      method: 'POST',
-      url: 'Organization',
-      ifNoneExist: 'identifier=https://ror.org|05xyzab34'
-    });
-    expect(result.values.sponsorOrganizationId).toBe(entry.fullUrl);
-  });
-
-  it('creates a POST entry without identifier or ifNoneExist for a user-added organization and drops unreferenced pending organizations', async () => {
     const result = await resolvePendingOrganizations(
       API,
       valuesOf({
         sponsorOrganizationId: addedPending.key,
-        collaboratorOrganizationIds: [rorPending.key],
+        collaboratorOrganizationIds: ['org-stored', rorPending.key],
+        newOrganizations: [rorPending, addedPending]
+      })
+    );
+
+    expect(createStudyOrganizations).toHaveBeenCalledTimes(1);
+    expect(createStudyOrganizations.mock.calls[0][1]).toBe(API);
+    expect(result.values.sponsorOrganizationId).toBe('org-9');
+    expect(result.values.collaboratorOrganizationIds).toEqual([
+      'org-stored',
+      'ror-05xyzab34'
+    ]);
+    expect(result.values.newOrganizations).toEqual([]);
+  });
+
+  it('sends only the pending organizations the form references', async () => {
+    createStudyOrganizations.mockResolvedValue(
+      new Map([[rorPending.key, 'ror-05xyzab34']])
+    );
+
+    await resolvePendingOrganizations(
+      API,
+      valuesOf({
         newOrganizations: [
           rorPending,
-          addedPending,
           { key: 'new:unreferenced', name: 'Not Picked' }
         ]
       })
     );
 
-    expect(findOrganizationsByRorIds).toHaveBeenCalledWith(API, ['05xyzab34']);
-    expect(result.entries).toHaveLength(2);
+    expect(createStudyOrganizations.mock.calls[0][0]).toEqual([
+      {
+        key: 'ror:05xyzab34',
+        name: 'Pending Institute',
+        rorId: '05xyzab34',
+        city: 'Bandung',
+        country: 'Indonesia',
+        website: 'https://pending.example.org',
+        aliases: ['PI']
+      }
+    ]);
+  });
 
-    const added = result.entries.find(
-      entry => organizationNameOf(entry) === 'Typed Clinic'
-    );
-    expect(added?.resource).toEqual({
-      resourceType: 'Organization',
-      active: true,
-      name: 'Typed Clinic',
-      address: [{ country: 'Indonesia' }]
+  it('issues no request when nothing is pending', async () => {
+    const values = valuesOf({
+      sponsorOrganizationId: 'org-stored',
+      collaboratorOrganizationIds: ['org-2'],
+      newOrganizations: [{ key: 'new:unreferenced', name: 'Not Picked' }]
     });
-    expect(added?.request).toEqual({ method: 'POST', url: 'Organization' });
-    expect(result.values.sponsorOrganizationId).toBe(added?.fullUrl);
 
-    const unreferenced = result.entries.find(
-      entry => organizationNameOf(entry) === 'Not Picked'
-    );
-    expect(unreferenced).toBeUndefined();
+    const result = await resolvePendingOrganizations(API, values);
+
+    expect(createStudyOrganizations).not.toHaveBeenCalled();
+    expect(result.values.sponsorOrganizationId).toBe('org-stored');
+    expect(result.values.collaboratorOrganizationIds).toEqual(['org-2']);
     expect(result.values.newOrganizations).toEqual([]);
-    expect(result.values.collaboratorOrganizationIds).toHaveLength(1);
-    expect(result.values.collaboratorOrganizationIds?.[0]).toMatch(
-      /^urn:uuid:/
+  });
+
+  it('rejects and leaves the input values untouched when the endpoint fails', async () => {
+    const failure = new Error('boom');
+    createStudyOrganizations.mockRejectedValue(failure);
+    const values = valuesOf();
+
+    await expect(resolvePendingOrganizations(API, values)).rejects.toBe(
+      failure
     );
+
+    expect(values.sponsorOrganizationId).toBe(rorPending.key);
+    expect(values.newOrganizations).toEqual([rorPending]);
   });
 });
