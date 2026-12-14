@@ -6,7 +6,8 @@ import type {
   BundleEntryRequest,
   ResearchStudy
 } from 'fhir/r4';
-import { getAPI } from '../api';
+import type { ApiClient } from '../api';
+import { apiRequest } from '../api-request';
 
 /** Whether a post adds a new finding note or replaces an existing one. */
 export type FindingPostMode = 'append' | 'replace';
@@ -68,24 +69,29 @@ function buildEntry(study: ResearchStudy): BundleEntry<ResearchStudy> {
  * replace updates the note named by noteId.
  *
  * @param input - Study id, finding data plus post mode and note id.
+ * @param client - Optional API client instance.
  * @returns The updated ResearchStudy.
  */
-async function postFinding(input: PostFindingInput): Promise<ResearchStudy> {
-  const API = await getAPI();
-  const loaded = await API.get<ResearchStudy>(
-    `/fhir/ResearchStudy/${input.studyId}`
+async function postFinding(
+  input: PostFindingInput,
+  client?: ApiClient
+): Promise<ResearchStudy> {
+  const loaded = await apiRequest<ResearchStudy>(
+    'GET',
+    `/fhir/ResearchStudy/${input.studyId}`,
+    { client }
   );
   const updated =
     input.mode === 'replace'
-      ? updateFinding(loaded.data, input, input.noteId ?? '')
-      : appendFinding(loaded.data, input);
+      ? updateFinding(loaded, input, input.noteId ?? '')
+      : appendFinding(loaded, input);
   const bundle: Bundle = {
     resourceType: 'Bundle',
     type: 'transaction',
     entry: [buildEntry(updated)]
   };
   try {
-    await API.post<Bundle>('/fhir', bundle);
+    await apiRequest<Bundle>('POST', '/fhir', { body: bundle, client });
   } catch (error) {
     if (isPreconditionFailure(error))
       throw new StudyConflictError(input.studyId);

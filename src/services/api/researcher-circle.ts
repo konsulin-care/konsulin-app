@@ -2,7 +2,8 @@
 
 import { useQuery } from '@tanstack/react-query';
 import type { Bundle, Communication } from 'fhir/r4';
-import { getAPI } from '../api';
+import type { ApiClient } from '../api';
+import { apiRequest } from '../api-request';
 
 /** Referral stats for a researcher (sender is the participant, recipient is the researcher). */
 export interface ResearcherReferralStats {
@@ -29,6 +30,31 @@ export function deriveResearcherReferralStats(
 }
 
 /**
+ * Fetches the researcher's referral Communications and derives referral stats.
+ *
+ * @param practitionerId - The practitioner's FHIR id.
+ * @param client - Optional API client instance.
+ * @returns Referral stats for the researcher.
+ */
+export async function fetchResearcherReferralStats(
+  practitionerId: string,
+  client?: ApiClient
+): Promise<ResearcherReferralStats> {
+  const bundle = await apiRequest<Bundle<Communication>>(
+    'GET',
+    `/fhir/Communication?recipient=Practitioner/${practitionerId}&topic=research-referral&_elements=sender&_count=500`,
+    { client }
+  );
+  const communications = (bundle.entry ?? [])
+    .map(entry => entry.resource)
+    .filter(
+      (resource): resource is Communication =>
+        resource?.resourceType === 'Communication'
+    );
+  return deriveResearcherReferralStats(communications);
+}
+
+/**
  * Fetches the researcher's referral Communications (recipient = the researcher,
  * topic = research-referral) and derives referral stats.
  *
@@ -40,18 +66,9 @@ export function useResearcherReferralStats(practitionerId: string | undefined) {
     queryKey: ['researcher-referral-stats', practitionerId ?? 'none'],
     enabled: Boolean(practitionerId),
     staleTime: 15 * 60_000,
-    queryFn: async (): Promise<ResearcherReferralStats> => {
-      const API = await getAPI();
-      const response = await API.get<Bundle<Communication>>(
-        `/fhir/Communication?recipient=Practitioner/${practitionerId}&topic=research-referral&_elements=sender&_count=500`
-      );
-      const communications = (response.data.entry ?? [])
-        .map(entry => entry.resource)
-        .filter(
-          (resource): resource is Communication =>
-            resource?.resourceType === 'Communication'
-        );
-      return deriveResearcherReferralStats(communications);
-    }
+    queryFn: () =>
+      practitionerId
+        ? fetchResearcherReferralStats(practitionerId)
+        : Promise.resolve({ referralCount: 0 })
   });
 }

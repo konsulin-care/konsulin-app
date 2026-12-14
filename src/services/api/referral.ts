@@ -3,24 +3,28 @@ import {
   buildReferralId,
   type ReferralIdParts
 } from '@/utils/referral-communication';
-import { getAPI } from '../api';
+import type { ApiClient } from '../api';
+import { apiRequest } from '../api-request';
 
 /**
  * Writes a referral Communication via PUT with If-None-Match so a duplicate
  * (same recipient|sender|batch) is rejected by the server with 409.
  *
  * @param parts - Recipient, sender, and batch identifiers.
+ * @param client - Optional API client instance.
  * @returns True when created, false when it already exists.
  */
 export async function writeReferralCommunication(
-  parts: ReferralIdParts
+  parts: ReferralIdParts,
+  client?: ApiClient
 ): Promise<boolean> {
   const id = await buildReferralId(parts);
   const communication = buildReferralCommunication({ id, ...parts });
-  const API = await getAPI();
   try {
-    await API.put(`/fhir/Communication/${id}`, communication, {
-      headers: { 'If-None-Match': '*' }
+    await apiRequest('PUT', `/fhir/Communication/${id}`, {
+      body: communication,
+      headers: { 'If-None-Match': '*' },
+      client
     });
     return true;
   } catch (error) {
