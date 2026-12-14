@@ -20,7 +20,8 @@ import { format } from 'date-fns';
 import type { Bundle } from 'fhir/r4';
 import { useEffect, useRef, useState } from 'react';
 import { ensureAnonymousSession } from '../anonymous-session';
-import { getAPI } from '../api';
+import type { ApiClient } from '../api';
+import { apiRequest } from '../api-request';
 import { submitFhirBundle } from './fhir-bundle';
 import {
   fetchConsentedStudyIds,
@@ -141,25 +142,33 @@ function useResearchIdentity() {
   return { identity, identityFailed, isEligible };
 }
 
-/** Fetch participant responses and compute study progress. */
-async function fetchResearchProgress(
+/**
+ * Fetches participant responses and computes study progress.
+ *
+ * @param queryClient - TanStack query client used for directory hydration.
+ * @param identity - Patient or guest identity to scope the search.
+ * @param skipResponseSearch - Whether to omit the response search.
+ * @param client - Optional API client instance.
+ * @returns Computed research progress.
+ */
+export async function fetchResearchProgress(
   queryClient: QueryClient,
   identity: ResearchIdentity,
-  skipResponseSearch: boolean
+  skipResponseSearch: boolean,
+  client?: ApiClient
 ): Promise<ResearchProgress> {
   const today = format(new Date(), 'yyyy-MM-dd');
-  const API = await getAPI();
 
-  const catalogue = await fetchStudyCatalogue(today);
+  const catalogue = await fetchStudyCatalogue(today, client);
   const consentedStudyIds =
     identity.kind === 'patient'
-      ? await fetchConsentedStudyIds(identity.id)
+      ? await fetchConsentedStudyIds(identity.id, client)
       : [];
   const known = new Set(catalogue.map(study => study.study.id));
   const missing = consentedStudyIds.filter(id => !known.has(id));
-  const closed = await fetchStudiesByIds(missing, today);
+  const closed = await fetchStudiesByIds(missing, today, client);
   const merged = [...catalogue, ...closed];
-  const studyProgress = await hydrateStudies(queryClient, merged, API);
+  const studyProgress = await hydrateStudies(queryClient, merged, client);
 
   // Nothing to measure without active studies, or structure-only mode:
   // keep batches populated and feed no responses (counts stay zero).
@@ -169,10 +178,12 @@ async function fetchResearchProgress(
   }
 
   const earliest = earliestStudyStart(studyProgress.map(study => study.study));
-  const qrResponse = await API.get<Bundle>(
-    buildQuestionnaireResponseSearch(identity, earliest)
+  const qrResponse = await apiRequest<Bundle>(
+    'GET',
+    buildQuestionnaireResponseSearch(identity, earliest),
+    { client }
   );
-  const responses = parseQuestionnaireResponseSearchset(qrResponse.data);
+  const responses = parseQuestionnaireResponseSearchset(qrResponse);
   const finalStudyProgress = recomputeStudyProgress(
     studyProgress,
     responses,

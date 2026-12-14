@@ -3,10 +3,12 @@
 import { FhirSystems } from '@/utils/fhir/extensions';
 import type { ResearchBatch } from '@/utils/fhir/research';
 import { daysUntilBatch, toResearchBatch } from '@/utils/fhir/research';
+import type { QueryClient } from '@tanstack/react-query';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import type { Bundle, PlanDefinition, ResearchStudy } from 'fhir/r4';
-import { getAPI } from '../api';
+import type { ApiClient } from '../api';
+import { apiRequest } from '../api-request';
 import { studyJoinedCountPath } from './research-counts';
 import { fetchResearcherRoles, type ResearcherRole } from './researcher-roles';
 import { hydrateStudies } from './study-parties';
@@ -237,6 +239,80 @@ export function researcherStudySearchPaths(
  *   aggregate study-joined count and reports `totalParticipants` as 0.
  * @returns React Query result with ResearcherDashboardData.
  */
+/**
+ * Fetches the researcher dashboard data and hydrates study party displays.
+ *
+ * @param practitionerId - FHIR Practitioner id of the researcher.
+ * @param queryClient - TanStack query client used for directory hydration.
+ * @param includeParticipantTotal - Whether to fetch the joined count.
+ * @param client - Optional API client instance.
+ * @returns Dashboard data with hydrated studies.
+ */
+export async function fetchResearcherDashboard(
+  practitionerId: string,
+  queryClient: QueryClient,
+  includeParticipantTotal: boolean,
+  client?: ApiClient
+): Promise<ResearcherDashboardData> {
+  const roles = await fetchResearcherRoles(practitionerId, client);
+
+  const responses = await Promise.all(
+    researcherStudySearchPaths(practitionerId, roles).map(path =>
+      apiRequest<Bundle>('GET', path, { client })
+    )
+  );
+
+  const studiesBundle = mergeStudyBundles(responses);
+  const studyIds = collectStudyIds(studiesBundle);
+
+  if (studyIds.length === 0) {
+    const empty = parseResearcherDashboardBundle(studiesBundle, 0);
+    return {
+      ...empty,
+      studies: await hydrateStudies(queryClient, empty.studies, client)
+    };
+  }
+
+  if (!includeParticipantTotal) {
+    const withoutTotal = parseResearcherDashboardBundle(studiesBundle, 0);
+    return {
+      ...withoutTotal,
+      studies: await hydrateStudies(queryClient, withoutTotal.studies, client)
+    };
+  }
+
+  const countResponse = await apiRequest<Bundle>(
+    'GET',
+    studyJoinedCountPath(studyIds),
+    { client }
+  );
+
+  const data = parseResearcherDashboardBundle(
+    studiesBundle,
+    countResponse.total ?? 0
+  );
+  return {
+    ...data,
+    studies: await hydrateStudies(queryClient, data.studies, client)
+  };
+}
+
+/**
+ * Fetches the researcher dashboard data: studies with batches and total
+ * participant count.
+ *
+ * The caller's researcher roles drive three parallel ResearchStudy searches
+ * (principal investigator, sponsor, collaborator tags) whose bundles are
+ * merged and de-duplicated by id. The participant total then comes from the
+ * study-joined QuestionnaireResponse count across the merged study ids. No
+ * count request is made when the researcher has no studies or when the caller
+ * opts out of the total, since per-study counts already populate the cards.
+ *
+ * @param practitionerId - FHIR Practitioner id of the researcher.
+ * @param options - Optional flags; `includeParticipantTotal: false` skips the
+ *   aggregate study-joined count and reports `totalParticipants` as 0.
+ * @returns React Query result with ResearcherDashboardData.
+ */
 export function useResearcherDashboard(
   practitionerId: string | undefined,
   options?: { includeParticipantTotal?: boolean }
@@ -247,54 +323,15 @@ export function useResearcherDashboard(
     queryKey: ['researcher-dashboard', practitionerId, includeParticipantTotal],
     enabled: Boolean(practitionerId),
     staleTime: 5 * 60_000,
-    queryFn: async (): Promise<ResearcherDashboardData> => {
+    queryFn: (): Promise<ResearcherDashboardData> => {
       if (!practitionerId) {
         throw new Error('Practitioner ID required');
       }
-
-      const API = await getAPI();
-      const roles = await fetchResearcherRoles(practitionerId);
-
-      const responses = await Promise.all(
-        researcherStudySearchPaths(practitionerId, roles).map(path =>
-          API.get<Bundle>(path)
-        )
+      return fetchResearcherDashboard(
+        practitionerId,
+        queryClient,
+        includeParticipantTotal
       );
-
-      const studiesBundle = mergeStudyBundles(
-        responses.map(response => response.data)
-      );
-
-      const studyIds = collectStudyIds(studiesBundle);
-
-      if (studyIds.length === 0) {
-        const empty = parseResearcherDashboardBundle(studiesBundle, 0);
-        return {
-          ...empty,
-          studies: await hydrateStudies(queryClient, empty.studies, API)
-        };
-      }
-
-      if (!includeParticipantTotal) {
-        const withoutTotal = parseResearcherDashboardBundle(studiesBundle, 0);
-        return {
-          ...withoutTotal,
-          studies: await hydrateStudies(queryClient, withoutTotal.studies, API)
-        };
-      }
-
-      const countResponse = await API.get<Bundle>(
-        studyJoinedCountPath(studyIds)
-      );
-
-      const data = parseResearcherDashboardBundle(
-        studiesBundle,
-        countResponse.data.total ?? 0
-      );
-      return {
-        ...data,
-        studies: await hydrateStudies(queryClient, data.studies, API)
-      };
     }
   });
 }
