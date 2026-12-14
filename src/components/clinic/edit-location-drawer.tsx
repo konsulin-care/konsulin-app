@@ -4,7 +4,7 @@ import AppDrawer from '@/components/ui/app-drawer';
 import { useLocationFormState } from '@/hooks/useLocationFormState';
 import { useTranslations } from '@/i18n';
 import { STORES, dbGet } from '@/lib/indexeddb';
-import { getAPI } from '@/services/api';
+import { fetchLocation, updateLocation } from '@/services/clinic-locations';
 import {
   getLocationImageUrl,
   setLocationImageUrl
@@ -108,11 +108,7 @@ export default function EditLocationDrawer({ locationId, onClose }: Props) {
 
   const { data: location, isLoading } = useQuery({
     queryKey: ['location-detail', locationId],
-    queryFn: async () => {
-      const API = await getAPI();
-      const resp = await API.get<Location>(`/fhir/Location/${locationId}`);
-      return resp.data;
-    },
+    queryFn: () => fetchLocation(locationId),
     enabled: Boolean(locationId)
   });
 
@@ -183,7 +179,6 @@ export default function EditLocationDrawer({ locationId, onClose }: Props) {
   ]);
 
   const doSubmit = useCallback(async () => {
-    const API = await getAPI();
     const clinicPref = await dbGet<{ value: string }>(STORES.uiPreferences, [
       '',
       'clinic_organization'
@@ -211,7 +206,7 @@ export default function EditLocationDrawer({ locationId, onClose }: Props) {
       payload = setLocationImageUrl(payload, imageUrl);
     }
 
-    await API.put(`/fhir/Location/${locationId}`, payload);
+    await updateLocation(locationId, payload);
   }, [
     status,
     nameTrimmed,

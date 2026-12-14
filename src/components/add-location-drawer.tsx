@@ -5,7 +5,7 @@ import AppDrawer from '@/components/ui/app-drawer';
 import { useLocationFormState } from '@/hooks/useLocationFormState';
 import { useTranslations } from '@/i18n';
 import { STORES, dbGet } from '@/lib/indexeddb';
-import { getAPI } from '@/services/api';
+import { createLocation } from '@/services/clinic-locations';
 import { setLocationImageUrl } from '@/utils/fhir/location-image';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Location } from 'fhir/r4';
@@ -31,8 +31,6 @@ async function submitNewLocation(params: {
   imageUrl: string;
   orgId: string;
 }): Promise<void> {
-  const API = await getAPI();
-
   let locationPayload: Location = {
     resourceType: 'Location',
     status: params.status,
@@ -57,7 +55,7 @@ async function submitNewLocation(params: {
     locationPayload = setLocationImageUrl(locationPayload, params.imageUrl);
   }
 
-  await API.post('/fhir/Location', locationPayload);
+  await createLocation(locationPayload);
 }
 
 /**

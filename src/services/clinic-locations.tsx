@@ -139,6 +139,42 @@ export async function fetchClinicLocations(
     .map(e => e.resource as Location);
 }
 
+/** Create a new FHIR Location resource. */
+export async function createLocation(
+  payload: Location,
+  client?: ApiClient
+): Promise<Location> {
+  return apiRequest<Location>('POST', '/fhir/Location', {
+    body: payload,
+    client
+  });
+}
+
+/** Fetch a full FHIR Location resource by id. */
+export async function fetchLocation(
+  locationId: string,
+  client?: ApiClient
+): Promise<Location> {
+  return apiRequest<Location>(
+    'GET',
+    `/fhir/Location/${encodeURIComponent(locationId)}`,
+    { client }
+  );
+}
+
+/** Update an existing FHIR Location resource. */
+export async function updateLocation(
+  locationId: string,
+  payload: Location,
+  client?: ApiClient
+): Promise<Location> {
+  return apiRequest<Location>(
+    'PUT',
+    `/fhir/Location/${encodeURIComponent(locationId)}`,
+    { body: payload, client }
+  );
+}
+
 /** Fetch bundle entries for a Location with a PractitionerRole fallback. */
 export async function fetchClinicLocationPractitioners(
   locationId: string,
