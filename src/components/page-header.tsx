@@ -26,7 +26,7 @@ import { useAuth } from '@/context/auth/authContext';
 import { useUpcomingEvents } from '@/hooks/useUpcomingEvents';
 import { useTranslations } from '@/i18n';
 import { STORES, dbGet } from '@/lib/indexeddb';
-import { getAPI } from '@/services/api';
+import { fetchFhirResource } from '@/services/api/fhir-read';
 import { generateGuestSeed } from '@/utils/guest-seed';
 import { generateAvatarPlaceholder } from '@/utils/helper';
 import { useQuery } from '@tanstack/react-query';
@@ -126,11 +126,9 @@ export default function PageHeader({
   const { data: clinicName, isLoading: isClinicNameLoading } = useQuery({
     queryKey: ['clinic-name', selectedClinicId],
     queryFn: async () => {
-      const API = await getAPI();
-      const orgResp = await API.get(
+      const data = await fetchFhirResource<unknown>(
         `/fhir/Organization/${selectedClinicId}?_elements=name`
       );
-      const data: unknown = orgResp.data;
       const name =
         data && typeof data === 'object' && 'name' in data
           ? (data as Record<string, unknown>).name

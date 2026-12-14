@@ -3,7 +3,7 @@
 import QuestionnaireUploadDrawer from '@/components/shared/questionnaire-upload-drawer';
 import { useAuth } from '@/context/auth/authContext';
 import { STORES, dbGet } from '@/lib/indexeddb';
-import { getAPI } from '@/services/api';
+import { fetchFhirResource } from '@/services/api/fhir-read';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
@@ -20,11 +20,10 @@ async function resolvePublisherName(
   const orgId = orgIdFromPref ?? fallbackOrgId;
   if (!orgId) throw new Error('No clinic organization selected');
 
-  const API = await getAPI();
-  const orgResp = await API.get<{ name?: string }>(
+  const org = await fetchFhirResource<{ name?: string }>(
     `/fhir/Organization/${orgId}?_elements=name`
   );
-  return orgResp.data?.name ?? '';
+  return org?.name ?? '';
 }
 
 /**
