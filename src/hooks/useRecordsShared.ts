@@ -1,4 +1,4 @@
-import { getAPI } from '@/services/api';
+import { fetchFhirResource } from '@/services/api/fhir-read';
 import { getProfileById } from '@/services/profile';
 import type { IRecord } from '@/types/record';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
@@ -69,12 +69,10 @@ export function useResourceInfiniteQuery(
   return useInfiniteQuery({
     queryKey: [queryKey, patientId, startDate, endDate] as const,
     queryFn: async ({ pageParam }) => {
-      const api = await getAPI();
       const url =
         pageParam ??
         resourceQueryUrl(patientId, resourceType, startDate, endDate);
-      const { data } = await api.get<Bundle>(url);
-      return data;
+      return fetchFhirResource<Bundle>(url);
     },
     initialPageParam: undefined,
     getNextPageParam: (lastPage: Bundle): string | undefined => {
@@ -133,9 +131,8 @@ export async function enrichProfileData(
     id => !queryClient.getQueryData(['profile-practitioner', id])
   );
   if (uncachedPracIds.length > 0) {
-    const api = await getAPI();
     const url = `/fhir/Practitioner?_id=${uncachedPracIds.join(',')}&_elements=name,photo`;
-    const { data } = await api.get<Bundle>(url);
+    const data = await fetchFhirResource<Bundle>(url);
     for (const entry of data.entry ?? []) {
       const practitioner = entry.resource as Practitioner | undefined;
       if (practitioner?.id) {

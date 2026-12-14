@@ -1,4 +1,4 @@
-import { getAPI } from '@/services/api';
+import { fetchFhirResource } from '@/services/api/fhir-read';
 import { useQuery } from '@tanstack/react-query';
 
 /**
@@ -13,13 +13,10 @@ export function useRecordDetail(
 ) {
   return useQuery<Record<string, unknown>>({
     queryKey: ['record-detail', resourceType, resourceId],
-    queryFn: async () => {
-      const api = await getAPI();
-      const { data } = await api.get<Record<string, unknown>>(
+    queryFn: () =>
+      fetchFhirResource<Record<string, unknown>>(
         `/fhir/${resourceType}/${resourceId}`
-      );
-      return data;
-    },
+      ),
     enabled: Boolean(resourceType) && Boolean(resourceId)
   });
 }
