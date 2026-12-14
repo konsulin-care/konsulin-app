@@ -7,7 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/context/auth/authContext';
 import { useTranslations } from '@/i18n';
 import { STORES, dbGet } from '@/lib/indexeddb';
-import { getAPI } from '@/services/api';
+import { fetchFhirResource } from '@/services/api/fhir-read';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarDays, Clock, Cog, FileText, Users } from 'lucide-react';
 import Link from 'next/link';
@@ -58,11 +58,10 @@ function BookedAppointmentsTodayCard({
   useQuery({
     queryKey: ['booked-today', selectedClinicId],
     queryFn: async () => {
-      const API = await getAPI();
-      const response = await API.get(
+      const data = await fetchFhirResource<{ total?: number }>(
         '/fhir/Appointment?location=Location/&date=today&status=booked&_summary=count'
       );
-      return response.data?.total ?? 0;
+      return data?.total ?? 0;
     },
     enabled: false // Location ID not available yet
   });
@@ -125,11 +124,10 @@ export default function HomeContentAdmin() {
   } = useQuery({
     queryKey: ['practitioner-count', selectedClinicId],
     queryFn: async () => {
-      const API = await getAPI();
-      const response = await API.get(
+      const data = await fetchFhirResource<{ total?: number }>(
         `/fhir/Practitioner?_has:PractitionerRole:practitioner:organization=Organization/${selectedClinicId}&_has:PractitionerRole:practitioner:active=true&_summary=count`
       );
-      return response.data?.total ?? 0;
+      return data?.total ?? 0;
     },
     enabled: Boolean(authState?.userInfo?.fhirId) && Boolean(selectedClinicId)
   });

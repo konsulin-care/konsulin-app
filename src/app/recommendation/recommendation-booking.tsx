@@ -2,7 +2,7 @@
 
 import PractitionerAvailability from '@/app/practitioner/practitioner-availability';
 import { LoadingSpinnerIcon } from '@/components/icons';
-import { getAPI } from '@/services/api';
+import { fetchFhirResource } from '@/services/api/fhir-read';
 import type { Recommendation } from '@/types/recommendation';
 import { getInitials } from '@/utils/name';
 import { useQuery } from '@tanstack/react-query';
@@ -25,11 +25,10 @@ function useBookingRole(recommendation: Recommendation) {
   return useQuery({
     queryKey: ['recommendation-booking', recommendation.practitionerRoleId],
     queryFn: async (): Promise<BookingRole> => {
-      const API = await getAPI();
-      const response = await API.get<Bundle>(
+      const data = await fetchFhirResource<Bundle>(
         `/fhir/PractitionerRole?_id=${recommendation.practitionerRoleId}&_include=PractitionerRole:organization&_include=PractitionerRole:service`
       );
-      const entries = response.data.entry ?? [];
+      const entries = data.entry ?? [];
       const role = entries.find(
         e => e.resource?.resourceType === 'PractitionerRole'
       )?.resource as PractitionerRole | undefined;

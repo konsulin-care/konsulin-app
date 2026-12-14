@@ -4,11 +4,11 @@ import { useAuth } from '@/context/auth/authContext';
 import { useBooking } from '@/context/booking/bookingContext';
 import type { IStateBooking } from '@/context/booking/bookingTypes';
 import { useFab } from '@/context/fabContext';
-import { getAPI } from '@/services/api';
 import {
   useCreateAppointment,
   usePayAppointment
 } from '@/services/api/appointments';
+import { fetchFhirResource } from '@/services/api/fhir-read';
 import { computeFreeSlots, useBusySlotsByPractitioner } from '@/services/slots';
 import { saveIntent } from '@/utils/redirect-intent';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -232,11 +232,10 @@ export default function PractitionerAvailability({
 
   const { data: scheduleById } = useQuery({
     queryKey: ['schedule-by-id', effectiveScheduleId],
-    queryFn: async () => {
-      const API = await getAPI();
-      const response = await API.get(`/fhir/Schedule/${effectiveScheduleId}`);
-      return response.data as Schedule | undefined;
-    },
+    queryFn: async () =>
+      await fetchFhirResource<Schedule | undefined>(
+        `/fhir/Schedule/${effectiveScheduleId}`
+      ),
     enabled: isScheduleReady,
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,

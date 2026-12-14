@@ -3,11 +3,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useTranslations } from '@/i18n';
 import { interpret } from '@/lib/interpretation';
 import { DEFAULT_REGISTRY } from '@/lib/interpretation/instruments';
-import { getAPI } from '@/services/api';
 import {
   RESULT_BRIEF_PLACEHOLDER,
   useQuestionnaireResponse
 } from '@/services/api/assessment';
+import { fetchFhirResource } from '@/services/api/fhir-read';
 import { getInstrumentCoding } from '@/services/api/questionnaire-info';
 import { getFee } from '@/utils/fhir/fee';
 import {
@@ -58,11 +58,10 @@ export default function RecordAssessment({
   const { data: questionnaire } = useQuery<Questionnaire | null>({
     queryKey: ['questionnaire', questionnaireId, 'title,extension,code'],
     queryFn: async () => {
-      const API = await getAPI();
-      const response = await API.get<Questionnaire>(
+      const data = await fetchFhirResource<Questionnaire>(
         `/fhir/Questionnaire/${questionnaireId}?_elements=title,extension,code`
       );
-      return response.data ?? null;
+      return data ?? null;
     },
     enabled: Boolean(questionnaireId)
   });
