@@ -75,6 +75,7 @@ clinic admins keep the dashboard home.
 | Research response tags           | `@docs/ADR/039-research-response-tags.md`                                     |
 | ROR organization picker          | `@docs/ADR/041-ror-organization-picker.md`                                    |
 | Study organization creation      | `@docs/ADR/042-study-organization-creation.md`                                |
+| API request standard             | `@docs/ADR/043-api-request-standard.md`                                       |
 | Hidden scrollbars                | `@docs/ADR/037-hidden-scrollbars.md`                                          |
 | Design token system              | `@docs/ADR/026-design-token-system.md`                                        |
 | Client cache persistence         | `@docs/ADR/028-client-cache-persistence.md`                                   |
