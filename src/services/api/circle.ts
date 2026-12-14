@@ -1,7 +1,33 @@
 import { deriveCircleStats, type CircleStats } from '@/utils/circle-stats';
 import { useQuery } from '@tanstack/react-query';
 import type { Bundle, Communication } from 'fhir/r4';
-import { getAPI } from '../api';
+import type { ApiClient } from '../api';
+import { apiRequest } from '../api-request';
+
+/**
+ * Fetches the current user's referral Communications and derives circle stats.
+ *
+ * @param fhirId - The patient's FHIR id.
+ * @param client - Optional API client override.
+ * @returns Derived joined/converted circle counts.
+ */
+export async function fetchCircleStats(
+  fhirId: string,
+  client?: ApiClient
+): Promise<CircleStats> {
+  const data = await apiRequest<Bundle<Communication>>(
+    'GET',
+    `/fhir/Communication?sender=Patient/${fhirId}&topic=research-referral&_elements=recipient&_count=500`,
+    { client }
+  );
+  const communications = (data.entry ?? [])
+    .map(entry => entry.resource)
+    .filter(
+      (resource): resource is Communication =>
+        resource?.resourceType === 'Communication'
+    );
+  return deriveCircleStats(communications);
+}
 
 /**
  * Fetches the current user's referral Communications (sender = the user,
@@ -18,18 +44,6 @@ export function useCircleStats(fhirId?: string) {
     queryKey: ['circle-stats', fhirId ?? 'none'],
     enabled: Boolean(fhirId),
     staleTime: 15 * 60_000,
-    queryFn: async (): Promise<CircleStats> => {
-      const API = await getAPI();
-      const response = await API.get<Bundle<Communication>>(
-        `/fhir/Communication?sender=Patient/${fhirId}&topic=research-referral&_elements=recipient&_count=500`
-      );
-      const communications = (response.data.entry ?? [])
-        .map(entry => entry.resource)
-        .filter(
-          (resource): resource is Communication =>
-            resource?.resourceType === 'Communication'
-        );
-      return deriveCircleStats(communications);
-    }
+    queryFn: (): Promise<CircleStats> => fetchCircleStats(fhirId ?? '')
   });
 }

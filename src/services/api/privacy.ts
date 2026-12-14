@@ -1,4 +1,5 @@
-import { getAPI } from '../api';
+import type { ApiClient } from '../api';
+import { apiRequest } from '../api-request';
 
 /**
  * Purges all research and referral data for the current session patient.
@@ -9,9 +10,9 @@ import { getAPI } from '../api';
  * so the backend can resolve the session patient identity. Requires an
  * authenticated patient session; guest sessions are rejected by the backend.
  *
+ * @param client - Optional API client override.
  * @returns A promise that resolves once the purge completes.
  */
-export async function purgeResearchData(): Promise<void> {
-  const API = await getAPI();
-  await API.delete('/api/v1/privacy/purge');
+export async function purgeResearchData(client?: ApiClient): Promise<void> {
+  await apiRequest<void>('DELETE', '/api/v1/privacy/purge', { client });
 }

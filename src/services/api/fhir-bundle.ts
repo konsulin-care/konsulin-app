@@ -1,4 +1,5 @@
-import { getAPI } from '@/services/api';
+import type { ApiClient } from '@/services/api';
+import { apiRequest } from '@/services/api-request';
 import { useMutation } from '@tanstack/react-query';
 import type { Bundle } from 'fhir/r4';
 
@@ -10,12 +11,14 @@ import type { Bundle } from 'fhir/r4';
  * `/fhir` (via the `/proxy` baseURL), and returns the response Bundle.
  *
  * @param bundle - The FHIR transaction bundle to submit
+ * @param client - Optional API client override
  * @returns The response Bundle from the FHIR server
  */
-export async function submitFhirBundle(bundle: Bundle): Promise<Bundle> {
-  const API = await getAPI();
-  const response = await API.post<Bundle>('/fhir', bundle);
-  return response.data;
+export async function submitFhirBundle(
+  bundle: Bundle,
+  client?: ApiClient
+): Promise<Bundle> {
+  return apiRequest<Bundle>('POST', '/fhir', { body: bundle, client });
 }
 
 /**
