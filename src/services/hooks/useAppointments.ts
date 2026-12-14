@@ -1,8 +1,48 @@
-import { getAPI } from '@/services/api';
+import type { ApiClient } from '@/services/api';
+import { apiRequest } from '@/services/api-request';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { Bundle } from 'fhir/r4';
 
 type Role = 'Patient' | 'Practitioner';
+
+/**
+ * Fetch one page of appointments for a patient or practitioner.
+ *
+ * Reads `Bundle.link[rel=next]` for cursor-based pagination and includes
+ * related resources via `_include`.
+ *
+ * @param role - 'Patient' or 'Practitioner'
+ * @param fhirId - FHIR resource ID of the actor
+ * @param pageToken - Optional pagination cursor from the previous page
+ * @param client - Optional API client override
+ * @returns Appointment bundle for the requested page
+ */
+export async function fetchAppointments(
+  role: Role,
+  fhirId: string,
+  pageToken?: string,
+  client?: ApiClient
+): Promise<Bundle> {
+  const includeParams =
+    role === 'Patient'
+      ? [
+          '_include=Appointment:slot',
+          '_include=Appointment:actor:PractitionerRole',
+          '_include:iterate=PractitionerRole:practitioner'
+        ]
+      : ['_include=Appointment:slot', '_include=Appointment:actor:Patient'];
+  const params = [
+    `actor=${role}/${fhirId}`,
+    '_count=10',
+    '_sort=-_lastUpdated',
+    ...includeParams
+  ];
+  if (pageToken) {
+    params.push(`pageToken=${pageToken}`);
+  }
+  const url = `/fhir/Appointment?${params.join('&')}`;
+  return apiRequest<Bundle>('GET', url, { client });
+}
 
 /**
  * Fetch paginated appointments for a patient or practitioner.
@@ -16,32 +56,14 @@ type Role = 'Patient' | 'Practitioner';
  * @returns Infinite query result with paginated appointment bundles
  */
 export function useAppointments(role: Role, fhirId: string) {
-  const includeParams =
-    role === 'Patient'
-      ? [
-          '_include=Appointment:slot',
-          '_include=Appointment:actor:PractitionerRole',
-          '_include:iterate=PractitionerRole:practitioner'
-        ]
-      : ['_include=Appointment:slot', '_include=Appointment:actor:Patient'];
-
   return useInfiniteQuery({
     queryKey: ['appointments', role, fhirId],
-    queryFn: async ({ pageParam }) => {
-      const API = await getAPI();
-      const baseParams = [
-        `actor=${role}/${fhirId}`,
-        '_count=10',
-        '_sort=-_lastUpdated',
-        ...includeParams
-      ];
-      if (pageParam) {
-        baseParams.push(`pageToken=${String(pageParam)}`);
-      }
-      const url = `/fhir/Appointment?${baseParams.join('&')}`;
-      const response = await API.get<Bundle>(url);
-      return response.data;
-    },
+    queryFn: ({ pageParam }) =>
+      fetchAppointments(
+        role,
+        fhirId,
+        pageParam ? String(pageParam) : undefined
+      ),
     initialPageParam: undefined,
     getNextPageParam: lastPage => {
       const nextLink = lastPage.link?.find(l => l.relation === 'next');
