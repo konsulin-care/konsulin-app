@@ -1,6 +1,7 @@
 import { postStudyTransaction } from '@/app/research/organization-transaction';
 import type { ResolvedPendingOrganizations } from '@/app/research/resolve-pending-organizations';
 import type { StudyPartiesFormValues } from '@/app/research/study-parties-schema';
+import type { ApiClient } from '@/services/api';
 import type { AxiosInstance } from 'axios';
 import type { Bundle, BundleEntry } from 'fhir/r4';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,17 +9,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const resolvePendingOrganizations =
   vi.fn<
     (
-      api: AxiosInstance,
-      values: StudyPartiesFormValues
+      values: StudyPartiesFormValues,
+      client?: ApiClient
     ) => Promise<ResolvedPendingOrganizations>
   >();
 
 vi.mock('@/app/research/resolve-pending-organizations', () => ({
   resolvePendingOrganizations: (
-    api: AxiosInstance,
-    values: StudyPartiesFormValues
+    values: StudyPartiesFormValues,
+    client?: ApiClient
   ): Promise<ResolvedPendingOrganizations> =>
-    resolvePendingOrganizations(api, values)
+    resolvePendingOrganizations(values, client)
 }));
 
 const post = vi.fn();
@@ -72,7 +73,7 @@ describe('postStudyTransaction', () => {
     await postStudyTransaction(API, parties, buildEntries);
 
     expect(resolvePendingOrganizations).toHaveBeenCalledTimes(1);
-    expect(resolvePendingOrganizations).toHaveBeenCalledWith(API, parties);
+    expect(resolvePendingOrganizations).toHaveBeenCalledWith(parties, API);
     expect(post).toHaveBeenCalledTimes(1);
 
     const [path, bundle] = post.mock.calls[0] as [string, Bundle];

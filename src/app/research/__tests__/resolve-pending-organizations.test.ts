@@ -1,27 +1,27 @@
 import type { PendingOrganization } from '@/app/research/pending-organization';
 import { resolvePendingOrganizations } from '@/app/research/resolve-pending-organizations';
 import type { StudyPartiesFormValues } from '@/app/research/study-parties-schema';
+import type { ApiClient } from '@/services/api';
 import type { StudyOrganizationRequest } from '@/services/api/study-organizations';
-import type { AxiosInstance } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const createStudyOrganizations =
   vi.fn<
     (
       organizations: StudyOrganizationRequest[],
-      client?: AxiosInstance
+      client?: ApiClient
     ) => Promise<Map<string, string>>
   >();
 
 vi.mock('@/services/api/study-organizations', () => ({
   createStudyOrganizations: (
     organizations: StudyOrganizationRequest[],
-    client?: AxiosInstance
+    client?: ApiClient
   ): Promise<Map<string, string>> =>
     createStudyOrganizations(organizations, client)
 }));
 
-const API = {} as AxiosInstance;
+const API = {} as ApiClient;
 
 const rorPending: PendingOrganization = {
   key: 'ror:05xyzab34',
@@ -68,12 +68,12 @@ describe('resolvePendingOrganizations', () => {
     );
 
     const result = await resolvePendingOrganizations(
-      API,
       valuesOf({
         sponsorOrganizationId: addedPending.key,
         collaboratorOrganizationIds: ['org-stored', rorPending.key],
         newOrganizations: [rorPending, addedPending]
-      })
+      }),
+      API
     );
 
     expect(createStudyOrganizations).toHaveBeenCalledTimes(1);
@@ -92,13 +92,13 @@ describe('resolvePendingOrganizations', () => {
     );
 
     await resolvePendingOrganizations(
-      API,
       valuesOf({
         newOrganizations: [
           rorPending,
           { key: 'new:unreferenced', name: 'Not Picked' }
         ]
-      })
+      }),
+      API
     );
 
     expect(createStudyOrganizations.mock.calls[0][0]).toEqual([
@@ -121,7 +121,7 @@ describe('resolvePendingOrganizations', () => {
       newOrganizations: [{ key: 'new:unreferenced', name: 'Not Picked' }]
     });
 
-    const result = await resolvePendingOrganizations(API, values);
+    const result = await resolvePendingOrganizations(values, API);
 
     expect(createStudyOrganizations).not.toHaveBeenCalled();
     expect(result.values.sponsorOrganizationId).toBe('org-stored');
@@ -134,7 +134,7 @@ describe('resolvePendingOrganizations', () => {
     createStudyOrganizations.mockRejectedValue(failure);
     const values = valuesOf();
 
-    await expect(resolvePendingOrganizations(API, values)).rejects.toBe(
+    await expect(resolvePendingOrganizations(values, API)).rejects.toBe(
       failure
     );
 

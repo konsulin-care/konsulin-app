@@ -3,11 +3,11 @@ import {
   type PendingOrganization
 } from '@/app/research/pending-organization';
 import type { StudyPartiesFormValues } from '@/app/research/study-parties-schema';
+import type { ApiClient } from '@/services/api';
 import {
   createStudyOrganizations,
   type StudyOrganizationRequest
 } from '@/services/api/study-organizations';
-import type { AxiosInstance } from 'axios';
 
 /** Outcome of resolving the pending organizations of a study form. */
 export interface ResolvedPendingOrganizations {
@@ -60,13 +60,13 @@ function requestOf(pending: PendingOrganization): StudyOrganizationRequest {
  * only ever references real `Organization/<id>` resources. A rejected request
  * leaves the input untouched.
  *
- * @param API - The authenticated FHIR client.
  * @param values - The study parties form values.
+ * @param client - Optional API client to use for the request.
  * @returns The form values with stored ids and no pending organizations.
  */
 export async function resolvePendingOrganizations(
-  API: AxiosInstance,
-  values: StudyPartiesFormValues
+  values: StudyPartiesFormValues,
+  client?: ApiClient
 ): Promise<ResolvedPendingOrganizations> {
   const referenced = referencedKeys(values);
   const requests = (values.newOrganizations ?? [])
@@ -74,7 +74,7 @@ export async function resolvePendingOrganizations(
     .map(organization => requestOf(organization));
   const stored =
     requests.length > 0
-      ? await createStudyOrganizations(requests, API)
+      ? await createStudyOrganizations(requests, client)
       : new Map<string, string>();
 
   const replaceId = (id: string): string => stored.get(id) ?? id;

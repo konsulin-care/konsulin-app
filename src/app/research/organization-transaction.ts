@@ -28,7 +28,7 @@ export async function postStudyTransaction(
   buildEntries: (resolved: StudyPartiesFormValues) => BundleEntry[],
   onResolved?: (values: StudyPartiesFormValues) => void
 ): Promise<void> {
-  const resolved = await resolvePendingOrganizations(API, parties);
+  const resolved = await resolvePendingOrganizations(parties, API);
   if ((parties.newOrganizations ?? []).length > 0) {
     onResolved?.(resolved.values);
   }
