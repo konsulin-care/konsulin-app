@@ -254,6 +254,7 @@ module.exports = [
     }
   },
 
+  ...require('./eslint-layer-guards.cjs').layerGuardConfigs,
   // --- Interpretation engine: framework-free, extractable module ---
   {
     files: ['src/lib/interpretation/**/*.ts'],
@@ -263,7 +264,7 @@ module.exports = [
         {
           patterns: [
             {
-              group: ['@/*', 'react', 'next/*', 'next-intl'],
+              group: ['@/*', 'react', 'next/*', 'next-intl', 'axios'],
               message:
                 'The interpretation module must stay framework-free so it can be extracted into an npm package. Use relative imports or fhir/r4 types only.'
             }
