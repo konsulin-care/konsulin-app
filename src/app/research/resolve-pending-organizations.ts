@@ -8,12 +8,9 @@ import {
   type StudyOrganizationRequest
 } from '@/services/api/study-organizations';
 import type { AxiosInstance } from 'axios';
-import type { BundleEntry } from 'fhir/r4';
 
 /** Outcome of resolving the pending organizations of a study form. */
 export interface ResolvedPendingOrganizations {
-  /** Always empty: organizations are stored by the backend, not the bundle. */
-  entries: BundleEntry[];
   /** Form values with pending keys replaced and `newOrganizations` cleared. */
   values: StudyPartiesFormValues;
 }
@@ -83,7 +80,6 @@ export async function resolvePendingOrganizations(
   const replaceId = (id: string): string => stored.get(id) ?? id;
   const sponsor = values.sponsorOrganizationId;
   return {
-    entries: [],
     values: {
       ...values,
       sponsorOrganizationId: sponsor ? replaceId(sponsor) : sponsor,
