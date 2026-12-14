@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
-import { PractitionerRole } from 'fhir/r4';
-import { getAPI } from '../api';
+import type { PractitionerRole } from 'fhir/r4';
+import type { ApiClient } from '../api';
+import { apiRequest } from '../api-request';
 
 interface AvailableTime {
   daysOfWeek?: ('mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun')[];
@@ -26,18 +27,23 @@ function getLocalTimezoneISO(): string {
 
 /**
  * Update practitioner role availability
+ *
+ * @param practitionerRoleId - PractitionerRole resource id.
+ * @param availableTime - New availability entries.
+ * @param client - Optional API client instance.
+ * @returns The updated PractitionerRole resource.
  */
 export async function updatePractitionerRoleAvailability(
   practitionerRoleId: string,
-  availableTime: AvailableTime[]
+  availableTime: AvailableTime[],
+  client?: ApiClient
 ): Promise<PractitionerRole> {
-  const API = await getAPI();
-
   // First, fetch the current PractitionerRole
-  const getResponse = await API.get<PractitionerRole>(
-    `/fhir/PractitionerRole/${practitionerRoleId}`
+  const currentRole = await apiRequest<PractitionerRole>(
+    'GET',
+    `/fhir/PractitionerRole/${practitionerRoleId}`,
+    { client }
   );
-  const currentRole = getResponse.data;
 
   // Update the availableTime and include period.start with browser timezone
   const updatedRole: PractitionerRole = {
@@ -46,13 +52,11 @@ export async function updatePractitionerRoleAvailability(
     availableTime
   };
 
-  // Put the updated role
-  const response = await API.put<PractitionerRole>(
+  return apiRequest<PractitionerRole>(
+    'PUT',
     `/fhir/PractitionerRole/${practitionerRoleId}`,
-    updatedRole
+    { body: updatedRole, client }
   );
-
-  return response.data;
 }
 
 /**

@@ -11,7 +11,8 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import type { Bundle, QuestionnaireResponse } from 'fhir/r4';
 import { useMemo } from 'react';
-import { getAPI } from '../api';
+import type { ApiClient } from '../api';
+import { apiRequest } from '../api-request';
 
 /** Dedupes responses by id, keeping the first occurrence. */
 function mergeResponses(
@@ -74,6 +75,82 @@ function scopedTo(
 }
 
 /**
+ * Builds the shared FHIR search suffix for report responses.
+ *
+ * @param uniqueIds - Bare questionnaire ids to filter by.
+ * @param since - Optional earliest authored date (yyyy-mm-dd).
+ * @param until - Optional latest authored date (yyyy-mm-dd).
+ * @returns The query suffix shared by patient and guest searches.
+ */
+function commonReportSuffix(
+  uniqueIds: string[],
+  since?: string | null,
+  until?: string | null
+): string {
+  const questionnaires = questionnaireFilter(uniqueIds);
+  const lowerBound = since ? `&authored=ge${since}` : '';
+  const upperBound = until ? `&authored=le${until}` : '';
+  // author/subject are required: the backend ownership filter drops any
+  // response whose identity references the caller does not carry.
+  return `&questionnaire=${questionnaires}&status=completed&_count=500&_elements=id,questionnaire,status,authored,author,subject,item${lowerBound}${upperBound}`;
+}
+
+/**
+ * Fetches completed report responses authored by a patient.
+ *
+ * @param uniqueIds - Bare questionnaire ids to collect.
+ * @param fhirId - Patient FHIR id.
+ * @param since - Optional earliest authored date (yyyy-mm-dd).
+ * @param until - Optional latest authored date (yyyy-mm-dd).
+ * @param client - Optional API client instance.
+ * @returns Deduped responses scoped to the requested questionnaires.
+ */
+export async function fetchPatientReportResponses(
+  uniqueIds: string[],
+  fhirId: string,
+  since?: string | null,
+  until?: string | null,
+  client?: ApiClient
+): Promise<QuestionnaireResponse[]> {
+  const suffix = commonReportSuffix(uniqueIds, since, until);
+  const bundle = await apiRequest<Bundle>(
+    'GET',
+    `/fhir/QuestionnaireResponse?author=Patient/${fhirId}${suffix}`,
+    { client }
+  );
+  return mergeResponses(scopedTo(resourcesOf(bundle), new Set(uniqueIds)));
+}
+
+/**
+ * Fetches completed report responses submitted under a guest session.
+ *
+ * @param uniqueIds - Bare questionnaire ids to collect.
+ * @param guestId - Anonymous guest session identifier.
+ * @param since - Optional earliest authored date (yyyy-mm-dd).
+ * @param until - Optional latest authored date (yyyy-mm-dd).
+ * @param client - Optional API client instance.
+ * @returns Deduped responses scoped to the requested questionnaires.
+ */
+export async function fetchGuestReportResponses(
+  uniqueIds: string[],
+  guestId: string,
+  since?: string | null,
+  until?: string | null,
+  client?: ApiClient
+): Promise<QuestionnaireResponse[]> {
+  const suffix = commonReportSuffix(uniqueIds, since, until);
+  const identifier = encodeURIComponent(
+    `${ANONYMOUS_SESSION_IDENTIFIER_SYSTEM}|${guestId}`
+  );
+  const bundle = await apiRequest<Bundle>(
+    'GET',
+    `/fhir/QuestionnaireResponse?identifier=${identifier}${suffix}`,
+    { client }
+  );
+  return mergeResponses(scopedTo(resourcesOf(bundle), new Set(uniqueIds)));
+}
+
+/**
  * Fetches the full completed QuestionnaireResponses for the current user.
  *
  * One FHIR search per identity scope: patients are matched by their author
@@ -117,19 +194,9 @@ export function useReportResponses(
     staleTime: 30 * 60 * 1000,
     queryFn: async (): Promise<QuestionnaireResponse[]> => {
       const idSet = new Set(uniqueIds);
-      const questionnaires = questionnaireFilter(uniqueIds);
-      const lowerBound = since ? `&authored=ge${since}` : '';
-      const upperBound = until ? `&authored=le${until}` : '';
-      // author/subject are required: the backend ownership filter drops any
-      // response whose identity references the caller does not carry.
-      const commonSuffix = `&questionnaire=${questionnaires}&status=completed&_count=500&_elements=id,questionnaire,status,authored,author,subject,item${lowerBound}${upperBound}`;
 
       if (isAuthenticated && fhirId) {
-        const API = await getAPI();
-        const res = await API.get<Bundle>(
-          `/fhir/QuestionnaireResponse?author=Patient/${fhirId}${commonSuffix}`
-        );
-        return mergeResponses(scopedTo(resourcesOf(res.data), idSet));
+        return fetchPatientReportResponses(uniqueIds, fhirId, since, until);
       }
 
       // Server-first for guests: the completed responses were POSTed under
@@ -138,14 +205,11 @@ export function useReportResponses(
       let serverResponses: QuestionnaireResponse[] = [];
       try {
         const guestId = await ensureAnonymousSession(false);
-        const API = await getAPI();
-        const res = await API.get<Bundle>(
-          `/fhir/QuestionnaireResponse?identifier=${encodeURIComponent(
-            `${ANONYMOUS_SESSION_IDENTIFIER_SYSTEM}|${guestId}`
-          )}${commonSuffix}`
-        );
-        serverResponses = mergeResponses(
-          scopedTo(resourcesOf(res.data), idSet)
+        serverResponses = await fetchGuestReportResponses(
+          uniqueIds,
+          guestId,
+          since,
+          until
         );
       } catch {
         // Guest-id or server failure: fall through to local drafts only.

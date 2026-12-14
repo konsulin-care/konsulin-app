@@ -6,7 +6,8 @@ import { getQuestionnaireDuration } from '@/utils/fhir/service-duration';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Bundle, Questionnaire } from 'fhir/r4';
 import { useMemo } from 'react';
-import { getAPI } from '../api';
+import type { ApiClient } from '../api';
+import { apiRequest } from '../api-request';
 
 /** Resolved title and estimated duration for one questionnaire. */
 export interface QuestionnaireInfo {
@@ -41,6 +42,56 @@ export const EMPTY_QUESTIONNAIRE_INFO_MAP: ReadonlyMap<
 /**
  * Resolves the display title for a single questionnaire id.
  *
+ * @param questionnaireId - Bare questionnaire id.
+ * @param client - Optional API client instance.
+ * @returns The questionnaire title, falling back to the raw id.
+ */
+export async function fetchQuestionnaireTitle(
+  questionnaireId: string,
+  client?: ApiClient
+): Promise<string> {
+  const data = await apiRequest<Bundle>(
+    'GET',
+    `/fhir/Questionnaire?_id=${questionnaireId}&_elements=title`,
+    { client }
+  );
+  const questionnaire = data.entry?.[0]?.resource as Questionnaire | undefined;
+  return questionnaire?.title ?? questionnaireId;
+}
+
+/**
+ * Fetches titles and durations for a set of questionnaire ids in one batch.
+ *
+ * @param uniqueIds - Bare questionnaire ids to resolve.
+ * @param client - Optional API client instance.
+ * @returns Map of questionnaire id to resolved info.
+ */
+export async function fetchQuestionnaireTitles(
+  uniqueIds: string[],
+  client?: ApiClient
+): Promise<ReadonlyMap<string, QuestionnaireInfo>> {
+  const data = await apiRequest<Bundle>(
+    'GET',
+    `/fhir/Questionnaire?_id=${uniqueIds.join(',')}&_elements=id,title,extension,code`,
+    { client }
+  );
+  const info = new Map<string, QuestionnaireInfo>();
+  for (const entry of data.entry ?? []) {
+    const questionnaire = entry.resource as Questionnaire | undefined;
+    if (!questionnaire?.id) continue;
+    const title = questionnaire.title ?? questionnaire.id;
+    info.set(questionnaire.id, {
+      title,
+      durationMinutes: getQuestionnaireDuration(questionnaire),
+      instrument: getInstrumentCoding(questionnaire)
+    });
+  }
+  return info;
+}
+
+/**
+ * Resolves the display title for a single questionnaire id.
+ *
  * Reads the shared `['questionnaire', id, 'title']` cache (seeded by record
  * lists, /report, and /research) and fetches `_elements=title` only when
  * uncached. The resolved value (title, or the raw id) is seeded back into the
@@ -67,13 +118,7 @@ export function useQuestionnaireTitle(
         : undefined,
     queryFn: async (): Promise<string | undefined> => {
       if (!questionnaireId) return undefined;
-      const API = await getAPI();
-      const { data } = await API.get<Bundle>(
-        `/fhir/Questionnaire?_id=${questionnaireId}&_elements=title`
-      );
-      const questionnaire = data.entry?.[0]?.resource as
-        Questionnaire | undefined;
-      const title = questionnaire?.title ?? questionnaireId;
+      const title = await fetchQuestionnaireTitle(questionnaireId);
       queryClient.setQueryData(
         ['questionnaire', questionnaireId, 'title'],
         title
@@ -106,25 +151,12 @@ export function useQuestionnaireTitles(questionnaireIds: string[]) {
     enabled: uniqueIds.length > 0,
     staleTime: 30 * 60_000,
     queryFn: async (): Promise<ReadonlyMap<string, QuestionnaireInfo>> => {
-      const API = await getAPI();
-      const { data } = await API.get<Bundle>(
-        `/fhir/Questionnaire?_id=${uniqueIds.join(',')}&_elements=id,title,extension,code`
-      );
-      const info = new Map<string, QuestionnaireInfo>();
-      for (const entry of data.entry ?? []) {
-        const questionnaire = entry.resource as Questionnaire | undefined;
-        if (!questionnaire?.id) continue;
-        const title = questionnaire.title ?? questionnaire.id;
-        const durationMinutes = getQuestionnaireDuration(questionnaire);
-        const instrument = getInstrumentCoding(questionnaire);
-        info.set(questionnaire.id, { title, durationMinutes, instrument });
+      const info = await fetchQuestionnaireTitles(uniqueIds);
+      for (const [id, value] of info) {
+        queryClient.setQueryData(['questionnaire', id, 'title'], value.title);
         queryClient.setQueryData(
-          ['questionnaire', questionnaire.id, 'title'],
-          title
-        );
-        queryClient.setQueryData(
-          ['questionnaire', questionnaire.id, 'duration'],
-          durationMinutes
+          ['questionnaire', id, 'duration'],
+          value.durationMinutes
         );
       }
       return info;
