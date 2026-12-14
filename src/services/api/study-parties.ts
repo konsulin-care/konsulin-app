@@ -7,9 +7,8 @@ import {
 } from '@/utils/fhir/study-party-names';
 import type { QueryClient, UseQueryResult } from '@tanstack/react-query';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { AxiosInstance } from 'axios';
 import type { ResearchStudy } from 'fhir/r4';
-import { getAPI } from '../api';
+import type { ApiClient } from '../api';
 import { fetchDirectory } from './directory';
 
 /**
@@ -20,21 +19,21 @@ import { fetchDirectory } from './directory';
  * skip the request entirely.
  *
  * @param queryClient - TanStack query client holding the directory cache.
- * @param API - Authenticated FHIR client.
  * @param items - Items carrying one ResearchStudy each.
+ * @param client - Authenticated FHIR client.
  * @returns The items with hydrated studies, or the input unchanged on failure.
  */
 export async function hydrateStudies<T extends { study: ResearchStudy }>(
   queryClient: QueryClient,
-  API: AxiosInstance,
-  items: T[]
+  items: T[],
+  client?: ApiClient
 ): Promise<T[]> {
   const references = studyPartyReferences(items.map(item => item.study));
   if (references.length === 0) {
     return items;
   }
   try {
-    const directory = await fetchDirectory(queryClient, references, API);
+    const directory = await fetchDirectory(queryClient, references, client);
     return items.map(item => ({
       ...item,
       study: hydrateStudyParties(item.study, directory)
@@ -73,8 +72,7 @@ export function useStudyCollaboratorNames(
     enabled: Boolean(study),
     queryFn: async () => {
       if (!study) return [];
-      const API = await getAPI();
-      const directory = await fetchDirectory(queryClient, references, API);
+      const directory = await fetchDirectory(queryClient, references);
       return collaboratorNames(study, directory);
     }
   });

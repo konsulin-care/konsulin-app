@@ -159,7 +159,7 @@ async function fetchResearchProgress(
   const missing = consentedStudyIds.filter(id => !known.has(id));
   const closed = await fetchStudiesByIds(API, missing, today);
   const merged = [...catalogue, ...closed];
-  const studyProgress = await hydrateStudies(queryClient, API, merged);
+  const studyProgress = await hydrateStudies(queryClient, merged, API);
 
   // Nothing to measure without active studies, or structure-only mode:
   // keep batches populated and feed no responses (counts stay zero).

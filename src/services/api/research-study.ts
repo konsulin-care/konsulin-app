@@ -22,7 +22,7 @@ export function useStudyById(id: string): UseQueryResult<StudyProgress | null> {
       const today = format(new Date(), 'yyyy-MM-dd');
       const found = await fetchStudiesByIds(API, [id], today);
       if (!found[0]) return null;
-      const [hydrated] = await hydrateStudies(queryClient, API, [found[0]]);
+      const [hydrated] = await hydrateStudies(queryClient, [found[0]], API);
       return hydrated;
     }
   });

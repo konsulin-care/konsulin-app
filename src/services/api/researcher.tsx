@@ -271,7 +271,7 @@ export function useResearcherDashboard(
         const empty = parseResearcherDashboardBundle(studiesBundle, 0);
         return {
           ...empty,
-          studies: await hydrateStudies(queryClient, API, empty.studies)
+          studies: await hydrateStudies(queryClient, empty.studies, API)
         };
       }
 
@@ -279,7 +279,7 @@ export function useResearcherDashboard(
         const withoutTotal = parseResearcherDashboardBundle(studiesBundle, 0);
         return {
           ...withoutTotal,
-          studies: await hydrateStudies(queryClient, API, withoutTotal.studies)
+          studies: await hydrateStudies(queryClient, withoutTotal.studies, API)
         };
       }
 
@@ -293,7 +293,7 @@ export function useResearcherDashboard(
       );
       return {
         ...data,
-        studies: await hydrateStudies(queryClient, API, data.studies)
+        studies: await hydrateStudies(queryClient, data.studies, API)
       };
     }
   });

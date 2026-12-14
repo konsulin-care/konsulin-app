@@ -106,7 +106,7 @@ describe('hydrateStudies', () => {
     }));
     const items = [{ study: makeStudy('s1'), batches: [] }];
 
-    const result = await hydrateStudies(new QueryClient(), API, items);
+    const result = await hydrateStudies(new QueryClient(), items, API);
 
     expect(result[0].study.principalInvestigator?.display).toBe('Ada Lovelace');
     expect(result[0].study.sponsor?.display).toBe('Konsulin');
@@ -123,7 +123,7 @@ describe('hydrateStudies', () => {
     });
     const items = [{ study: makeStudy('s1'), batches: [] }];
 
-    const result = await hydrateStudies(new QueryClient(), API, items);
+    const result = await hydrateStudies(new QueryClient(), items, API);
 
     expect(result).toBe(items);
     expect(result[0].study.principalInvestigator?.display).toBeUndefined();
@@ -142,9 +142,11 @@ describe('useStudyCollaboratorNames', () => {
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } }
     });
-    await hydrateStudies(client, API, [
-      { study: practitionerStudy, batches: [] }
-    ]);
+    await hydrateStudies(
+      client,
+      [{ study: practitionerStudy, batches: [] }],
+      API
+    );
     get.mockReset();
 
     const { result } = renderHook(
