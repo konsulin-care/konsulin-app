@@ -257,6 +257,26 @@ describe('ResearcherStudyCard', () => {
     ]);
   });
 
+  it('renders the common error title instead of count rows when the batch query failed', () => {
+    mockUseStudyCardCounts.mockReturnValue({
+      responses: 0,
+      completions: 0,
+      participants: 0,
+      isPending: false,
+      isError: true
+    });
+
+    render(<ResearcherStudyCard study={makeStudy()} today='2026-02-10' />);
+
+    const alert = screen.getByTestId('card-counts-error');
+    expect(alert).toHaveAttribute('role', 'alert');
+    expect(alert).toHaveTextContent('Something went wrong');
+    expect(screen.queryByTestId('participant-row')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('responses-row')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('completions-row')).not.toBeInTheDocument();
+    expect(screen.getByTestId('findings-row')).toBeInTheDocument();
+  });
+
   it('renders the response, completion and participant counts from that batch', () => {
     render(<ResearcherStudyCard study={makeStudy()} today='2026-02-10' />);
 

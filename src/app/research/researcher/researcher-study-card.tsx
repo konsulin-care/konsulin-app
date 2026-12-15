@@ -106,6 +106,7 @@ export default function ResearcherStudyCard({
   today
 }: Readonly<ResearcherStudyCardProps>) {
   const t = useTranslations('research');
+  const tCommon = useTranslations('common');
   const locale = useLocale();
   const studyId = study.study.id ?? '';
   const title = study.study.title ?? '';
@@ -122,7 +123,7 @@ export default function ResearcherStudyCard({
   const focusStarted = startedBatches.some(b => b.id === focusBatch?.id);
 
   const { ref: cardRef, isInView } = useInView<HTMLElement>();
-  const { responses, completions, participants, isPending } =
+  const { responses, completions, participants, isPending, isError } =
     useStudyCardCounts(studyId, focusBatch?.id, {
       includeCompletions: focusStarted,
       enabled: isInView
@@ -150,29 +151,44 @@ export default function ResearcherStudyCard({
       <p className={META_CLASS}>
         {batchLineText(summary.batchLine, locale, t)}
       </p>
-      <div data-testid='participant-row'>
-        <ParticipantProgress
-          count={participants}
-          target={target}
-          isLoading={isPending}
-        />
-      </div>
-      <div data-testid='responses-row' className={BODY_CLASS}>
-        {isPending ? (
-          <Skeleton data-testid='responses-skeleton' className='h-4 w-24' />
-        ) : (
-          t('researcher_card.responses', { count: responses })
-        )}
-      </div>
-      {focusStarted ? (
-        <div data-testid='completions-row' className={BODY_CLASS}>
-          {isPending ? (
-            <Skeleton data-testid='completions-skeleton' className='h-4 w-24' />
-          ) : (
-            t('researcher_card.completions', { count: completions })
-          )}
+      {isError ? (
+        <div
+          role='alert'
+          data-testid='card-counts-error'
+          className='text-destructive text-sm'
+        >
+          {tCommon('error.title')}
         </div>
-      ) : null}
+      ) : (
+        <>
+          <div data-testid='participant-row'>
+            <ParticipantProgress
+              count={participants}
+              target={target}
+              isLoading={isPending}
+            />
+          </div>
+          <div data-testid='responses-row' className={BODY_CLASS}>
+            {isPending ? (
+              <Skeleton data-testid='responses-skeleton' className='h-4 w-24' />
+            ) : (
+              t('researcher_card.responses', { count: responses })
+            )}
+          </div>
+          {focusStarted ? (
+            <div data-testid='completions-row' className={BODY_CLASS}>
+              {isPending ? (
+                <Skeleton
+                  data-testid='completions-skeleton'
+                  className='h-4 w-24'
+                />
+              ) : (
+                t('researcher_card.completions', { count: completions })
+              )}
+            </div>
+          ) : null}
+        </>
+      )}
       <p data-testid='findings-row' className={BODY_CLASS}>
         {t('researcher_card.findings', {
           posted: summary.findingsPosted,
