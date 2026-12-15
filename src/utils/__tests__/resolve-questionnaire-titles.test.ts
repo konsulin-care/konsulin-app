@@ -49,8 +49,7 @@ describe('resolveQuestionnaireTitles', () => {
 
     expect(result[0].title).toBe('PHQ-2');
     expect(mockAxios.get).toHaveBeenCalledWith(
-      '/fhir/Questionnaire?_id=phq2&_elements=title',
-      expect.anything()
+      '/fhir/Questionnaire?_id=phq2&_elements=title'
     );
   });
 
@@ -104,8 +103,7 @@ describe('resolveQuestionnaireTitles', () => {
 
     expect(result[0].title).toBe('SOAP Note');
     expect(mockAxios.get).toHaveBeenCalledWith(
-      '/fhir/Questionnaire?_id=soap&_elements=title',
-      expect.anything()
+      '/fhir/Questionnaire?_id=soap&_elements=title'
     );
   });
 
