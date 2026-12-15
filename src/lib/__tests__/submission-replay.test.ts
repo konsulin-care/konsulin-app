@@ -166,6 +166,9 @@ describe('questionnaire response replay', () => {
     await handler?.(boundPayload);
 
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['research'] });
+    expect(invalidateQueries).toHaveBeenCalledWith({
+      queryKey: ['research-counts']
+    });
   });
 });
 

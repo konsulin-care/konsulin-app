@@ -67,6 +67,9 @@ describe('questionnaire submission research invalidation', () => {
       })
     );
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['research'] });
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: ['research-counts']
+    });
   });
 
   it('invalidates research queries after updating an existing submission', async () => {
@@ -89,5 +92,8 @@ describe('questionnaire submission research invalidation', () => {
     });
 
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['research'] });
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: ['research-counts']
+    });
   });
 });

@@ -162,6 +162,7 @@ export function registerSubmissionReplayHandlers(): void {
       if (queryClient) {
         // skipcq: JS-0098 - fire-and-forget query invalidation
         void queryClient.invalidateQueries({ queryKey: ['research'] });
+        void queryClient.invalidateQueries({ queryKey: ['research-counts'] });
       }
     }
   );

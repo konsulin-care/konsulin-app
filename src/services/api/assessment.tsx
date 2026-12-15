@@ -439,6 +439,7 @@ export const useSubmitQuestionnaire = (
       // Reflect the new contribution in research progress widgets.
       // skipcq: JS-0098 - fire-and-forget query invalidation
       void queryClient.invalidateQueries({ queryKey: ['research'] });
+      void queryClient.invalidateQueries({ queryKey: ['research-counts'] });
     }
   });
 };
@@ -491,6 +492,7 @@ export const useUpdateSubmitQuestionnaire = (
       // Reflect the updated contribution in research progress widgets.
       // skipcq: JS-0098 - fire-and-forget query invalidation
       void queryClient.invalidateQueries({ queryKey: ['research'] });
+      void queryClient.invalidateQueries({ queryKey: ['research-counts'] });
     }
   });
 };
