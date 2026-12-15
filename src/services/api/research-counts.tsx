@@ -39,6 +39,28 @@ export interface BatchCounts {
   completions: number;
 }
 
+/** Minimal batch window needed to decide whether a batch has started. */
+export interface ManageStudyBatch {
+  id: string;
+  /** Batch window start, yyyy-mm-dd. */
+  start: string;
+}
+
+/** Counts shown on the researcher manage page, from one batch request. */
+export interface ManageStudyCounts {
+  participants: number | null;
+  responses: number | null;
+  batches: Map<string, BatchCounts | null>;
+  isPending: boolean;
+}
+
+/** Successful or partial totals stored in the manage count query cache. */
+interface ManageStudyCountTotals {
+  participants: number | null;
+  responses: number | null;
+  batches: Map<string, BatchCounts | null>;
+}
+
 /** Counts shown on one researcher study card, from one batch request. */
 export interface StudyCardCounts {
   responses: number;
@@ -223,6 +245,65 @@ function shouldRetryCountBundle(failureCount: number, error: unknown): boolean {
   const status = (error as { response?: { status?: unknown } }).response
     ?.status;
   return typeof status === 'number' && status >= 500;
+}
+
+/** Reads a finite searchset total from a batch entry resource. */
+function readFiniteTotal(resource: unknown): number | null {
+  if (typeof resource !== 'object' || resource === null) return null;
+  const total = (resource as { total?: unknown }).total;
+  return typeof total === 'number' && Number.isFinite(total) ? total : null;
+}
+
+/**
+ * Fetches manage-page count queries in one UI-priority batch.
+ *
+ * Failed entries map to null instead of zero so unavailable numbers stay
+ * distinct from real zeros.
+ *
+ * @param requests - Relative count queries to send.
+ * @returns Per-key finite totals, or null for a failed entry.
+ */
+async function fetchManageCountBatch(
+  requests: readonly CountRequest[]
+): Promise<Map<string, number | null>> {
+  const bundle: Bundle = {
+    resourceType: 'Bundle',
+    type: 'batch',
+    entry: requests.map(request => ({
+      request: { method: 'GET', url: request.url }
+    }))
+  };
+  const response = await apiRequest<Bundle>('POST', '/fhir', {
+    body: bundle,
+    priority: 'background'
+  });
+  const entries = response.entry ?? [];
+  if (entries.length !== requests.length) {
+    throw new Error(
+      `Count batch entry count mismatch: expected ${requests.length}, received ${entries.length}`
+    );
+  }
+  const totals = new Map<string, number | null>();
+  requests.forEach((request, index) => {
+    const entry = entries[index];
+    const code = Number.parseInt(entry.response?.status ?? '', 10);
+    totals.set(
+      request.key,
+      code === 200 ? readFiniteTotal(entry.resource) : null
+    );
+  });
+  return totals;
+}
+
+/** Builds the all-null totals used before data arrives or without a snapshot. */
+function emptyManageTotals(
+  batchIds: readonly string[]
+): ManageStudyCountTotals {
+  const batches = new Map<string, BatchCounts | null>();
+  batchIds.forEach(id => {
+    batches.set(id, null);
+  });
+  return { participants: null, responses: null, batches };
 }
 
 /** Shared retry policy giving the count bundles their own backoff. */
@@ -536,6 +617,115 @@ export function useStudyCardCounts(
     participants: query.data?.participants ?? 0,
     isPending: enabled && query.isPending,
     isError: query.isError
+  };
+}
+
+/**
+ * Fetches every manage-page count in one read-only batch request.
+ *
+ * Study participant and response counts are joined with the response and
+ * completion counts of every batch whose start date is on or before `today`.
+ * Batches starting after `today` contribute no entries. Missing or failed
+ * entries yield null, while a reported zero stays zero.
+ *
+ * @param studyId - ResearchStudy id, or undefined to skip the request.
+ * @param batches - Study batches with id and start date.
+ * @param today - Reference date in `YYYY-MM-DD` form.
+ * @returns Study counts, per-batch counts, and the pending flag.
+ */
+export function useManageStudyCounts(
+  studyId: string | undefined,
+  batches: readonly ManageStudyBatch[],
+  today: string
+): ManageStudyCounts {
+  const startedBatches = useMemo(
+    () => batches.filter(batch => batch.start <= today),
+    [batches, today]
+  );
+  const startedIds = useMemo(
+    () => startedBatches.map(batch => batch.id),
+    [startedBatches]
+  );
+  const enabled = Boolean(studyId);
+
+  const requests = useMemo<CountRequest[]>(() => {
+    const list: CountRequest[] = [];
+    if (studyId) {
+      list.push({ key: 'participants', url: studyJoinedCountQuery([studyId]) });
+      const studyTag = tagToken(FhirSystems.researchStudy, studyId);
+      list.push({
+        key: 'responses',
+        url: `/QuestionnaireResponse?_tag=${studyTag}&status=completed&_summary=count`
+      });
+    }
+    startedBatches.forEach(batch => {
+      const batchTag = tagToken(FhirSystems.researchBatch, batch.id);
+      const milestoneTag = tagToken(
+        FhirSystems.researchMilestone,
+        BATCH_COMPLETE_CODE
+      );
+      list.push(
+        {
+          key: `batch:${batch.id}:responses`,
+          url: `/QuestionnaireResponse?_tag=${batchTag}&status=completed&_summary=count`
+        },
+        {
+          key: `batch:${batch.id}:completions`,
+          url: `/QuestionnaireResponse?_tag=${batchTag}&_tag=${milestoneTag}&status=completed&_summary=count`
+        }
+      );
+    });
+    return list;
+  }, [startedBatches, studyId]);
+
+  const queryClient = useQueryClient();
+  const queryKey = ['research-counts', 'manage', studyId, startedIds] as const;
+
+  const query = useQuery({
+    queryKey,
+    enabled,
+    staleTime: COUNT_STALE_TIME,
+    ...COUNT_BUNDLE_RETRY,
+    queryFn: async (): Promise<ManageStudyCountTotals> => {
+      const snapshot = readSnapshot<ManageStudyCountTotals>(
+        queryClient,
+        queryKey
+      );
+      const fallback = emptyManageTotals(startedIds);
+      if (isOffline()) return snapshot ?? fallback;
+      try {
+        if (requests.length === 0) return fallback;
+        const totals = await fetchManageCountBatch(requests);
+        const batchMap = new Map<string, BatchCounts | null>();
+        startedIds.forEach(id => {
+          const responses = totals.get(`batch:${id}:responses`) ?? null;
+          const completions = totals.get(`batch:${id}:completions`) ?? null;
+          if (responses === null || completions === null) {
+            batchMap.set(id, null);
+            return;
+          }
+          batchMap.set(id, { responses, completions });
+        });
+        return {
+          participants: totals.get('participants') ?? null,
+          responses: totals.get('responses') ?? null,
+          batches: batchMap
+        };
+      } catch (error) {
+        if (isOffline() && snapshot) return snapshot;
+        throw error;
+      }
+    }
+  });
+
+  const data = query.data;
+  const batchesResult = data?.batches ?? emptyManageTotals(startedIds).batches;
+
+  return {
+    participants: data?.participants ?? null,
+    responses: data?.responses ?? null,
+    batches: batchesResult,
+    isPending: enabled && query.isPending
   };
 }
 

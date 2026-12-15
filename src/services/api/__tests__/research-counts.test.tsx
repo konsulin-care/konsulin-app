@@ -9,6 +9,7 @@ import {
   studyJoinedCountPath,
   studyJoinedCountQuery,
   useBatchCounts,
+  useManageStudyCounts,
   usePerQuestionnaireCounts,
   useResponseTrend,
   useStudyCardCounts,
@@ -703,5 +704,144 @@ describe('useStudyCardCounts', () => {
     expect(result.current.participants).toBe(11);
     expect(result.current.isError).toBe(false);
     expect(mockAxios.post).not.toHaveBeenCalled();
+  });
+});
+
+describe('useManageStudyCounts', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getStatus).mockReturnValue('stable');
+    vi.mocked(getAPI).mockResolvedValue(
+      mockAxios as unknown as Awaited<ReturnType<typeof getAPI>>
+    );
+  });
+
+  it('returns study and per-batch counts from one batch POST', async () => {
+    mockAxios.post.mockResolvedValue({
+      data: makeBatchResponse([5, 3, 7, 2, 0, 0])
+    });
+
+    const { result } = renderHook(
+      () =>
+        useManageStudyCounts(
+          'study-1',
+          [
+            { id: 'batch-1', start: '2026-01-01' },
+            { id: 'batch-2', start: '2026-02-01' }
+          ],
+          '2026-02-14'
+        ),
+      { wrapper: makeWrapper(makeQueryClient()) }
+    );
+
+    await waitFor(() => {
+      expect(result.current.isPending).toBe(false);
+    });
+
+    expect(result.current.participants).toBe(5);
+    expect(result.current.responses).toBe(3);
+    expect(result.current.batches.get('batch-1')).toEqual({
+      responses: 7,
+      completions: 2
+    });
+    expect(result.current.batches.get('batch-2')).toEqual({
+      responses: 0,
+      completions: 0
+    });
+    expect(mockAxios.post).toHaveBeenCalledTimes(1);
+    const [path, bundle, config] = vi.mocked(mockAxios.post).mock.calls[0] as [
+      string,
+      Bundle,
+      { priority?: string }
+    ];
+    expect(path).toBe('/fhir');
+    expect(bundle).toMatchObject({ resourceType: 'Bundle', type: 'batch' });
+    const joinedTag = encodeURIComponent(`${MILESTONE_SYSTEM}|study-joined`);
+    expect(bundle.entry?.map(entry => entry.request?.url)).toEqual([
+      `/QuestionnaireResponse?_tag=${studyTag('study-1')}&_tag=${joinedTag}&status=completed&_summary=count`,
+      `/QuestionnaireResponse?_tag=${studyTag('study-1')}&status=completed&_summary=count`,
+      `/QuestionnaireResponse?_tag=${batchTag('batch-1')}&status=completed&_summary=count`,
+      `/QuestionnaireResponse?_tag=${batchTag('batch-1')}&_tag=${milestoneTag}&status=completed&_summary=count`,
+      `/QuestionnaireResponse?_tag=${batchTag('batch-2')}&status=completed&_summary=count`,
+      `/QuestionnaireResponse?_tag=${batchTag('batch-2')}&_tag=${milestoneTag}&status=completed&_summary=count`
+    ]);
+    expect(config).toMatchObject({ priority: 'background' });
+  });
+
+  it('sends no entries for a batch starting after the reference date', async () => {
+    mockAxios.post.mockResolvedValue({
+      data: makeBatchResponse([1, 2, 3, 4])
+    });
+
+    const { result } = renderHook(
+      () =>
+        useManageStudyCounts(
+          'study-1',
+          [
+            { id: 'batch-started', start: '2026-02-14' },
+            { id: 'batch-future', start: '2026-02-15' }
+          ],
+          '2026-02-14'
+        ),
+      { wrapper: makeWrapper(makeQueryClient()) }
+    );
+
+    await waitFor(() => {
+      expect(result.current.isPending).toBe(false);
+    });
+
+    const [, bundle] = vi.mocked(mockAxios.post).mock.calls[0] as [
+      string,
+      Bundle
+    ];
+    expect(bundle.entry).toHaveLength(4);
+    expect(
+      bundle.entry?.some(entry =>
+        entry.request?.url?.includes(batchTag('batch-future'))
+      )
+    ).toBe(false);
+    expect(result.current.batches.has('batch-future')).toBe(false);
+  });
+
+  it('reports null for a failed entry and keeps zero for a zero total', async () => {
+    mockAxios.post.mockResolvedValue({
+      data: {
+        resourceType: 'Bundle',
+        type: 'batch-response',
+        entry: [
+          { response: { status: '400' } },
+          { response: { status: '200' }, resource: { total: 0 } },
+          { response: { status: '200' }, resource: { total: 0 } },
+          { response: { status: '200' }, resource: { total: 0 } },
+          { response: { status: '200' }, resource: { total: 5 } },
+          { response: { status: '400' } }
+        ]
+      }
+    });
+
+    const { result } = renderHook(
+      () =>
+        useManageStudyCounts(
+          'study-1',
+          [
+            { id: 'batch-1', start: '2026-01-01' },
+            { id: 'batch-2', start: '2026-02-01' }
+          ],
+          '2026-02-14'
+        ),
+      { wrapper: makeWrapper(makeQueryClient()) }
+    );
+
+    await waitFor(() => {
+      expect(result.current.isPending).toBe(false);
+    });
+
+    expect(result.current.participants).toBeNull();
+    expect(result.current.responses).toBe(0);
+    expect(result.current.batches.get('batch-1')).toEqual({
+      responses: 0,
+      completions: 0
+    });
+    expect(result.current.batches.get('batch-2')).toBeNull();
   });
 });
