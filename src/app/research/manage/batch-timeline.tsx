@@ -110,11 +110,11 @@ export default function BatchTimeline({
     [study.study]
   );
   const { data: photos } = usePractitionerPhotos(references);
-  const { batches: batchCounts } = useManageStudyCounts(
-    study.study.id,
-    study.batches,
-    today
-  );
+  const {
+    participants: participantCount,
+    responses: responseCount,
+    batches: batchCounts
+  } = useManageStudyCounts(study.study.id, study.batches, today);
   const authorPhotos = useMemo(
     () => readAuthorPhotos(study.study, photos),
     [study.study, photos]
@@ -139,7 +139,12 @@ export default function BatchTimeline({
       <h2 className='text-foreground text-base font-bold'>
         {t('manage.batches_heading')}
       </h2>
-      <TimelineSummary study={study} today={today} />
+      <TimelineSummary
+        study={study}
+        today={today}
+        participantCount={participantCount}
+        responseCount={responseCount}
+      />
       <ol data-testid='timeline-batches' className='flex flex-col gap-3'>
         {study.batches.map((batch, index) => (
           <BatchRow

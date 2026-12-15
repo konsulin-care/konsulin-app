@@ -7,12 +7,9 @@ import type { Annotation, Extension } from 'fhir/r4';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import TimelineSummary from '../timeline-summary';
 
-const { mockUseStudyParticipantCount, mockUseStudyResponseCount, mockLocale } =
-  vi.hoisted(() => ({
-    mockUseStudyParticipantCount: vi.fn(),
-    mockUseStudyResponseCount: vi.fn(),
-    mockLocale: { current: 'en' as 'en' | 'id' }
-  }));
+const { mockLocale } = vi.hoisted(() => ({
+  mockLocale: { current: 'en' as 'en' | 'id' }
+}));
 
 vi.mock('@/i18n', async () => {
   const { createUseTranslationsMock } =
@@ -21,13 +18,6 @@ vi.mock('@/i18n', async () => {
 });
 
 vi.mock('@/lib/locale', () => ({ useLocale: () => mockLocale.current }));
-
-vi.mock('@/services/api/research-counts', () => ({
-  useStudyParticipantCount: (studyId?: string) =>
-    mockUseStudyParticipantCount(studyId),
-  useStudyResponseCount: (studyId?: string) =>
-    mockUseStudyResponseCount(studyId)
-}));
 
 const TODAY = '2026-02-10';
 
@@ -111,15 +101,17 @@ function makeUpcomingStudy(): ResearchStudyWithBatches {
 describe('TimelineSummary', () => {
   beforeEach(() => {
     mockLocale.current = 'en';
-    mockUseStudyParticipantCount.mockReturnValue({ data: 42 });
-    mockUseStudyResponseCount.mockReturnValue({ data: 10 });
   });
 
   it('renders four tiles covering participant progress, closed batches, findings and responses', () => {
-    render(<TimelineSummary study={makeStudy(CLOSED_FINDING)} today={TODAY} />);
-
-    expect(mockUseStudyParticipantCount).toHaveBeenCalledWith('study-1');
-    expect(mockUseStudyResponseCount).toHaveBeenCalledWith('study-1');
+    render(
+      <TimelineSummary
+        study={makeStudy(CLOSED_FINDING)}
+        today={TODAY}
+        participantCount={42}
+        responseCount={10}
+      />
+    );
 
     const participants = screen.getByTestId('timeline-tile-participants');
     expect(participants).toHaveTextContent('Participants');
@@ -145,7 +137,14 @@ describe('TimelineSummary', () => {
   });
 
   it('renders a sentence naming the open batch and its closing date', () => {
-    render(<TimelineSummary study={makeStudy(CLOSED_FINDING)} today={TODAY} />);
+    render(
+      <TimelineSummary
+        study={makeStudy(CLOSED_FINDING)}
+        today={TODAY}
+        participantCount={42}
+        responseCount={10}
+      />
+    );
 
     expect(screen.getByTestId('timeline-summary-sentence')).toHaveTextContent(
       'Batch 2 of 3 · closes 28 Feb 2026'
@@ -153,7 +152,14 @@ describe('TimelineSummary', () => {
   });
 
   it('renders a sentence naming the next batch and its opening date', () => {
-    render(<TimelineSummary study={makeUpcomingStudy()} today={TODAY} />);
+    render(
+      <TimelineSummary
+        study={makeUpcomingStudy()}
+        today={TODAY}
+        participantCount={42}
+        responseCount={10}
+      />
+    );
 
     expect(screen.getByTestId('timeline-summary-sentence')).toHaveTextContent(
       'Batch 2 of 2 · opens 1 May 2026'
@@ -161,7 +167,14 @@ describe('TimelineSummary', () => {
   });
 
   it('accents the findings tile when a closed batch still owes a finding', () => {
-    render(<TimelineSummary study={makeStudy()} today={TODAY} />);
+    render(
+      <TimelineSummary
+        study={makeStudy()}
+        today={TODAY}
+        participantCount={42}
+        responseCount={10}
+      />
+    );
 
     const findings = screen.getByTestId('timeline-tile-findings');
     expect(findings).toHaveAttribute('data-due', 'true');
@@ -169,5 +182,27 @@ describe('TimelineSummary', () => {
     expect(screen.getByTestId('timeline-summary-sentence')).toHaveTextContent(
       'Batch 2 of 3 · closes 28 Feb 2026'
     );
+  });
+
+  it('renders an alert instead of zero when a count is null', () => {
+    render(
+      <TimelineSummary
+        study={makeStudy()}
+        today={TODAY}
+        participantCount={null}
+        responseCount={null}
+      />
+    );
+
+    const participants = screen.getByTestId('timeline-tile-participants');
+    expect(
+      within(participants).getByTestId('timeline-participants-error')
+    ).toHaveAttribute('role', 'alert');
+    expect(participants).not.toHaveTextContent('0 of 100 participants');
+
+    const responses = screen.getByTestId('timeline-tile-responses');
+    expect(
+      within(responses).getByTestId('timeline-responses-error')
+    ).toHaveAttribute('role', 'alert');
   });
 });

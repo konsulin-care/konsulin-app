@@ -12,16 +12,12 @@ import BatchTimeline from '../batch-timeline';
 const {
   mockMutate,
   mockUseManageStudyCounts,
-  mockUseStudyParticipantCount,
-  mockUseStudyResponseCount,
   mockUsePractitionerPhotos,
   mockTitleMap,
   mockLocale
 } = vi.hoisted(() => ({
   mockMutate: vi.fn(),
   mockUseManageStudyCounts: vi.fn(),
-  mockUseStudyParticipantCount: vi.fn(),
-  mockUseStudyResponseCount: vi.fn(),
   mockUsePractitionerPhotos: vi.fn(),
   mockTitleMap: new Map<string, { title: string; durationMinutes: null }>(),
   mockLocale: { current: 'en' as 'en' | 'id' }
@@ -40,11 +36,7 @@ vi.mock('@/services/api/research-counts', () => ({
     studyId: string | undefined,
     batches: readonly { id: string; start: string }[],
     today: string
-  ) => mockUseManageStudyCounts(studyId, batches, today),
-  useStudyParticipantCount: (studyId?: string) =>
-    mockUseStudyParticipantCount(studyId),
-  useStudyResponseCount: (studyId?: string) =>
-    mockUseStudyResponseCount(studyId)
+  ) => mockUseManageStudyCounts(studyId, batches, today)
 }));
 
 vi.mock('@/services/api/questionnaire-info', () => ({
@@ -201,8 +193,6 @@ beforeEach(() => {
       };
     }
   );
-  mockUseStudyParticipantCount.mockReturnValue({ data: 42 });
-  mockUseStudyResponseCount.mockReturnValue({ data: 10 });
   mockUsePractitionerPhotos.mockReturnValue({
     data: { 'Practitioner/p1': 'https://cdn.example.com/ani.jpg' }
   });
@@ -226,8 +216,6 @@ describe('BatchTimeline', () => {
       study.batches,
       TODAY
     );
-    expect(mockUseStudyParticipantCount).toHaveBeenCalledWith('study-1');
-    expect(mockUseStudyResponseCount).toHaveBeenCalledWith('study-1');
     expect(mockUsePractitionerPhotos).toHaveBeenCalledWith([
       'Practitioner/p1',
       'Practitioner/p2'

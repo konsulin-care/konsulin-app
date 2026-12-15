@@ -4,10 +4,6 @@ import ParticipantProgress from '@/app/research/researcher/participant-progress'
 import { useTranslations } from '@/i18n';
 import { useLocale } from '@/lib/locale';
 import { cn } from '@/lib/utils';
-import {
-  useStudyParticipantCount,
-  useStudyResponseCount
-} from '@/services/api/research-counts';
 import type { ResearchStudyWithBatches } from '@/services/api/researcher';
 import type { ResearchBatch } from '@/utils/fhir/research';
 import { getResearchTarget } from '@/utils/fhir/research-target';
@@ -26,6 +22,10 @@ export interface TimelineSummaryProps {
   study: ResearchStudyWithBatches;
   /** Reference date, yyyy-mm-dd. */
   today: string;
+  /** Study-level participant count, or null when unavailable or failed. */
+  participantCount: number | null;
+  /** Study-level completed response count, or null when unavailable. */
+  responseCount: number | null;
   /** Status derived by `researcherStudyStatus`; derived here when omitted. */
   status?: ResearcherStudyStatus;
 }
@@ -107,17 +107,18 @@ function namedBatch(
 export default function TimelineSummary({
   study,
   today,
+  participantCount,
+  responseCount,
   status
 }: Readonly<TimelineSummaryProps>) {
   const t = useTranslations('research');
+  const tCommon = useTranslations('common');
   const locale = useLocale();
   const derived = useMemo(
     () => status ?? researcherStudyStatus(study.study, study.batches, today),
     [status, study, today]
   );
   const target = getResearchTarget(study.study) ?? 0;
-  const { data: participantCount } = useStudyParticipantCount(study.study.id);
-  const { data: responseCount } = useStudyResponseCount(study.study.id);
   const findings = useMemo(() => readFindings(study.study), [study.study]);
   const total = study.batches.length;
   const closed = study.batches.filter(b => b.end < today).length;
@@ -156,7 +157,13 @@ export default function TimelineSummary({
           <span className={LABEL_CLASS}>
             {t('manage.summary_participants')}
           </span>
-          <ParticipantProgress count={participantCount ?? 0} target={target} />
+          {participantCount === null ? (
+            <span role='alert' data-testid='timeline-participants-error'>
+              {tCommon('error.title')}
+            </span>
+          ) : (
+            <ParticipantProgress count={participantCount} target={target} />
+          )}
         </div>
         <div data-testid='timeline-tile-batches' className={TILE_CLASS}>
           <span className={LABEL_CLASS}>{t('manage.summary_batches')}</span>
@@ -182,12 +189,18 @@ export default function TimelineSummary({
         </div>
         <div data-testid='timeline-tile-responses' className={TILE_CLASS}>
           <span className={LABEL_CLASS}>{t('manage.summary_responses')}</span>
-          <span
-            data-testid='timeline-tile-responses-value'
-            className={VALUE_CLASS}
-          >
-            {String(responseCount ?? 0)}
-          </span>
+          {responseCount === null ? (
+            <span role='alert' data-testid='timeline-responses-error'>
+              {tCommon('error.title')}
+            </span>
+          ) : (
+            <span
+              data-testid='timeline-tile-responses-value'
+              className={VALUE_CLASS}
+            >
+              {String(responseCount)}
+            </span>
+          )}
         </div>
       </div>
       <p
