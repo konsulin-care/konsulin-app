@@ -3,7 +3,6 @@
 
 import { Skeleton } from '@/components/ui/skeleton';
 import { useGetSingleRecord } from '@/services/api/record';
-import type { Condition } from 'fhir/r4';
 import { Microscope } from 'lucide-react';
 
 type Props = {
@@ -33,9 +32,8 @@ export default function RecordCondition({ conditionId }: Props) {
     );
   }
 
-  const condition = conditionData as unknown as Condition;
   const evidenceBullets =
-    condition.evidence
+    conditionData.evidence
       ?.flatMap(e => (e.code ?? []).map(c => c.text).filter(Boolean))
       .map(t => `- ${t}`)
       .join('\n') ?? '';
