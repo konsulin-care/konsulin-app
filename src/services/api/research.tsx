@@ -43,6 +43,16 @@ export interface ResearchIdentity {
 const QR_SEARCH_SUFFIX =
   '&status=completed&_elements=questionnaire,authored,author&_count=500';
 
+/** Invalidates research and research-counts caches (fire-and-forget). */
+function invalidateResearchQueries(queryClient: QueryClient) {
+  for (const key of ['research', 'research-counts']) {
+    // skipcq: JS-0098 - fire-and-forget cache invalidation
+    void queryClient.invalidateQueries({ queryKey: [key] }).catch(() => {
+      /* cache invalidation best-effort */
+    });
+  }
+}
+
 /**
  * Builds the QuestionnaireResponse search URL for an identity, optionally
  * bounded below by the earliest study period start (authored=ge). Patients
@@ -361,12 +371,7 @@ export function useConsentToStudy(studyId: string) {
       );
     },
     onSuccess: () => {
-      // skipcq: JS-0098 - fire-and-forget cache invalidation
-      void queryClient
-        .invalidateQueries({ queryKey: ['research'] })
-        .catch(() => {
-          /* cache invalidation best-effort */
-        });
+      invalidateResearchQueries(queryClient);
     }
   });
 }
@@ -421,12 +426,7 @@ export function useClaimLocalConsents(
             // Keep the flag so the claim retries on a later page load.
           }
         }
-        // skipcq: JS-0098 - fire-and-forget cache invalidation
-        void queryClient
-          .invalidateQueries({ queryKey: ['research'] })
-          .catch(() => {
-            /* cache invalidation best-effort */
-          });
+        invalidateResearchQueries(queryClient);
       } finally {
         migrating.current = false;
       }

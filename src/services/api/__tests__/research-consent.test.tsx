@@ -168,4 +168,28 @@ describe('useConsentToStudy', () => {
       }
     });
   });
+
+  it('invalidates the research and research-counts query roots', async () => {
+    mockUseAuth.mockReturnValue(PATIENT_STATE);
+    mockSubmitFhirBundle.mockResolvedValue({
+      resourceType: 'Bundle',
+      type: 'transaction-response',
+      entry: []
+    });
+    const invalidateSpy = vi
+      .spyOn(QueryClient.prototype, 'invalidateQueries')
+      .mockResolvedValue();
+
+    const { result } = renderHook(() => useConsentToStudy('study-a'), {
+      wrapper: createWrapper()
+    });
+
+    await result.current.mutateAsync();
+
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['research'] });
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: ['research-counts']
+    });
+    invalidateSpy.mockRestore();
+  });
 });
