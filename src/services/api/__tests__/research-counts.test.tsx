@@ -165,7 +165,7 @@ describe('usePerQuestionnaireCounts', () => {
 
     const query = queryClient
       .getQueryCache()
-      .find({ queryKey: ['per-questionnaire-counts', ['phq2']] });
+      .find({ queryKey: ['research-counts', 'per-questionnaire', ['phq2']] });
     expect(query?.observers[0]?.options.staleTime).toBe(THIRTY_MINUTES);
   });
 
@@ -217,7 +217,7 @@ describe('useStudyParticipantCount', () => {
 
     const query = queryClient
       .getQueryCache()
-      .find({ queryKey: ['study-participant-count', 'study-1'] });
+      .find({ queryKey: ['research-counts', 'study-participant', 'study-1'] });
     expect(query?.observers[0]?.options.staleTime).toBe(THIRTY_MINUTES);
   });
 
@@ -280,7 +280,7 @@ describe('useStudyResponseCount', () => {
 
     const query = queryClient
       .getQueryCache()
-      .find({ queryKey: ['study-response-count', 'study-1'] });
+      .find({ queryKey: ['research-counts', 'study-response', 'study-1'] });
     expect(query?.observers[0]?.options.staleTime).toBe(THIRTY_MINUTES);
   });
 
@@ -431,7 +431,7 @@ describe('useResponseTrend', () => {
     vi.mocked(getStatus).mockReturnValue('offline');
     const queryClient = makeQueryClient();
     queryClient.setQueryData(
-      ['response-trend', studyTag('study-1'), '2026-02-08'],
+      ['research-counts', 'trend', studyTag('study-1'), '2026-02-08'],
       { thisWeek: 6, lastWeek: 4 },
       { updatedAt: 0 }
     );
@@ -647,9 +647,9 @@ describe('useStudyCardCounts', () => {
     await waitFor(() => {
       expect(result.current.isError).toBe(true);
     });
-    const query = queryClient
-      .getQueryCache()
-      .find({ queryKey: ['study-card-counts', 'study-1', 'batch-1', true] });
+    const query = queryClient.getQueryCache().find({
+      queryKey: ['research-counts', 'card', 'study-1', 'batch-1', true]
+    });
     const retryDelay = query?.options.retryDelay as (
       attempt: number,
       error: unknown
@@ -685,7 +685,7 @@ describe('useStudyCardCounts', () => {
     vi.mocked(getStatus).mockReturnValue('offline');
     const queryClient = makeQueryClient();
     queryClient.setQueryData(
-      ['study-card-counts', 'study-1', 'batch-1', true],
+      ['research-counts', 'card', 'study-1', 'batch-1', true],
       { responses: 8, completions: 5, participants: 11 },
       { updatedAt: 0 }
     );

@@ -263,7 +263,7 @@ export function useBatchCounts(batchId: string | undefined): BatchCounts {
   const enabled = Boolean(batchId);
 
   const responsesQuery = useQuery({
-    queryKey: ['batch-counts', 'responses', batchId],
+    queryKey: ['research-counts', 'batch', 'responses', batchId],
     enabled,
     staleTime: COUNT_STALE_TIME,
     queryFn: (): Promise<number> =>
@@ -271,7 +271,7 @@ export function useBatchCounts(batchId: string | undefined): BatchCounts {
   });
 
   const completionsQuery = useQuery({
-    queryKey: ['batch-counts', 'completions', batchId],
+    queryKey: ['research-counts', 'batch', 'completions', batchId],
     enabled,
     staleTime: COUNT_STALE_TIME,
     queryFn: (): Promise<number> =>
@@ -327,7 +327,7 @@ export function useResponseTrend(
   }, [enabled, tagList, weekStarts]);
 
   const queryClient = useQueryClient();
-  const queryKey = ['response-trend', tagList, weekStart] as const;
+  const queryKey = ['research-counts', 'trend', tagList, weekStart] as const;
 
   const query = useQuery({
     queryKey,
@@ -419,7 +419,7 @@ export function useStudyParticipantCount(
   options?: { enabled?: boolean }
 ) {
   return useQuery({
-    queryKey: ['study-participant-count', studyId],
+    queryKey: ['research-counts', 'study-participant', studyId],
     enabled: Boolean(studyId) && (options?.enabled ?? true),
     staleTime: COUNT_STALE_TIME,
     queryFn: (): Promise<number> =>
@@ -439,7 +439,7 @@ export function useStudyResponseCount(
   options?: { enabled?: boolean }
 ) {
   return useQuery({
-    queryKey: ['study-response-count', studyId],
+    queryKey: ['research-counts', 'study-response', studyId],
     enabled: Boolean(studyId) && (options?.enabled ?? true),
     staleTime: COUNT_STALE_TIME,
     queryFn: (): Promise<number> =>
@@ -491,7 +491,8 @@ export function useStudyCardCounts(
 
   const queryClient = useQueryClient();
   const queryKey = [
-    'study-card-counts',
+    'research-counts',
+    'card',
     studyId,
     batchId,
     includeCompletions
@@ -554,7 +555,7 @@ export function usePerQuestionnaireCounts(questionnaireIds: string[]) {
   );
 
   return useQuery({
-    queryKey: ['per-questionnaire-counts', ids],
+    queryKey: ['research-counts', 'per-questionnaire', ids],
     enabled: ids.length > 0,
     staleTime: COUNT_STALE_TIME,
     queryFn: (): Promise<PerQuestionnaireCounts> =>
