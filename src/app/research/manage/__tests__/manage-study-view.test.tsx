@@ -9,13 +9,13 @@ import ManageStudyView from '../manage-study-view';
 const {
   mockDispatch,
   mockPush,
-  mockUseBatchCounts,
+  mockUseManageStudyCounts,
   mockUseStudyParticipantCount,
   mockUseStudyResponseCount
 } = vi.hoisted(() => ({
   mockDispatch: vi.fn(),
   mockPush: vi.fn(),
-  mockUseBatchCounts: vi.fn(),
+  mockUseManageStudyCounts: vi.fn(),
   mockUseStudyParticipantCount: vi.fn(),
   mockUseStudyResponseCount: vi.fn()
 }));
@@ -52,7 +52,11 @@ vi.mock('@/context/fabContext', () => ({
 }));
 
 vi.mock('@/services/api/research-counts', () => ({
-  useBatchCounts: (batchId?: string) => mockUseBatchCounts(batchId),
+  useManageStudyCounts: (
+    studyId: string | undefined,
+    batches: readonly { id: string; start: string }[],
+    today: string
+  ) => mockUseManageStudyCounts(studyId, batches, today),
   useStudyParticipantCount: (studyId?: string) =>
     mockUseStudyParticipantCount(studyId),
   useStudyResponseCount: (studyId?: string) =>
@@ -124,13 +128,17 @@ describe('ManageStudyView', () => {
   beforeEach(() => {
     mockDispatch.mockClear();
     mockPush.mockClear();
-    mockUseBatchCounts.mockReturnValue({ data: 7, isLoading: false });
+    mockUseManageStudyCounts.mockReturnValue({
+      participants: 12,
+      responses: 10,
+      batches: new Map([['batch-1', { responses: 7, completions: 4 }]]),
+      isPending: false
+    });
     mockUseStudyParticipantCount.mockReturnValue({ data: 12 });
     mockUseStudyResponseCount.mockReturnValue({ data: 10 });
   });
 
   it('dispatches the update primary with an export secondary', () => {
-    mockUseBatchCounts.mockReturnValue({ responses: 7, completions: 4 });
     render(<ManageStudyView study={makeStudy()} today={TODAY} />);
 
     const config = lastActionConfig();

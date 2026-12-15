@@ -5,13 +5,11 @@ import { render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import BatchRow from '../batch-row';
 
-const { mockUseBatchCounts, mockComposerProps, mockTitleMap, mockLocale } =
-  vi.hoisted(() => ({
-    mockUseBatchCounts: vi.fn(),
-    mockComposerProps: { current: undefined as unknown },
-    mockTitleMap: new Map<string, { title: string; durationMinutes: null }>(),
-    mockLocale: { current: 'en' as 'en' | 'id' }
-  }));
+const { mockComposerProps, mockTitleMap, mockLocale } = vi.hoisted(() => ({
+  mockComposerProps: { current: undefined as unknown },
+  mockTitleMap: new Map<string, { title: string; durationMinutes: null }>(),
+  mockLocale: { current: 'en' as 'en' | 'id' }
+}));
 
 vi.mock('@/i18n', async () => {
   const { createUseTranslationsMock } =
@@ -20,10 +18,6 @@ vi.mock('@/i18n', async () => {
 });
 
 vi.mock('@/lib/locale', () => ({ useLocale: () => mockLocale.current }));
-
-vi.mock('@/services/api/research-counts', () => ({
-  useBatchCounts: (batchId?: string) => mockUseBatchCounts(batchId)
-}));
 
 vi.mock('@/services/api/questionnaire-info', () => ({
   useQuestionnaireTitles: () => ({ data: mockTitleMap })
@@ -92,6 +86,7 @@ function renderRow(overrides: Partial<Parameters<typeof BatchRow>[0]> = {}) {
       index={1}
       today={TODAY}
       posts={[]}
+      counts={{ responses: 7, completions: 5 }}
       authorPhotos={{ 'Dr. Ani': 'https://cdn.example.com/ani.jpg' }}
       composerOpen={false}
       onComposerOpenChange={vi.fn()}
@@ -119,7 +114,6 @@ function expectedPeriod(locale: string, start: Date, end: Date): string {
 beforeEach(() => {
   vi.clearAllMocks();
   mockLocale.current = 'en';
-  mockUseBatchCounts.mockReturnValue({ responses: 7, completions: 5 });
   mockTitleMap.clear();
   mockTitleMap.set('phq2', { title: 'PHQ-2', durationMinutes: null });
   mockTitleMap.set('gad7', { title: 'GAD-7', durationMinutes: null });
@@ -142,11 +136,29 @@ describe('BatchRow', () => {
     expect(screen.getByTestId('batch-counts')).toHaveTextContent(
       '7 responses · 5 finished'
     );
+    expect(screen.queryByTestId('batch-counts-error')).toBeNull();
     expect(screen.getByTestId('batch-days-left')).toHaveTextContent(
       '18 days left'
     );
-    expect(mockUseBatchCounts).toHaveBeenCalledTimes(1);
-    expect(mockUseBatchCounts).toHaveBeenCalledWith('batch-2');
+  });
+
+  it('renders the responses and finished counts passed as a prop', () => {
+    renderRow({ counts: { responses: 9, completions: 4 } });
+
+    expect(screen.getByTestId('batch-counts')).toHaveTextContent(
+      '9 responses · 4 finished'
+    );
+    expect(mockComposerProps.current).toMatchObject({ completions: 4 });
+  });
+
+  it('renders an alert with the common error title instead of zero counts when counts is null', () => {
+    renderRow({ counts: null });
+
+    expect(screen.getByTestId('batch-counts-error')).toHaveTextContent(
+      'Something went wrong'
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong');
+    expect(screen.queryByTestId('batch-counts')).toBeNull();
   });
 
   it('renders two questionnaire title chips and collapses the rest into a +N chip listing every title', () => {

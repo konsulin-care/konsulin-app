@@ -11,7 +11,7 @@ import BatchTimeline from '../batch-timeline';
 
 const {
   mockMutate,
-  mockUseBatchCounts,
+  mockUseManageStudyCounts,
   mockUseStudyParticipantCount,
   mockUseStudyResponseCount,
   mockUsePractitionerPhotos,
@@ -19,7 +19,7 @@ const {
   mockLocale
 } = vi.hoisted(() => ({
   mockMutate: vi.fn(),
-  mockUseBatchCounts: vi.fn(),
+  mockUseManageStudyCounts: vi.fn(),
   mockUseStudyParticipantCount: vi.fn(),
   mockUseStudyResponseCount: vi.fn(),
   mockUsePractitionerPhotos: vi.fn(),
@@ -36,7 +36,11 @@ vi.mock('@/i18n', async () => {
 vi.mock('@/lib/locale', () => ({ useLocale: () => mockLocale.current }));
 
 vi.mock('@/services/api/research-counts', () => ({
-  useBatchCounts: (batchId?: string) => mockUseBatchCounts(batchId),
+  useManageStudyCounts: (
+    studyId: string | undefined,
+    batches: readonly { id: string; start: string }[],
+    today: string
+  ) => mockUseManageStudyCounts(studyId, batches, today),
   useStudyParticipantCount: (studyId?: string) =>
     mockUseStudyParticipantCount(studyId),
   useStudyResponseCount: (studyId?: string) =>
@@ -177,10 +181,26 @@ function makeStudy(): ResearchStudyWithBatches {
 beforeEach(() => {
   vi.clearAllMocks();
   mockLocale.current = 'en';
-  mockUseBatchCounts.mockImplementation((batchId?: string) => {
-    const counts = batchId ? COUNTS[batchId] : undefined;
-    return counts ?? { responses: 0, completions: 0 };
-  });
+  mockUseManageStudyCounts.mockImplementation(
+    (
+      _studyId: string | undefined,
+      batches: readonly { id: string; start: string }[],
+      today: string
+    ) => {
+      const map = new Map<string, { responses: number; completions: number }>();
+      for (const batch of batches) {
+        if (batch.start > today) continue;
+        const counts = COUNTS[batch.id];
+        if (counts) map.set(batch.id, counts);
+      }
+      return {
+        participants: 42,
+        responses: 10,
+        batches: map,
+        isPending: false
+      };
+    }
+  );
   mockUseStudyParticipantCount.mockReturnValue({ data: 42 });
   mockUseStudyResponseCount.mockReturnValue({ data: 10 });
   mockUsePractitionerPhotos.mockReturnValue({
@@ -197,8 +217,15 @@ beforeEach(() => {
 
 describe('BatchTimeline', () => {
   it('renders the summary strip, one row per batch in batch order and the legacy general findings list', () => {
-    render(<BatchTimeline study={makeStudy()} today={TODAY} />);
+    const study = makeStudy();
+    render(<BatchTimeline study={study} today={TODAY} />);
 
+    expect(mockUseManageStudyCounts).toHaveBeenCalledTimes(1);
+    expect(mockUseManageStudyCounts).toHaveBeenCalledWith(
+      'study-1',
+      study.batches,
+      TODAY
+    );
     expect(mockUseStudyParticipantCount).toHaveBeenCalledWith('study-1');
     expect(mockUseStudyResponseCount).toHaveBeenCalledWith('study-1');
     expect(mockUsePractitionerPhotos).toHaveBeenCalledWith([
@@ -234,7 +261,11 @@ describe('BatchTimeline', () => {
       '7 responses · 5 finished'
     );
     expect(rows[1]).toHaveAttribute('data-state', 'open');
+    expect(within(rows[1]).getByTestId('batch-counts')).toHaveTextContent(
+      '3 responses · 2 finished'
+    );
     expect(rows[2]).toHaveAttribute('data-state', 'upcoming');
+    expect(within(rows[2]).queryByTestId('batch-counts-error')).toBeNull();
 
     const thread = within(rows[0]).getByTestId('batch-thread');
     const bodies = within(thread).getAllByTestId('finding-post-body');

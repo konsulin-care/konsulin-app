@@ -5,7 +5,7 @@ import FindingPost from '@/components/research/finding-post';
 import { useTranslations } from '@/i18n';
 import { useLocale, type Locale } from '@/lib/locale';
 import { useQuestionnaireTitles } from '@/services/api/questionnaire-info';
-import { useBatchCounts } from '@/services/api/research-counts';
+import type { BatchCounts } from '@/services/api/research-counts';
 import type { ResearchStudyWithBatches } from '@/services/api/researcher';
 import type { ResearchBatch } from '@/utils/fhir/research';
 import type { StudyFinding } from '@/utils/fhir/study-findings';
@@ -52,6 +52,8 @@ export interface BatchRowProps {
   today: string;
   /** Findings mapped to this batch, in any order. */
   posts: readonly StudyFinding[];
+  /** Counts of this batch, or null when they could not be loaded. */
+  counts: BatchCounts | null;
   /** Author photo URLs keyed by author display name, manage side only. */
   authorPhotos?: Readonly<Record<string, string>>;
   /** Whether this row's composer is expanded, owned by the timeline. */
@@ -171,18 +173,17 @@ function BatchMetaLine({
   state,
   batch,
   today,
-  responses,
-  completions,
+  counts,
   locale
 }: Readonly<{
   state: BatchState;
   batch: ResearchBatch;
   today: string;
-  responses: number;
-  completions: number;
+  counts: BatchCounts | null;
   locale: Locale;
 }>) {
   const t = useTranslations('research');
+  const tCommon = useTranslations('common');
 
   if (state === 'upcoming') {
     return (
@@ -201,9 +202,18 @@ function BatchMetaLine({
 
   return (
     <p data-testid='batch-meta' className={META_CLASS}>
-      <span data-testid='batch-counts'>
-        {t('manage.batch_counts', { responses, completions })}
-      </span>
+      {counts ? (
+        <span data-testid='batch-counts'>
+          {t('manage.batch_counts', {
+            responses: counts.responses,
+            completions: counts.completions
+          })}
+        </span>
+      ) : (
+        <span role='alert' data-testid='batch-counts-error'>
+          {tCommon('error.title')}
+        </span>
+      )}
       {state === 'open' ? (
         <span data-testid='batch-days-left'>
           ·{' '}
@@ -311,9 +321,9 @@ function BatchPost({
  * One manage-page batch row: identity header, state badge, meta line,
  * questionnaire chips, the batch thread in chronological order and the
  * controlled composer prompt at the end of the thread. The row owns the
- * count hook for its own batch and hands the completions to the composer.
+ * counts prop for its own batch and hands the completions to the composer.
  *
- * @param props - Study, batch, thread posts, author photos and composer state.
+ * @param props - Study, batch, thread posts, counts, author photos and composer state.
  * @returns The batch row element.
  */
 export default function BatchRow({
@@ -322,6 +332,7 @@ export default function BatchRow({
   index,
   today,
   posts,
+  counts,
   authorPhotos,
   composerOpen,
   onComposerOpenChange
@@ -329,7 +340,6 @@ export default function BatchRow({
   const t = useTranslations('research');
   const locale = useLocale();
   const state = stateOf(batch, today);
-  const { responses, completions } = useBatchCounts(batch.id);
   const ordered = useMemo(
     () => posts.toSorted((a, b) => Date.parse(a.time) - Date.parse(b.time)),
     [posts]
@@ -352,8 +362,7 @@ export default function BatchRow({
         state={state}
         batch={batch}
         today={today}
-        responses={responses}
-        completions={completions}
+        counts={counts}
         locale={locale}
       />
       <QuestionnaireChips batch={batch} />
@@ -378,7 +387,7 @@ export default function BatchRow({
         batch={batch}
         open={composerOpen}
         onOpenChange={onComposerOpenChange}
-        completions={completions}
+        completions={counts?.completions ?? 0}
       />
     </li>
   );

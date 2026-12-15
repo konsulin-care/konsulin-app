@@ -3,6 +3,7 @@
 import { useTranslations } from '@/i18n';
 import { useLocale } from '@/lib/locale';
 import { usePractitionerPhotos } from '@/services/api/practitioner-photos';
+import { useManageStudyCounts } from '@/services/api/research-counts';
 import type { ResearchStudyWithBatches } from '@/services/api/researcher';
 import { readFindings, type StudyFinding } from '@/utils/fhir/study-findings';
 import { formatBatchDate } from '@/utils/format-batch-date';
@@ -109,6 +110,11 @@ export default function BatchTimeline({
     [study.study]
   );
   const { data: photos } = usePractitionerPhotos(references);
+  const { batches: batchCounts } = useManageStudyCounts(
+    study.study.id,
+    study.batches,
+    today
+  );
   const authorPhotos = useMemo(
     () => readAuthorPhotos(study.study, photos),
     [study.study, photos]
@@ -143,6 +149,7 @@ export default function BatchTimeline({
             index={index}
             today={today}
             posts={byBatch.get(batch.id) ?? []}
+            counts={batchCounts.get(batch.id) ?? null}
             authorPhotos={authorPhotos}
             composerOpen={openBatchId === batch.id}
             onComposerOpenChange={open =>
