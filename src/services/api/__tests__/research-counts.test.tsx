@@ -7,6 +7,7 @@ import * as researchCounts from '../research-counts';
 import {
   COMPLETION_COUNT_FLOOR,
   studyJoinedCountPath,
+  studyJoinedCountQuery,
   useBatchCounts,
   usePerQuestionnaireCounts,
   useResponseTrend,
@@ -320,6 +321,15 @@ describe('studyJoinedCountPath', () => {
       `/fhir/QuestionnaireResponse?_tag=${tags}&_tag=${joined}&status=completed&_summary=count`
     );
   });
+
+  it('provides a relative query for batch entries', () => {
+    const joined = encodeURIComponent(`${MILESTONE_SYSTEM}|study-joined`);
+    const tags = [studyTag('study-1'), studyTag('study-2')].join(',');
+
+    expect(studyJoinedCountQuery(['study-1', 'study-2'])).toBe(
+      `/QuestionnaireResponse?_tag=${tags}&_tag=${joined}&status=completed&_summary=count`
+    );
+  });
 });
 
 describe('useBatchCounts', () => {
@@ -388,7 +398,8 @@ describe('useResponseTrend', () => {
         thisWeek: 9,
         lastWeek: 5,
         weekly: [9, 5, 4, 3, 2, 1, 0, 0],
-        isPending: false
+        isPending: false,
+        isError: false
       });
     });
 
@@ -403,14 +414,14 @@ describe('useResponseTrend', () => {
     expect(bundle).toMatchObject({ resourceType: 'Bundle', type: 'batch' });
     expect(bundle.entry).toHaveLength(8);
     expect(bundle.entry?.map(entry => entry.request?.url)).toEqual([
-      `/fhir/QuestionnaireResponse?_tag=${tags}&status=completed&authored=ge2026-02-08&_summary=count`,
-      `/fhir/QuestionnaireResponse?_tag=${tags}&status=completed&authored=ge2026-02-01&authored=lt2026-02-08&_summary=count`,
-      `/fhir/QuestionnaireResponse?_tag=${tags}&status=completed&authored=ge2026-01-25&authored=lt2026-02-01&_summary=count`,
-      `/fhir/QuestionnaireResponse?_tag=${tags}&status=completed&authored=ge2026-01-18&authored=lt2026-01-25&_summary=count`,
-      `/fhir/QuestionnaireResponse?_tag=${tags}&status=completed&authored=ge2026-01-11&authored=lt2026-01-18&_summary=count`,
-      `/fhir/QuestionnaireResponse?_tag=${tags}&status=completed&authored=ge2026-01-04&authored=lt2026-01-11&_summary=count`,
-      `/fhir/QuestionnaireResponse?_tag=${tags}&status=completed&authored=ge2025-12-28&authored=lt2026-01-04&_summary=count`,
-      `/fhir/QuestionnaireResponse?_tag=${tags}&status=completed&authored=ge2025-12-21&authored=lt2025-12-28&_summary=count`
+      `/QuestionnaireResponse?_tag=${tags}&status=completed&authored=ge2026-02-08&_summary=count`,
+      `/QuestionnaireResponse?_tag=${tags}&status=completed&authored=ge2026-02-01&authored=lt2026-02-08&_summary=count`,
+      `/QuestionnaireResponse?_tag=${tags}&status=completed&authored=ge2026-01-25&authored=lt2026-02-01&_summary=count`,
+      `/QuestionnaireResponse?_tag=${tags}&status=completed&authored=ge2026-01-18&authored=lt2026-01-25&_summary=count`,
+      `/QuestionnaireResponse?_tag=${tags}&status=completed&authored=ge2026-01-11&authored=lt2026-01-18&_summary=count`,
+      `/QuestionnaireResponse?_tag=${tags}&status=completed&authored=ge2026-01-04&authored=lt2026-01-11&_summary=count`,
+      `/QuestionnaireResponse?_tag=${tags}&status=completed&authored=ge2025-12-28&authored=lt2026-01-04&_summary=count`,
+      `/QuestionnaireResponse?_tag=${tags}&status=completed&authored=ge2025-12-21&authored=lt2025-12-28&_summary=count`
     ]);
     expect(config).toMatchObject({ priority: 'interactive' });
     expect(mockAxios.get).not.toHaveBeenCalled();
@@ -460,9 +471,38 @@ describe('useResponseTrend', () => {
         thisWeek: 3,
         lastWeek: 2,
         weekly: [3, 2, 1, 1, 0, 0, 0, 0],
-        isPending: false
+        isPending: false,
+        isError: false
       });
     });
+  });
+
+  it('reports an error state instead of zero when a trend entry fails', async () => {
+    mockAxios.post.mockResolvedValue({
+      data: {
+        resourceType: 'Bundle',
+        type: 'batch-response',
+        entry: [
+          { response: { status: '400' } },
+          ...Array.from({ length: 7 }, () => ({
+            response: { status: '200' },
+            resource: { total: 0 }
+          }))
+        ]
+      }
+    });
+
+    const { result } = renderHook(
+      () => useResponseTrend(['study-1'], '2026-02-14'),
+      { wrapper: makeWrapper(makeQueryClient()) }
+    );
+
+    await waitFor(() => {
+      expect(result.current.isError).toBe(true);
+    });
+    expect(result.current.thisWeek).toBe(0);
+    expect(result.current.isPending).toBe(false);
+    expect(mockAxios.post).toHaveBeenCalledTimes(1);
   });
 
   it('does not query when the study list is empty', () => {
@@ -474,7 +514,8 @@ describe('useResponseTrend', () => {
       thisWeek: 0,
       lastWeek: 0,
       weekly: [],
-      isPending: false
+      isPending: false,
+      isError: false
     });
     expect(mockAxios.post).not.toHaveBeenCalled();
   });
@@ -502,7 +543,8 @@ describe('useStudyCardCounts', () => {
         responses: 12,
         completions: 4,
         participants: 7,
-        isPending: false
+        isPending: false,
+        isError: false
       });
     });
 
@@ -515,7 +557,107 @@ describe('useStudyCardCounts', () => {
     expect(path).toBe('/fhir');
     expect(bundle).toMatchObject({ resourceType: 'Bundle', type: 'batch' });
     expect(bundle.entry).toHaveLength(3);
+    expect(
+      bundle.entry?.every(entry =>
+        entry.request?.url?.startsWith('/QuestionnaireResponse?')
+      )
+    ).toBe(true);
+    expect(bundle.entry?.[0]?.request?.url).toBe(
+      `/QuestionnaireResponse?_tag=${batchTag('batch-1')}&status=completed&_summary=count`
+    );
+    expect(bundle.entry?.[2]?.request?.url).toBe(
+      `/QuestionnaireResponse?_tag=${studyTag('study-1')}&_tag=${encodeURIComponent(`${MILESTONE_SYSTEM}|study-joined`)}&status=completed&_summary=count`
+    );
     expect(config).toMatchObject({ priority: 'background' });
+  });
+
+  it('reports an error state instead of zero when a batch entry fails', async () => {
+    mockAxios.post.mockResolvedValue({
+      data: {
+        resourceType: 'Bundle',
+        type: 'batch-response',
+        entry: [
+          {
+            response: { status: '400' },
+            resource: { resourceType: 'OperationOutcome', issue: [] }
+          },
+          { response: { status: '200' }, resource: { total: 4 } },
+          { response: { status: '200' }, resource: { total: 7 } }
+        ]
+      }
+    });
+
+    const { result } = renderHook(
+      () => useStudyCardCounts('study-1', 'batch-1'),
+      { wrapper: makeWrapper(makeQueryClient()) }
+    );
+
+    await waitFor(() => {
+      expect(result.current.isError).toBe(true);
+    });
+    expect(result.current.responses).toBe(0);
+    expect(result.current.isPending).toBe(false);
+    expect(mockAxios.post).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not retry a non-retryable CountBatchError', async () => {
+    mockAxios.post.mockResolvedValue({
+      data: {
+        resourceType: 'Bundle',
+        type: 'batch-response',
+        entry: [
+          { response: { status: '400' } },
+          { response: { status: '200' }, resource: { total: 4 } },
+          { response: { status: '200' }, resource: { total: 7 } }
+        ]
+      }
+    });
+
+    const { result } = renderHook(
+      () => useStudyCardCounts('study-1', 'batch-1'),
+      { wrapper: makeWrapper(makeQueryClient()) }
+    );
+
+    await waitFor(() => {
+      expect(result.current.isError).toBe(true);
+    });
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(mockAxios.post).toHaveBeenCalledTimes(1);
+  });
+
+  it('honours Retry-After from a failed response in retryDelay', async () => {
+    mockAxios.post.mockResolvedValue({
+      data: {
+        resourceType: 'Bundle',
+        type: 'batch-response',
+        entry: [
+          { response: { status: '400' } },
+          { response: { status: '200' }, resource: { total: 4 } },
+          { response: { status: '200' }, resource: { total: 7 } }
+        ]
+      }
+    });
+
+    const queryClient = makeQueryClient();
+    const { result } = renderHook(
+      () => useStudyCardCounts('study-1', 'batch-1'),
+      { wrapper: makeWrapper(queryClient) }
+    );
+
+    await waitFor(() => {
+      expect(result.current.isError).toBe(true);
+    });
+    const query = queryClient
+      .getQueryCache()
+      .find({ queryKey: ['study-card-counts', 'study-1', 'batch-1', true] });
+    const retryDelay = query?.options.retryDelay as (
+      attempt: number,
+      error: unknown
+    ) => number;
+    const rateLimited = Object.assign(new Error('rate limited'), {
+      response: { status: 429, headers: { 'retry-after': '5' } }
+    });
+    expect(retryDelay(0, rateLimited)).toBe(5000);
   });
 
   it('retries a failed count bundle with backoff', async () => {
@@ -559,6 +701,7 @@ describe('useStudyCardCounts', () => {
     expect(result.current.responses).toBe(8);
     expect(result.current.completions).toBe(5);
     expect(result.current.participants).toBe(11);
+    expect(result.current.isError).toBe(false);
     expect(mockAxios.post).not.toHaveBeenCalled();
   });
 });

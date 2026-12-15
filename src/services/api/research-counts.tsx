@@ -6,7 +6,6 @@ import {
   MAX_RETRY_COUNT
 } from '@/lib/api-retry';
 import { getStatus } from '@/lib/connectivity';
-import type { RequestPriority } from '@/lib/request-limiter';
 import { FhirSystems } from '@/utils/fhir/extensions';
 import { toCanonicalQuestionnaireUrl } from '@/utils/fhir/questionnaire-url';
 import {
@@ -22,7 +21,11 @@ import type { Bundle } from 'fhir/r4';
 import { useMemo } from 'react';
 import type { ApiClient } from '../api';
 import { apiRequest } from '../api-request';
-import type { CountRequest, CountTotal } from './research-count-batch';
+import {
+  CountBatchError,
+  fetchCountBatch,
+  type CountRequest
+} from './research-count-batch';
 
 /** Minimum visible completion total to avoid re-identifying individuals. */
 export const COMPLETION_COUNT_FLOOR = 5;
@@ -43,6 +46,8 @@ export interface StudyCardCounts {
   participants: number;
   /** True while the card batch is still in flight. */
   isPending: boolean;
+  /** True when the card batch query failed. */
+  isError: boolean;
 }
 
 /** Options controlling the per-card count batch. */
@@ -71,6 +76,8 @@ export interface ResponseTrend {
   weekly: number[];
   /** True while the trend batch is still in flight. */
   isPending: boolean;
+  /** True when the trend batch query failed. */
+  isError: boolean;
 }
 
 /** Totals returned by the trend batch, without the pending flag. */
@@ -89,67 +96,6 @@ function tagToken(system: string, code: string): string {
 function isOffline(): boolean {
   if (getStatus() === 'offline') return true;
   return typeof navigator !== 'undefined' && navigator.onLine === false;
-}
-
-/**
- * Packs count queries into one read-only FHIR batch bundle.
- *
- * @param requests - Count queries to send in request order.
- * @returns A `type: 'batch'` bundle with one GET entry per query.
- */
-function buildCountBatch(requests: readonly CountRequest[]): Bundle {
-  return {
-    resourceType: 'Bundle',
-    type: 'batch',
-    entry: requests.map(request => ({
-      request: { method: 'GET', url: request.url }
-    }))
-  };
-}
-
-/** Reads an entry's searchset total, treating a missing total as zero. */
-function readTotal(resource: unknown): number {
-  if (typeof resource !== 'object' || resource === null) return 0;
-  const total = (resource as { total?: unknown }).total;
-  return typeof total === 'number' && Number.isFinite(total) ? total : 0;
-}
-
-/**
- * Fetches count queries in one batch at an explicit limiter priority.
- * Per-entry failures are reported as absent (`total: null`) instead of thrown.
- *
- * @param requests - Count queries to send, in the order totals are wanted.
- * @param priority - Limiter queue the batch is admitted to.
- * @param client - Optional API client.
- * @returns One `{ key, total }` per request; `total` is null when absent.
- */
-async function fetchCountBundle(
-  requests: readonly CountRequest[],
-  priority: RequestPriority,
-  client?: ApiClient
-): Promise<CountTotal[]> {
-  if (requests.length === 0) return [];
-
-  const data = await apiRequest<Bundle>('POST', '/fhir', {
-    body: buildCountBatch(requests),
-    priority,
-    client
-  });
-  const entries = data.entry ?? [];
-
-  if (entries.length !== requests.length) {
-    throw new Error(
-      `Count batch entry count mismatch: expected ${requests.length}, received ${entries.length}`
-    );
-  }
-
-  return requests.map((request, index) => {
-    const entry = entries[index];
-    if (entry.response?.status !== '200') {
-      return { key: request.key, total: null };
-    }
-    return { key: request.key, total: readTotal(entry.resource) };
-  });
 }
 
 /**
@@ -272,6 +218,7 @@ async function fetchPerQuestionnaireCounts(
  */
 function shouldRetryCountBundle(failureCount: number, error: unknown): boolean {
   if (failureCount >= MAX_RETRY_COUNT || isOffline()) return false;
+  if (error instanceof CountBatchError) return error.retryable;
   if (isNetworkError(error) || isRateLimited(error)) return true;
   const status = (error as { response?: { status?: unknown } }).response
     ?.status;
@@ -281,7 +228,8 @@ function shouldRetryCountBundle(failureCount: number, error: unknown): boolean {
 /** Shared retry policy giving the count bundles their own backoff. */
 const COUNT_BUNDLE_RETRY = {
   retry: shouldRetryCountBundle,
-  retryDelay: (attempt: number) => getRetryDelayMs(attempt)
+  retryDelay: (attempt: number, error: unknown) =>
+    getRetryDelayMs(attempt, error)
 };
 
 /**
@@ -369,7 +317,7 @@ export function useResponseTrend(
   const requests = useMemo<CountRequest[]>(() => {
     if (!enabled) return [];
     return weekStarts.map(({ key, start, end }) => {
-      const base = `/fhir/QuestionnaireResponse?_tag=${tagList}&status=completed&authored=ge${start}`;
+      const base = `/QuestionnaireResponse?_tag=${tagList}&status=completed&authored=ge${start}`;
       const url =
         end === null
           ? `${base}&_summary=count`
@@ -392,7 +340,7 @@ export function useResponseTrend(
         return snapshot ?? { thisWeek: 0, lastWeek: 0, weekly: [] };
       }
       try {
-        const totals = await fetchCountBundle(requests, 'interactive');
+        const totals = await fetchCountBatch(requests, 'interactive');
         const totalOf = (key: string): number =>
           totals.find(entry => entry.key === key)?.total ?? 0;
         const weekly = weekStarts.map(week => totalOf(week.key));
@@ -412,7 +360,8 @@ export function useResponseTrend(
     thisWeek: query.data?.thisWeek ?? 0,
     lastWeek: query.data?.lastWeek ?? 0,
     weekly: query.data?.weekly ?? [],
-    isPending: enabled && query.isPending
+    isPending: enabled && query.isPending,
+    isError: query.isError
   };
 }
 
@@ -442,6 +391,20 @@ export function studyJoinedCountPath(studyIds: readonly string[]): string {
     .join(',');
   const joinedTag = tagToken(FhirSystems.researchMilestone, STUDY_JOINED_CODE);
   return `/fhir/QuestionnaireResponse?_tag=${studyTags}&_tag=${joinedTag}&status=completed&_summary=count`;
+}
+
+/**
+ * Builds the FHIR-relative joined-participant count path for study ids.
+ *
+ * @param studyIds - Research study ids to include.
+ * @returns The relative QuestionnaireResponse `_summary=count` request path.
+ */
+export function studyJoinedCountQuery(studyIds: readonly string[]): string {
+  const studyTags = studyIds
+    .map(id => tagToken(FhirSystems.researchStudy, id))
+    .join(',');
+  const joinedTag = tagToken(FhirSystems.researchMilestone, STUDY_JOINED_CODE);
+  return `/QuestionnaireResponse?_tag=${studyTags}&_tag=${joinedTag}&status=completed&_summary=count`;
 }
 
 /**
@@ -507,7 +470,7 @@ export function useStudyCardCounts(
       const batchTag = tagToken(FhirSystems.researchBatch, batchId);
       list.push({
         key: 'responses',
-        url: `/fhir/QuestionnaireResponse?_tag=${batchTag}&status=completed&_summary=count`
+        url: `/QuestionnaireResponse?_tag=${batchTag}&status=completed&_summary=count`
       });
       if (includeCompletions) {
         const milestoneTag = tagToken(
@@ -516,12 +479,12 @@ export function useStudyCardCounts(
         );
         list.push({
           key: 'completions',
-          url: `/fhir/QuestionnaireResponse?_tag=${batchTag}&_tag=${milestoneTag}&status=completed&_summary=count`
+          url: `/QuestionnaireResponse?_tag=${batchTag}&_tag=${milestoneTag}&status=completed&_summary=count`
         });
       }
     }
     if (studyId) {
-      list.push({ key: 'participants', url: studyJoinedCountPath([studyId]) });
+      list.push({ key: 'participants', url: studyJoinedCountQuery([studyId]) });
     }
     return list;
   }, [batchId, includeCompletions, studyId]);
@@ -551,7 +514,7 @@ export function useStudyCardCounts(
       );
       if (isOffline()) return snapshot ?? empty;
       try {
-        const totals = await fetchCountBundle(requests, 'background');
+        const totals = await fetchCountBatch(requests, 'background');
         const totalOf = (key: string): number =>
           totals.find(entry => entry.key === key)?.total ?? 0;
         return {
@@ -570,7 +533,8 @@ export function useStudyCardCounts(
     responses: query.data?.responses ?? 0,
     completions: query.data?.completions ?? 0,
     participants: query.data?.participants ?? 0,
-    isPending: enabled && query.isPending
+    isPending: enabled && query.isPending,
+    isError: query.isError
   };
 }
 
