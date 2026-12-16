@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils';
-import { ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 interface ContentWrapperProps {
   className?: HTMLAnchorElement['className'];
@@ -7,9 +7,7 @@ interface ContentWrapperProps {
 }
 
 /**
- * Renders the main page content surface that overlaps the header band.
- * The negative margin pulls the content over the band so the top hairline
- * sits on the content's top edge.
+ * Renders the main page content surface below the app bar.
  *
  * @param props.className - Additional classes merged onto the root element.
  * @param props.children - Content rendered inside the wrapper.
@@ -22,7 +20,7 @@ export default function ContentWraper({
   return (
     <div
       className={cn(
-        'border-border bg-background mt-[-24px] min-h-screen overflow-x-clip rounded-b-[16px] border-t pb-20 md:pb-8',
+        'bg-background min-h-screen overflow-x-clip pb-20 md:pb-8',
         className
       )}
     >

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import ContentWraper from '../content-wraper';
 
 describe('ContentWraper', () => {
-  it('uses the background token with a top hairline and no bg-white', () => {
+  it('renders without a negative top margin, top border or rounded bottom corners', () => {
     const { container } = render(
       <ContentWraper>
         <p>content</p>
@@ -12,22 +12,24 @@ describe('ContentWraper', () => {
 
     const root = container.firstElementChild;
     expect(root).not.toBeNull();
-    expect(root).toHaveClass('bg-background');
-    expect(root).toHaveClass('border-t');
-    expect(root).toHaveClass('border-border');
-    expect(root).not.toHaveClass('bg-white');
+    expect(root).not.toHaveClass('mt-[-24px]');
+    expect(root).not.toHaveClass('border-t');
+    expect(root).not.toHaveClass('rounded-b-[16px]');
   });
 
-  it('keeps pb-20 for phones and adds md:pb-8', () => {
+  it('keeps bg-background, min-h-screen and bottom padding and merges an extra className', () => {
     const { container } = render(
-      <ContentWraper>
+      <ContentWraper className='custom-class'>
         <p>content</p>
       </ContentWraper>
     );
 
     const root = container.firstElementChild;
+    expect(root).toHaveClass('bg-background');
+    expect(root).toHaveClass('min-h-screen');
     expect(root).toHaveClass('pb-20');
     expect(root).toHaveClass('md:pb-8');
+    expect(root).toHaveClass('custom-class');
   });
 
   it('uses overflow-x-clip and not overflow-x-hidden', () => {
