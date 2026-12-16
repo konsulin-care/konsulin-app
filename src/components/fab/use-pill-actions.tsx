@@ -17,21 +17,8 @@ import AddAssessmentDrawer from '../add-assessment-drawer';
 import AddLocationDrawer from '../add-location-drawer';
 import RegisterPractitionerDrawer from '../register-practitioner-drawer';
 import ScreeningDrawer from '../screening-drawer';
-import {
-  adminPills,
-  patientPills,
-  practitionerPills,
-  researcherPills
-} from './pills';
+import { getRolePills } from './pills';
 import type { Pill } from './types';
-
-/** Get the appropriate set of pills for the user's role. */
-function getRolePills(roleName: string | undefined): Pill[] {
-  if (roleName === Roles.ClinicAdmin) return adminPills;
-  if (roleName === Roles.Practitioner) return practitionerPills;
-  if (roleName === Roles.Researcher) return researcherPills;
-  return patientPills;
-}
 
 /** Redirect guest users to auth with intent cookie. */
 function redirectGuestIfNeeded(pill: Pill, isGuest: boolean): boolean {

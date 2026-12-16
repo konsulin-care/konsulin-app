@@ -1,3 +1,4 @@
+import { Roles } from '@/constants/roles';
 import {
   BookText,
   Calendar,
@@ -89,6 +90,14 @@ export const practitionerPills: Pill[] = [
     action: 'navigate'
   }
 ];
+
+/** Get the appropriate set of pills for the user's role. */
+export function getRolePills(roleName: string | undefined): Pill[] {
+  if (roleName === Roles.ClinicAdmin) return adminPills;
+  if (roleName === Roles.Practitioner) return practitionerPills;
+  if (roleName === Roles.Researcher) return researcherPills;
+  return patientPills;
+}
 
 /** Speed-dial pills for clinic admin role. */
 export const adminPills: Pill[] = [
