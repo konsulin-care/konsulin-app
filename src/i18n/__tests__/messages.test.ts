@@ -14,6 +14,35 @@ const id = createTranslator({
 
 const SHARED_KEYS = ['open_menu', 'close_menu', 'delete_count'] as const;
 
+const HEADER_KEYS = [
+  'breadcrumb',
+  'show_path',
+  'back_to',
+  'leave_unsaved',
+  'title_assessment_result',
+  'title_soap_report',
+  'title_journaling',
+  'title_manage_practitioners',
+  'title_clinic',
+  'title_record_detail',
+  'title_notes_from',
+  'title_edit_record',
+  'title_new_study',
+  'title_edit_study',
+  'title_session',
+  'subtitle_greeting',
+  'subtitle_studies',
+  'subtitle_sessions',
+  'subtitle_records',
+  'subtitle_assessments',
+  'subtitle_clinics',
+  'subtitle_locations',
+  'subtitle_questions',
+  'subtitle_sessions_today',
+  'subtitle_batches',
+  'subtitle_step'
+] as const;
+
 describe('page-header messages', () => {
   it('interpolates delete_count in both locales', () => {
     expect(en('page-header.delete_count', { count: 3 })).toBe('Delete (3)');
@@ -28,5 +57,30 @@ describe('page-header messages', () => {
       expect(enKeys).toContain(key);
       expect(idKeys).toContain(key);
     }
+  });
+
+  it('defines every header key in both locales', () => {
+    const enKeys = Object.keys(enPageHeader);
+    const idKeys = Object.keys(idPageHeader);
+
+    for (const key of HEADER_KEYS) {
+      expect(enKeys).toContain(key);
+      expect(idKeys).toContain(key);
+    }
+  });
+
+  it('formats subtitle_studies plurals', () => {
+    expect(en('page-header.subtitle_studies', { count: 1 })).toBe('1 study');
+    expect(en('page-header.subtitle_studies', { count: 3 })).toBe('3 studies');
+    expect(id('page-header.subtitle_studies', { count: 3 })).toBe('3 studi');
+  });
+
+  it('formats subtitle_step in both locales', () => {
+    expect(en('page-header.subtitle_step', { current: 2, total: 4 })).toBe(
+      'Step 2 of 4'
+    );
+    expect(id('page-header.subtitle_step', { current: 2, total: 4 })).toBe(
+      'Langkah 2 dari 4'
+    );
   });
 });
