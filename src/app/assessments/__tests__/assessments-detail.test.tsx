@@ -2,7 +2,21 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/i18n', () => ({
-  useTranslations: vi.fn(() => (key: string) => key)
+  useTranslations: vi.fn(
+    (namespace?: string) =>
+      (key: string, params?: Record<string, string | number>) => {
+        if (namespace === 'page-header') {
+          if (key === 'subtitle_questions') {
+            return `${Number(params?.count ?? 0)} questions`;
+          }
+          const pageHeader: Record<string, string> = {
+            pill_self_checkup: 'Self Checkup'
+          };
+          return pageHeader[key] ?? key;
+        }
+        return key;
+      }
+  )
 }));
 
 vi.mock('@/context/auth/authContext', () => ({
@@ -21,12 +35,28 @@ vi.mock('next/navigation', () => ({
   useSearchParams: vi.fn(() => new URLSearchParams('id=phq-9'))
 }));
 
-vi.mock('@/components/page-header', () => ({
-  __esModule: true,
-  default: ({ pageIndicator }: { pageIndicator?: string }) => (
-    <div data-testid='page-header'>{pageIndicator}</div>
-  )
-}));
+vi.mock('@/components/app-bar', async () => {
+  const { useNavTitle } = await import('@/components/app-bar/nav-title');
+  return {
+    AppBar: ({
+      title,
+      subtitle,
+      parents
+    }: {
+      title: string;
+      subtitle?: string;
+      parents?: unknown[];
+    }) => (
+      <header
+        data-testid='app-bar'
+        data-title={title}
+        data-subtitle={subtitle ?? ''}
+        data-parents={JSON.stringify(parents ?? [])}
+      />
+    ),
+    useNavTitle
+  };
+});
 
 vi.mock('@/components/general/fhir-forms-renderer', () => ({
   __esModule: true,
@@ -44,7 +74,8 @@ const QUESTIONNAIRE_RESOURCE = {
   resourceType: 'Questionnaire',
   id: 'phq-9',
   title: 'PHQ-9',
-  status: 'active'
+  status: 'active',
+  item: [{ linkId: '1' }, { linkId: '2' }]
 } as const;
 
 describe('resolveDetailPageTitle', () => {
@@ -104,5 +135,16 @@ describe('AssessmentsDetail layout', () => {
     await waitFor(() =>
       expect(screen.getByTestId('fhir-forms-renderer')).toBeInTheDocument()
     );
+  });
+
+  it('renders title, question-count subtitle and assessments parent', async () => {
+    render(<AssessmentsDetail />);
+
+    const appBar = await screen.findByTestId('app-bar');
+    expect(appBar).toHaveAttribute('data-title', 'PHQ-9');
+    expect(appBar).toHaveAttribute('data-subtitle', '2 questions');
+    expect(JSON.parse(appBar.getAttribute('data-parents') ?? '[]')).toEqual([
+      { label: 'Self Checkup', href: '/assessments' }
+    ]);
   });
 });

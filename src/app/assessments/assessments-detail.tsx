@@ -1,10 +1,10 @@
 /* eslint-disable complexity */
 'use client';
 
+import { AppBar, useNavTitle } from '@/components/app-bar';
 import ContentWraper from '@/components/general/content-wraper';
 import EmptyState from '@/components/general/empty-state';
 import { LoadingSpinnerIcon } from '@/components/icons';
-import PageHeader from '@/components/page-header';
 import PageLayout from '@/components/page-layout';
 import { Roles } from '@/constants/roles';
 import { useAuth } from '@/context/auth/authContext';
@@ -38,9 +38,30 @@ export function resolveDetailPageTitle(
   return questionnaire?.[0]?.resource?.title ?? questionnaireIdLabel(id);
 }
 
+/**
+ * Read the number of questions from the loaded questionnaire payload.
+ *
+ * @param data - Questionnaire bundle entries or a bare resource.
+ * @returns Question count, or undefined when unavailable.
+ */
+function readQuestionCount(data: unknown): number | undefined {
+  if (Array.isArray(data)) {
+    const first = data[0] as
+      { resource?: { item?: readonly unknown[] } } | undefined;
+    return first?.resource?.item?.length;
+  }
+  if (data && typeof data === 'object' && 'item' in data) {
+    const items = (data as { item?: unknown }).item;
+    return Array.isArray(items) ? items.length : undefined;
+  }
+  return undefined;
+}
+
 /** Assessment detail page: loads and renders a FHIR Questionnaire via AEHRC forms. */
 export default function AssessmentsDetail() {
   const t = useTranslations('assessment');
+  const tHeader = useTranslations('page-header');
+  const assessmentsLabel = useNavTitle('/assessments', 'assessment_center');
   const searchParams = useSearchParams();
   const id = searchParams.get('id') ?? '';
   const { state: authState, isLoading: isAuthLoading } = useAuth();
@@ -73,6 +94,15 @@ export default function AssessmentsDetail() {
     questionnaireIsLoading || isAuthLoading || isPatientListLoading;
   const title = isLoading ? '' : resolveDetailPageTitle(questionnaire, id);
   const questionnaireResource = questionnaire?.[0]?.resource;
+  const hasQuestionnaire = Array.isArray(questionnaire)
+    ? questionnaire.length > 0
+    : Boolean(questionnaire);
+  const subtitle = hasQuestionnaire
+    ? tHeader('subtitle_questions', {
+        count: readQuestionCount(questionnaire) ?? 0
+      })
+    : undefined;
+  const parents = [{ label: assessmentsLabel, href: '/assessments' }];
 
   /** Renders loading state, empty state, or the Questionnaire form with participant selector. */
   const renderContent = () => {
@@ -126,7 +156,7 @@ export default function AssessmentsDetail() {
 
   return (
     <PageLayout variant='wide'>
-      <PageHeader pageIndicator={title} />
+      <AppBar title={title} subtitle={subtitle} parents={parents} />
       <ContentWraper className='pt-4'>
         <div className='grid gap-6 p-4 lg:grid-cols-3'>
           <div

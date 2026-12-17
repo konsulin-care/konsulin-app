@@ -7,13 +7,27 @@ const { rendererInstances } = vi.hoisted(() => ({
 }));
 
 vi.mock('@/i18n', () => ({
-  useTranslations: vi.fn(() => (key: string) => {
-    const translations: Record<string, string> = {
-      not_found: 'Questionnaire not found',
-      select_patient: 'Select patient'
-    };
-    return translations[key] ?? key;
-  })
+  useTranslations: vi.fn(
+    (namespace?: string) =>
+      (key: string, params?: Record<string, string | number>) => {
+        if (namespace === 'page-header') {
+          if (key === 'subtitle_questions') {
+            const count = Number(params?.count ?? 0);
+            return count === 1 ? '1 question' : `${count} questions`;
+          }
+          const pageHeader: Record<string, string> = {
+            pill_self_checkup: 'Self Checkup',
+            assessment_center: 'Assessment Center'
+          };
+          return pageHeader[key] ?? key;
+        }
+        const translations: Record<string, string> = {
+          not_found: 'Questionnaire not found',
+          select_patient: 'Select patient'
+        };
+        return translations[key] ?? key;
+      }
+  )
 }));
 
 vi.mock('@/context/auth/authContext', () => ({
@@ -74,12 +88,28 @@ vi.mock('@/components/icons', () => ({
   )
 }));
 
-vi.mock('@/components/page-header', () => ({
-  __esModule: true,
-  default: ({ pageIndicator }: { pageIndicator?: string }) => (
-    <div data-testid='page-header'>{pageIndicator ?? 'Header'}</div>
-  )
-}));
+vi.mock('@/components/app-bar', async () => {
+  const { useNavTitle } = await import('@/components/app-bar/nav-title');
+  return {
+    AppBar: ({
+      title,
+      subtitle,
+      parents
+    }: {
+      title: string;
+      subtitle?: string;
+      parents?: unknown[];
+    }) => (
+      <header
+        data-testid='app-bar'
+        data-title={title}
+        data-subtitle={subtitle ?? ''}
+        data-parents={JSON.stringify(parents ?? [])}
+      />
+    ),
+    useNavTitle
+  };
+});
 
 vi.mock('@/components/general/fhir-forms-renderer', async () => {
   const React = await import('react');
@@ -210,7 +240,30 @@ describe('AssessmentsDetail', () => {
     expect(screen.getByText('Questionnaire not found')).toBeDefined();
   });
 
-  it('renders page header with title when questionnaire loads', async () => {
+  it('titles the app bar with the questionnaire title and question count', async () => {
+    vi.mocked(useQuestionnaire).mockReturnValue({
+      data: [
+        {
+          resource: {
+            id: 'q-123',
+            resourceType: 'Questionnaire',
+            title: 'Anxiety Test',
+            item: [{ linkId: '1' }, { linkId: '2' }, { linkId: '3' }]
+          }
+        }
+      ],
+      isLoading: false
+    } as unknown as ReturnType<typeof useQuestionnaire>);
+
+    render(<AssessmentsDetail />, { wrapper });
+    await waitForLoad();
+
+    const appBar = screen.getByTestId('app-bar');
+    expect(appBar).toHaveAttribute('data-title', 'Anxiety Test');
+    expect(appBar).toHaveAttribute('data-subtitle', '3 questions');
+  });
+
+  it('sets a single /assessments parent using the sidebar label', async () => {
     vi.mocked(useQuestionnaire).mockReturnValue({
       data: [
         {
@@ -227,8 +280,11 @@ describe('AssessmentsDetail', () => {
     render(<AssessmentsDetail />, { wrapper });
     await waitForLoad();
 
-    // The FHIR forms renderer is lazy-loaded — we just check header renders
-    expect(screen.getByTestId('page-header')).toBeDefined();
+    expect(
+      JSON.parse(
+        screen.getByTestId('app-bar').getAttribute('data-parents') ?? '[]'
+      )
+    ).toEqual([{ label: 'Self Checkup', href: '/assessments' }]);
   });
 
   it('passes the auth fhirId as patientId for a Patient-role user', async () => {
