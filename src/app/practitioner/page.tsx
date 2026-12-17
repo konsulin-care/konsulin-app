@@ -1,7 +1,8 @@
 'use client';
 
+import { AppBar, useNavTitle, type Crumb } from '@/components/app-bar';
+import ContentWraper from '@/components/general/content-wraper';
 import { LoadingSpinnerIcon } from '@/components/icons';
-import PageHeader from '@/components/page-header';
 import { Roles } from '@/constants/roles';
 import { useAuth } from '@/context/auth/authContext';
 import { useTranslations } from '@/i18n';
@@ -23,6 +24,8 @@ const RecommendationCardStack = dynamic(
 /** Practitioner page — role-aware listing and detail dispatch. */
 export default function Practitioner() {
   const t = useTranslations('common');
+  const tHeader = useTranslations('page-header');
+  const navTitle = useNavTitle('/practitioner', 'title_manage_practitioners');
   const searchParams = useSearchParams();
   const router = useRouter();
   const id = searchParams.get('id') ?? '';
@@ -149,21 +152,27 @@ export default function Practitioner() {
     return <PractitionerRoleManagementShell practitionerRoleId={id} />;
   };
 
-  let pageTitle: string | undefined;
-  if (role === Roles.Patient && id) {
-    pageTitle = t('practitioner.view_provided_services');
-  } else if (id) {
-    pageTitle = t('practitioner.manage_practitioner');
-  } else {
-    pageTitle = 'Manage Practitioners';
+  let title = navTitle;
+  let subtitle: string | undefined = tHeader('subtitle_locations', {
+    count: workingLocations.length
+  });
+  let parents: readonly Crumb[] | undefined;
+  if (id) {
+    subtitle = undefined;
+    if (role === Roles.Patient) {
+      title = t('practitioner.view_provided_services');
+      parents = [{ label: tHeader('book_session'), href: '/clinic' }];
+    } else {
+      title = t('practitioner.manage_practitioner');
+    }
   }
 
   return (
     <>
-      <PageHeader pageIndicator={pageTitle} />
-      <div className='bg-card mt-[-24px] flex grow flex-col rounded-[16px] p-4'>
+      <AppBar title={title} subtitle={subtitle} parents={parents} />
+      <ContentWraper className='flex grow flex-col p-4'>
         {id ? renderDetail() : renderListing()}
-      </div>
+      </ContentWraper>
     </>
   );
 }

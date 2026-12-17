@@ -89,11 +89,28 @@ vi.mock('@/components/icons', () => ({
   )
 }));
 
-vi.mock('@/components/page-header', () => ({
-  default: ({ pageIndicator }: any) => (
-    <div data-testid='mock-page-header'>{pageIndicator}</div>
-  )
-}));
+vi.mock('@/components/app-bar', async () => {
+  const { useNavTitle } = await import('@/components/app-bar/nav-title');
+  return {
+    AppBar: ({
+      title,
+      subtitle,
+      parents
+    }: {
+      title: string;
+      subtitle?: string;
+      parents?: unknown[];
+    }) => (
+      <header
+        data-testid='app-bar'
+        data-title={title}
+        data-subtitle={subtitle ?? ''}
+        data-parents={JSON.stringify(parents ?? [])}
+      />
+    ),
+    useNavTitle
+  };
+});
 
 vi.mock('@/components/practitioner/practitioner-card', () => ({
   PractitionerCard: ({ practitionerName, practitionerRoleId }: any) => (
@@ -156,10 +173,17 @@ vi.mock('next/image', () => ({
 
 vi.mock('lucide-react', () => ({
   ArrowRightIcon: () => <svg data-testid='mock-arrow-right' />,
+  BookText: () => <svg data-testid='mock-book-text' />,
+  Calendar: () => <svg data-testid='mock-calendar' />,
   CalendarDaysIcon: () => <svg data-testid='mock-calendar-days' />,
+  ClipboardClock: () => <svg data-testid='mock-clipboard-clock' />,
+  FlaskConical: () => <svg data-testid='mock-flask-conical' />,
+  Form: () => <svg data-testid='mock-form' />,
   HeartPulse: () => <svg data-testid='mock-heart-pulse' />,
   HospitalIcon: () => <svg data-testid='mock-hospital' />,
-  SearchIcon: () => <svg data-testid='mock-search-icon' />
+  MapPin: () => <svg data-testid='mock-map-pin' />,
+  SearchIcon: () => <svg data-testid='mock-search-icon' />,
+  UserPlus: () => <svg data-testid='mock-user-plus' />
 }));
 
 vi.mock('@/app/practitioner/practitioner-availability', () => ({

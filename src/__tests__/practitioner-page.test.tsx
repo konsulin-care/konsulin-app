@@ -93,11 +93,28 @@ vi.mock('@/components/icons', () => ({
   LoadingSpinnerIcon: () => <svg data-testid='mock-loading-spinner' />
 }));
 
-vi.mock('@/components/page-header', () => ({
-  default: ({ pageIndicator }: any) => (
-    <div data-testid='mock-page-header'>{pageIndicator}</div>
-  )
-}));
+vi.mock('@/components/app-bar', async () => {
+  const { useNavTitle } = await import('@/components/app-bar/nav-title');
+  return {
+    AppBar: ({
+      title,
+      subtitle,
+      parents
+    }: {
+      title: string;
+      subtitle?: string;
+      parents?: unknown[];
+    }) => (
+      <header
+        data-testid='app-bar'
+        data-title={title}
+        data-subtitle={subtitle ?? ''}
+        data-parents={JSON.stringify(parents ?? [])}
+      />
+    ),
+    useNavTitle
+  };
+});
 
 vi.mock('@/app/practitioner/role-management-shell', () => ({
   default: ({ practitionerRoleId }: any) => (
@@ -156,10 +173,11 @@ describe('Practitioner page – detail (admin) mode', () => {
     );
   });
 
-  it('passes the correct page header for detail mode', () => {
+  it('titles the app bar for detail mode', () => {
     render(<Practitioner />);
 
-    expect(screen.getByTestId('mock-page-header')).toHaveTextContent(
+    expect(screen.getByTestId('app-bar')).toHaveAttribute(
+      'data-title',
       'Manage Practitioner'
     );
   });
@@ -177,12 +195,14 @@ describe('Practitioner page – detail (patient) mode', () => {
     });
   });
 
-  it('shows View Provided Services page indicator for patient detail', () => {
+  it('titles the app bar with the provided-services title and links to clinic for patient detail', () => {
     mockSearchParams.set('id', 'role-123');
     render(<Practitioner />);
 
-    expect(screen.getByTestId('mock-page-header')).toHaveTextContent(
-      'View Provided Services'
-    );
+    const appBar = screen.getByTestId('app-bar');
+    expect(appBar).toHaveAttribute('data-title', 'View Provided Services');
+    expect(JSON.parse(appBar.getAttribute('data-parents') ?? '[]')).toEqual([
+      { label: 'Schedule a Session', href: '/clinic' }
+    ]);
   });
 });

@@ -10,7 +10,16 @@ const { routerPush } = vi.hoisted(() => ({ routerPush: vi.fn() }));
 vi.mock('@/i18n', async () => {
   const { createUseTranslationsMock } =
     await import('@/i18n/__tests__/test-messages');
-  return { useTranslations: createUseTranslationsMock() };
+  const base = createUseTranslationsMock();
+  return {
+    useTranslations: (namespace?: string) => {
+      const t = base(namespace);
+      return (key: string, values?: Record<string, string | number>) =>
+        key === 'subtitle_locations'
+          ? `${values?.count ?? 0} locations`
+          : t(key, values);
+    }
+  };
 });
 vi.mock('next/navigation', () => ({
   useSearchParams: vi.fn(),
@@ -65,11 +74,28 @@ vi.mock('@/components/practitioner/practitioner-card', () => ({
   )
 }));
 
-vi.mock('@/components/page-header', () => ({
-  default: ({ pageIndicator }: { pageIndicator: string }) => (
-    <div data-testid='page-header'>{pageIndicator}</div>
-  )
-}));
+vi.mock('@/components/app-bar', async () => {
+  const { useNavTitle } = await import('@/components/app-bar/nav-title');
+  return {
+    AppBar: ({
+      title,
+      subtitle,
+      parents
+    }: {
+      title: string;
+      subtitle?: string;
+      parents?: unknown[];
+    }) => (
+      <header
+        data-testid='app-bar'
+        data-title={title}
+        data-subtitle={subtitle ?? ''}
+        data-parents={JSON.stringify(parents ?? [])}
+      />
+    ),
+    useNavTitle
+  };
+});
 
 vi.mock('@/components/general/empty-state', () => ({
   default: ({ title, subtitle }: { title?: string; subtitle?: string }) => (
@@ -227,12 +253,39 @@ describe('Practitioner page — filters', () => {
     });
   });
 
-  it('shows PageHeader with Manage Practitioners in listing mode', () => {
+  it('titles the app bar with the sidebar availability label, subtitles with the working location count and has no parents for a practitioner', () => {
+    mockUseAuth.mockReturnValue({
+      isLoading: false,
+      state: {
+        isAuthenticated: true,
+        userInfo: { role_name: Roles.Practitioner, fhirId: 'prac-1' }
+      },
+      dispatch: vi.fn()
+    });
+    mockUseGetPractitionerRoleWorkingLocations.mockReturnValue({
+      data: [
+        {
+          practitionerRole: { id: 'role-1', availableTime: [] },
+          location: { name: 'Clinic A' },
+          healthcareServices: []
+        },
+        {
+          practitionerRole: { id: 'role-2', availableTime: [] },
+          location: { name: 'Clinic B' },
+          healthcareServices: []
+        }
+      ],
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn()
+    } as unknown as ReturnType<typeof useGetPractitionerRoleWorkingLocations>);
+
     render(<PractitionerPage />, { wrapper: Wrapper });
 
-    expect(screen.getByTestId('page-header')).toHaveTextContent(
-      'Manage Practitioners'
-    );
+    const appBar = screen.getByTestId('app-bar');
+    expect(appBar).toHaveAttribute('data-title', 'Set Availability');
+    expect(appBar).toHaveAttribute('data-subtitle', '2 locations');
+    expect(appBar).toHaveAttribute('data-parents', '[]');
   });
 
   it('shows Manage Practitioner header in detail mode for admin', () => {
@@ -242,7 +295,8 @@ describe('Practitioner page — filters', () => {
 
     render(<PractitionerPage />, { wrapper: Wrapper });
 
-    expect(screen.getByTestId('page-header')).toHaveTextContent(
+    expect(screen.getByTestId('app-bar')).toHaveAttribute(
+      'data-title',
       'Manage Practitioner'
     );
     expect(screen.getByTestId('role-management-shell')).toBeDefined();
@@ -263,9 +317,11 @@ describe('Practitioner page — filters', () => {
 
     render(<PractitionerPage />, { wrapper: Wrapper });
 
-    expect(screen.getByTestId('page-header')).not.toHaveTextContent(
-      'Manage Practitioner'
-    );
+    const appBar = screen.getByTestId('app-bar');
+    expect(appBar).toHaveAttribute('data-title', 'View Provided Services');
+    expect(JSON.parse(appBar.getAttribute('data-parents') ?? '[]')).toEqual([
+      { label: 'Schedule a Session', href: '/clinic' }
+    ]);
     expect(screen.getByTestId('patient-detail')).toBeDefined();
     // Hook is called unconditionally but with empty identifier, so the
     // underlying query (enabled: Boolean) never fires for Patient.

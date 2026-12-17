@@ -89,24 +89,28 @@ vi.mock('@/components/icons', () => ({
   )
 }));
 
-// PageHeader mock that exposes backRoute for testing
-vi.mock('@/components/page-header', () => ({
-  default: ({
-    pageIndicator,
-    backRoute
-  }: {
-    pageIndicator?: string;
-    backRoute?: string;
-  }) => (
-    <div
-      data-testid='mock-page-header'
-      data-back-route={backRoute ?? ''}
-      data-indicator={pageIndicator}
-    >
-      {pageIndicator}
-    </div>
-  )
-}));
+vi.mock('@/components/app-bar', async () => {
+  const { useNavTitle } = await import('@/components/app-bar/nav-title');
+  return {
+    AppBar: ({
+      title,
+      subtitle,
+      parents
+    }: {
+      title: string;
+      subtitle?: string;
+      parents?: unknown[];
+    }) => (
+      <header
+        data-testid='app-bar'
+        data-title={title}
+        data-subtitle={subtitle ?? ''}
+        data-parents={JSON.stringify(parents ?? [])}
+      />
+    ),
+    useNavTitle
+  };
+});
 
 vi.mock('@/components/practitioner/practitioner-card', () => ({
   PractitionerCard: ({
@@ -142,7 +146,7 @@ function createWrapper() {
   );
 }
 
-describe('Practitioner page - backRoute behavior', () => {
+describe('Practitioner page - app bar parents', () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
@@ -176,7 +180,7 @@ describe('Practitioner page - backRoute behavior', () => {
     });
   });
 
-  it('does NOT pass backRoute in detail mode (with id)', async () => {
+  it('has no parents in detail mode (with id) for an admin', async () => {
     vi.mocked(useSearchParams).mockReturnValue(
       new URLSearchParams('id=role-123') as unknown as ReturnType<
         typeof useSearchParams
@@ -186,15 +190,15 @@ describe('Practitioner page - backRoute behavior', () => {
     render(<Practitioner />, { wrapper: createWrapper() });
 
     await waitFor(() => {
-      expect(screen.getByTestId('mock-page-header')).toBeInTheDocument();
+      expect(screen.getByTestId('app-bar')).toBeInTheDocument();
     });
 
-    const header = screen.getByTestId('mock-page-header');
-    expect(header).toHaveAttribute('data-back-route', '');
-    expect(header).toHaveAttribute('data-indicator', 'Manage Practitioner');
+    const appBar = screen.getByTestId('app-bar');
+    expect(appBar).toHaveAttribute('data-title', 'Manage Practitioner');
+    expect(appBar).toHaveAttribute('data-parents', '[]');
   });
 
-  it('does NOT pass backRoute in listing mode (without id)', async () => {
+  it('has no parents in listing mode (without id)', async () => {
     vi.mocked(useSearchParams).mockReturnValue(
       new URLSearchParams('') as unknown as ReturnType<typeof useSearchParams>
     );
@@ -202,11 +206,11 @@ describe('Practitioner page - backRoute behavior', () => {
     render(<Practitioner />, { wrapper: createWrapper() });
 
     await waitFor(() => {
-      expect(screen.getByTestId('mock-page-header')).toBeInTheDocument();
+      expect(screen.getByTestId('app-bar')).toBeInTheDocument();
     });
 
-    const header = screen.getByTestId('mock-page-header');
-    expect(header).toHaveAttribute('data-back-route', '');
-    expect(header).toHaveAttribute('data-indicator', 'Manage Practitioners');
+    const appBar = screen.getByTestId('app-bar');
+    expect(appBar).toHaveAttribute('data-title', 'Manage practitioners');
+    expect(appBar).toHaveAttribute('data-parents', '[]');
   });
 });
