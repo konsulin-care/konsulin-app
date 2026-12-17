@@ -84,6 +84,7 @@ Agentic contributions MUST NOT introduce:
 - Testing guide: READ `@docs/agents/testing.md`
 - FAB transformation patterns: READ `@docs/agents/fab-patterns.md`
 - Page action bar patterns: READ `@docs/agents/action-bar-patterns.md`
+- App bar patterns: READ `@docs/agents/app-bar-patterns.md`
 - Design tokens: READ `@docs/agents/design-tokens.md`
 - Design tokens theme block: READ `@docs/agents/design-tokens-theme.md`
 - Frontend auth guards: READ `@src/components/auth/AGENTS.md`

@@ -66,7 +66,7 @@ clinic admins keep the dashboard home.
 
 | Decision                         | ADR                                                                           |
 | -------------------------------- | ----------------------------------------------------------------------------- |
-| Responsive app shell             | `@docs/ADR/031-responsive-app-shell.md`                                       |
+| Responsive app shell + app bar   | `@docs/ADR/031-responsive-app-shell.md`, `@docs/ADR/044-sticky-app-bar.md`    |
 | Research home + action bar       | `@docs/ADR/032-research-home-shell.md`                                        |
 | Study metadata mapping           | `@docs/ADR/033-study-metadata.md`                                             |
 | Primary action button per screen | `@docs/ADR/034-primary-action-button.md`                                      |
