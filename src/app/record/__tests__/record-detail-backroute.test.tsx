@@ -9,7 +9,12 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/i18n', async () => {
   const { createUseTranslationsMock } =
     await import('@/i18n/__tests__/test-messages');
-  return { useTranslations: createUseTranslationsMock() };
+  return {
+    useTranslations: createUseTranslationsMock(),
+    useFormatter: () => ({
+      dateTime: (date: Date) => date.toISOString().slice(0, 10)
+    })
+  };
 });
 vi.mock('@/hooks/useRecordDetail', () => ({
   useRecordDetail: vi.fn()
@@ -26,11 +31,22 @@ vi.mock('@/app/record/record-soap', () => ({
 vi.mock('@/app/record/record-journal', () => ({
   default: () => <div data-testid='mock-record-journal'>Journal</div>
 }));
-vi.mock('@/components/page-header', () => ({
-  default: (props: { backRoute?: string }) => (
-    <div data-testid='mock-page-header' data-back-route={props.backRoute ?? ''}>
-      Header
-    </div>
+vi.mock('@/components/app-bar', () => ({
+  AppBar: ({
+    title,
+    subtitle,
+    parents
+  }: {
+    title: string;
+    subtitle?: string;
+    parents?: readonly { label?: string; href: string }[];
+  }) => (
+    <header
+      data-testid='app-bar'
+      data-title={title}
+      data-subtitle={subtitle ?? ''}
+      data-parents={JSON.stringify(parents ?? [])}
+    />
   )
 }));
 vi.mock('@/context/fabContext', () => ({
@@ -42,7 +58,7 @@ import { useFab } from '@/context/fabContext';
 import { useRecordDetail } from '@/hooks/useRecordDetail';
 import RecordDetail from '../record-detail';
 
-describe('RecordDetail - backRoute prop', () => {
+describe('RecordDetail - parents prop', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(useAuth).mockReturnValue({
@@ -52,10 +68,6 @@ describe('RecordDetail - backRoute prop', () => {
       },
       isLoading: false
     } as unknown as never);
-  });
-
-  it('passes backRoute prop to PageHeader when provided', () => {
-    const mockDispatch = vi.fn();
     vi.mocked(useRecordDetail).mockReturnValue({
       data: {
         resourceType: 'Observation',
@@ -67,40 +79,31 @@ describe('RecordDetail - backRoute prop', () => {
     } as unknown as never);
     vi.mocked(useFab).mockReturnValue({
       state: { action: null, selection: null, menu: null, panelOpen: false },
-      dispatch: mockDispatch
+      dispatch: vi.fn()
     } as unknown as never);
+  });
 
+  it('renders the app bar with parents and translated title', () => {
+    const parents = [
+      { label: 'Personal Health Records', href: '/record?id=pat-2' }
+    ];
     render(
       <RecordDetail
         resourceType='Observation'
         resourceId='obs-1'
-        backRoute='/record?id=pat-2'
+        parents={parents}
       />
     );
 
-    const pageHeader = screen.getByTestId('mock-page-header');
-    expect(pageHeader.dataset.backRoute).toBe('/record?id=pat-2');
+    const header = screen.getByTestId('app-bar');
+    expect(header.dataset.parents).toBe(JSON.stringify(parents));
+    expect(header.dataset.title).toBe('Record detail');
   });
 
-  it('passes empty backRoute to PageHeader when not provided', () => {
-    const mockDispatch = vi.fn();
-    vi.mocked(useRecordDetail).mockReturnValue({
-      data: {
-        resourceType: 'Observation',
-        id: 'obs-1',
-        code: { coding: [{ system: 'https://loinc.org', code: '51855-5' }] }
-      },
-      isLoading: false,
-      error: null
-    } as unknown as never);
-    vi.mocked(useFab).mockReturnValue({
-      state: { action: null, selection: null, menu: null, panelOpen: false },
-      dispatch: mockDispatch
-    } as unknown as never);
-
+  it('renders the app bar with empty parents when not provided', () => {
     render(<RecordDetail resourceType='Observation' resourceId='obs-1' />);
 
-    const pageHeader = screen.getByTestId('mock-page-header');
-    expect(pageHeader.dataset.backRoute).toBe('');
+    const header = screen.getByTestId('app-bar');
+    expect(header.dataset.parents).toBe('[]');
   });
 });

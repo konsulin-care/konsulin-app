@@ -5,15 +5,23 @@ vi.mock('next/navigation', () => ({
   useSearchParams: vi.fn()
 }));
 
+vi.mock('@/i18n', async () => {
+  const { createUseTranslationsMock } =
+    await import('@/i18n/__tests__/test-messages');
+  return { useTranslations: createUseTranslationsMock() };
+});
+
 vi.mock('@/context/auth/authContext', () => ({
   useAuth: vi.fn()
 }));
 
 vi.mock('@/app/record/record-detail', () => ({
-  default: (props: { backRoute?: string }) => (
+  default: (props: {
+    parents?: readonly { label?: string; href: string }[];
+  }) => (
     <div
       data-testid='mock-record-detail'
-      data-back-route={props.backRoute ?? ''}
+      data-parents={JSON.stringify(props.parents ?? [])}
     >
       Detail
     </div>
@@ -80,7 +88,7 @@ describe('RecordPage - routing', () => {
     expect(screen.getByTestId(expected)).toBeInTheDocument();
   });
 
-  it('passes backRoute=/record for patient self-view (no id param)', () => {
+  it('passes parents for patient self-view (no id param)', () => {
     vi.mocked(useSearchParams).mockReturnValue(
       new URLSearchParams(
         'view=Observation/obs-1'
@@ -98,10 +106,12 @@ describe('RecordPage - routing', () => {
 
     render(<RecordPage />);
     const detail = screen.getByTestId('mock-record-detail');
-    expect(detail.dataset.backRoute).toBe('/record');
+    expect(JSON.parse(detail.dataset.parents ?? '[]')).toEqual([
+      { label: 'Personal Health Records', href: '/record' }
+    ]);
   });
 
-  it('passes backRoute=/record?id=pat-1 for practitioner view (with id param)', () => {
+  it('passes parents for practitioner view (with id param)', () => {
     vi.mocked(useSearchParams).mockReturnValue(
       new URLSearchParams(
         'id=pat-1&view=Observation/obs-1'
@@ -119,7 +129,10 @@ describe('RecordPage - routing', () => {
 
     render(<RecordPage />);
     const detail = screen.getByTestId('mock-record-detail');
-    expect(detail.dataset.backRoute).toBe('/record?id=pat-1');
+    expect(JSON.parse(detail.dataset.parents ?? '[]')).toEqual([
+      { label: 'View Schedule', href: '/schedule' },
+      { label: 'Personal Health Records', href: '/record?id=pat-1' }
+    ]);
   });
 
   it('shows NotFound when no patient context is available', () => {

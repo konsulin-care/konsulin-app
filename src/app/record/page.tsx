@@ -1,16 +1,34 @@
 'use client';
 
 import Notfound from '@/app/not-found';
+import { useNavTitle, type Crumb } from '@/components/app-bar';
 import { Roles } from '@/constants/roles';
 import { useAuth } from '@/context/auth/authContext';
+import { useTranslations } from '@/i18n';
 import { useSearchParams } from 'next/navigation';
 import RecordDetail from './record-detail';
 import RecordEdit from './record-edit';
 import RecordTimeline from './record-timeline';
 
-/** Compute the back route for the detail view. */
-function computeViewBackRoute(paramPatientId: string | null): string {
-  return paramPatientId ? `/record?id=${paramPatientId}` : '/record';
+/**
+ * Build the detail view's ancestor crumbs for the app bar.
+ *
+ * @param paramPatientId - Patient id from the query string, or null for self-view.
+ * @param recordLabel - Translated records label.
+ * @param scheduleLabel - Translated schedule label.
+ * @returns Ordered crumbs, root first.
+ */
+function buildDetailParents(
+  paramPatientId: string | null,
+  recordLabel: string,
+  scheduleLabel: string
+): Crumb[] {
+  const recordHref = paramPatientId
+    ? `/record?id=${paramPatientId}`
+    : '/record';
+  const recordCrumb: Crumb = { label: recordLabel, href: recordHref };
+  if (!paramPatientId) return [recordCrumb];
+  return [{ label: scheduleLabel, href: '/schedule' }, recordCrumb];
 }
 
 /** Compute the back route for the timeline view — /schedule when practitioner views patient record. */
@@ -32,6 +50,8 @@ function computeTimelineBackRoute(
 export default function RecordPage() {
   const searchParams = useSearchParams();
   const { state: authState, isLoading: isAuthLoading } = useAuth();
+  const t = useTranslations('common');
+  const scheduleLabel = useNavTitle('/schedule');
 
   const paramPatientId = searchParams.get('id');
   const view = searchParams.get('view');
@@ -47,13 +67,17 @@ export default function RecordPage() {
   // Detail view: requires patient context + view param
   if (patientId && view) {
     const [resourceType, resourceId] = view.split('/');
-    const viewBackRoute = computeViewBackRoute(paramPatientId);
+    const parents = buildDetailParents(
+      paramPatientId,
+      t('record.title'),
+      scheduleLabel
+    );
 
     return (
       <RecordDetail
         resourceType={resourceType ?? ''}
         resourceId={resourceId ?? ''}
-        backRoute={viewBackRoute}
+        parents={parents}
       />
     );
   }

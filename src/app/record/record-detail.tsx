@@ -1,12 +1,14 @@
 'use client';
 
 import Notfound from '@/app/not-found';
+import { AppBar, type Crumb } from '@/components/app-bar';
+import ContentWraper from '@/components/general/content-wraper';
 import ModalQr from '@/components/general/modal-qr';
 import { LoadingSpinnerIcon } from '@/components/icons';
-import PageHeader from '@/components/page-header';
 import { useAuth } from '@/context/auth/authContext';
 import { useFab } from '@/context/fabContext';
 import { useRecordDetail } from '@/hooks/useRecordDetail';
+import { useFormatter, useTranslations } from '@/i18n';
 import type { Money, Observation } from 'fhir/r4';
 import { PenLine, Repeat2, Share2, Sparkles, UsersIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -20,14 +22,13 @@ import {
 import {
   isPatientJournal,
   isSoapNote,
-  RESOURCE_RENDERERS,
-  RESOURCE_TITLES
+  RESOURCE_RENDERERS
 } from './record-renderers';
 import ReportPaymentDrawer from './report-payment-drawer';
 type Props = {
   readonly resourceType: string;
   readonly resourceId: string;
-  readonly backRoute?: string;
+  readonly parents?: readonly Crumb[];
 };
 
 /** Compute the display name from auth state. */
@@ -58,25 +59,35 @@ function PatientIdentityBar({
     </div>
   );
 }
-/** Resolve the page title using the resource type's title resolver, falling back to 'Detail'. */
-function computePageTitle(data: Record<string, unknown> | undefined): string {
-  if (!data) return 'Detail';
-  const resolver = RESOURCE_TITLES.get(data.resourceType as string);
-  return resolver ? resolver(data) : 'Detail';
+/** Resolve the record's effective or authored date string, when present. */
+function resolveRecordDate(
+  data: Record<string, unknown> | undefined
+): string | undefined {
+  const effective = data?.effectiveDateTime;
+  if (typeof effective === 'string') return effective;
+  const authored = data?.authored;
+  return typeof authored === 'string' ? authored : undefined;
 }
 /**
+ * Renders a record detail view with its app bar and resource renderer.
  *
+ * @param props.resourceType - FHIR resource type of the record.
+ * @param props.resourceId - FHIR resource identifier of the record.
+ * @param props.parents - Ancestor navigation crumbs for the app bar.
+ * @returns The record detail page.
  */
 export default function RecordDetail({
   resourceType,
   resourceId,
-  backRoute
+  parents
 }: Props) {
   const { data, isLoading, error } = useRecordDetail(
     resourceType,
     resourceId || null
   );
   const { state: authState } = useAuth();
+  const t = useTranslations('page-header');
+  const format = useFormatter();
 
   const [dynamicTitle, setDynamicTitle] = useState<string | null>(null);
   const [currentLocation, setCurrentLocation] = useState<string>('');
@@ -88,10 +99,8 @@ export default function RecordDetail({
   const { dispatch } = useFab();
 
   const handlePractitionerNameChange = useCallback((name: string) => {
-    setDynamicTitle(`Notes from ${name}`);
+    setDynamicTitle(name);
   }, []);
-
-  const pageTitle = useMemo(() => computePageTitle(data), [data]);
 
   // Capture current URL for sharing
   useEffect(() => {
@@ -219,6 +228,16 @@ export default function RecordDetail({
     return <Notfound />;
   }
 
+  const title = dynamicTitle
+    ? t('title_notes_from', { name: dynamicTitle })
+    : t('title_record_detail');
+  const recordDate = resolveRecordDate(data);
+  const parsedDate = recordDate ? new Date(recordDate) : null;
+  const subtitle =
+    parsedDate && !Number.isNaN(parsedDate.getTime())
+      ? format.dateTime(parsedDate, { dateStyle: 'medium' })
+      : undefined;
+
   /** Render the appropriate sub-component based on resource type. */
   const renderContent = (): ReactNode => {
     const renderer = RESOURCE_RENDERERS.get(data.resourceType as string);
@@ -237,14 +256,11 @@ export default function RecordDetail({
 
   return (
     <>
-      <PageHeader
-        pageIndicator={dynamicTitle ?? pageTitle}
-        backRoute={backRoute}
-      />
-      <div className='bg-card mt-[-24px] flex grow flex-col rounded-t-[16px] p-4'>
+      <AppBar title={title} subtitle={subtitle} parents={parents} />
+      <ContentWraper className='flex grow flex-col p-4'>
         <PatientIdentityBar authState={authState} />
         {renderContent()}
-      </div>
+      </ContentWraper>
       <ModalQr value={currentLocation} open={qrOpen} onOpenChange={setQrOpen} />
       {reportFee !== null && (
         <ReportPaymentDrawer

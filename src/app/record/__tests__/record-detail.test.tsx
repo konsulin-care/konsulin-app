@@ -16,6 +16,16 @@ vi.mock('next/navigation', () => ({
   usePathname: vi.fn(() => '/record'),
   useRouter: vi.fn(() => ({ back: vi.fn(), replace: vi.fn(), push: vi.fn() }))
 }));
+vi.mock('@/i18n', async () => {
+  const { createUseTranslationsMock } =
+    await import('@/i18n/__tests__/test-messages');
+  return {
+    useTranslations: createUseTranslationsMock(),
+    useFormatter: () => ({
+      dateTime: (date: Date) => date.toISOString().slice(0, 10)
+    })
+  };
+});
 vi.mock('@/hooks/useRecordDetail', () => ({ useRecordDetail: vi.fn() }));
 vi.mock('@/context/auth/authContext', () => ({ useAuth: vi.fn() }));
 vi.mock('@/app/not-found', () => ({
@@ -47,8 +57,23 @@ vi.mock('@/app/record/record-journal', () => ({
 vi.mock('@/app/record/record-condition', () => ({
   default: () => <div data-testid='mock-record-condition'>Condition</div>
 }));
-vi.mock('@/components/page-header', () => ({
-  default: () => <div data-testid='mock-page-header'>Header</div>
+vi.mock('@/components/app-bar', () => ({
+  AppBar: ({
+    title,
+    subtitle,
+    parents
+  }: {
+    title: string;
+    subtitle?: string;
+    parents?: readonly { label?: string; href: string }[];
+  }) => (
+    <header
+      data-testid='app-bar'
+      data-title={title}
+      data-subtitle={subtitle ?? ''}
+      data-parents={JSON.stringify(parents ?? [])}
+    />
+  )
 }));
 vi.mock('@/context/fabContext', () => ({ useFab: vi.fn() }));
 vi.mock('@/components/general/modal-qr', () => ({
