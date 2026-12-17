@@ -20,8 +20,31 @@ vi.mock('@/components/icons', () => ({
   LoadingSpinnerIcon: () => <div data-testid='mock-loading-spinner' />
 }));
 
-vi.mock('@/components/page-header', () => ({
-  default: () => null
+vi.mock('@/components/app-bar', async () => {
+  const { useNavTitle } = await import('@/components/app-bar/nav-title');
+  return {
+    AppBar: ({
+      title,
+      subtitle,
+      parents
+    }: {
+      title: string;
+      subtitle?: string;
+      parents?: unknown[];
+    }) => (
+      <header
+        data-testid='app-bar'
+        data-title={title}
+        data-subtitle={subtitle ?? ''}
+        data-parents={JSON.stringify(parents ?? [])}
+      />
+    ),
+    useNavTitle
+  };
+});
+
+vi.mock('@/context/auth/authContext', () => ({
+  useAuth: vi.fn()
 }));
 
 vi.mock('next/navigation', () => ({
@@ -40,6 +63,7 @@ vi.mock('@/services/hooks/useAppointment', () => ({
   useAppointment: (id: string) => mockUseAppointment(id)
 }));
 
+import { useAuth } from '@/context/auth/authContext';
 import ScheduleDetail from '../schedule-detail';
 
 const pendingAppointment: MergedAppointment = {
@@ -68,6 +92,28 @@ function renderDetail(data: MergedAppointment | null) {
 describe('ScheduleDetail', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(useAuth).mockReturnValue({
+      state: {
+        isAuthenticated: true,
+        userInfo: { role_name: 'Patient' }
+      }
+    } as unknown as ReturnType<typeof useAuth>);
+  });
+
+  it('titles the app bar with the counterpart name and subtitles it with the appointment date and time', () => {
+    renderDetail(pendingAppointment);
+    const bar = screen.getByTestId('app-bar');
+    expect(bar).toHaveAttribute('data-title', 'John Doe');
+    expect(bar).toHaveAttribute('data-subtitle', '15/07/2026, 03:00');
+  });
+
+  it('sets a single parent linking to /schedule with the sidebar schedule label', () => {
+    renderDetail(pendingAppointment);
+    const bar = screen.getByTestId('app-bar');
+    expect(bar).toHaveAttribute(
+      'data-parents',
+      JSON.stringify([{ label: 'View Schedule', href: '/schedule' }])
+    );
   });
 
   it('renders the Processing pill for pending appointments', () => {

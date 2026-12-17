@@ -1,10 +1,11 @@
 /* reason: session detail renders conditional sub-sections for avatar, status, and action buttons */
 'use client';
 
+import { AppBar, useNavTitle, type Crumb } from '@/components/app-bar';
 import Avatar from '@/components/general/avatar';
+import ContentWraper from '@/components/general/content-wraper';
 import EmptyState from '@/components/general/empty-state';
 import { LoadingSpinnerIcon } from '@/components/icons';
-import PageHeader from '@/components/page-header';
 import { useTranslations } from '@/i18n';
 import { useAppointment } from '@/services/hooks/useAppointment';
 import { generateAvatarPlaceholder, mergeNames } from '@/utils/helper';
@@ -101,6 +102,8 @@ function SessionDetailInfo({
  */
 export default function ScheduleDetail() {
   const t = useTranslations('common');
+  const tHeader = useTranslations('page-header');
+  const scheduleLabel = useNavTitle('/schedule');
   const searchParams = useSearchParams();
   const id = searchParams.get('id') ?? '';
 
@@ -148,6 +151,16 @@ export default function ScheduleDetail() {
 
   const photoUrl = appointmentData?.practitionerPhoto?.[0]?.url;
 
+  const title = useMemo(
+    () => displayName || tHeader('title_session'),
+    [displayName, tHeader]
+  );
+  const subtitle = appointmentData ? `${date}, ${time}` : undefined;
+  const parents = useMemo<readonly Crumb[]>(
+    () => [{ label: scheduleLabel, href: '/schedule' }],
+    [scheduleLabel]
+  );
+
   /** Renders appointment detail or empty/loading states. */
   const renderContent = () => {
     if (isLoading) {
@@ -192,11 +205,11 @@ export default function ScheduleDetail() {
 
   return (
     <>
-      <PageHeader />
+      <AppBar title={title} subtitle={subtitle} parents={parents} />
 
-      <div className='bg-card mt-[-24px] flex grow flex-col rounded-[16px] p-4'>
+      <ContentWraper className='flex grow flex-col p-4'>
         {renderContent()}
-      </div>
+      </ContentWraper>
     </>
   );
 }
