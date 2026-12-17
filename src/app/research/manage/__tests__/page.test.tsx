@@ -60,9 +60,28 @@ vi.mock('@/services/api/researcher-roles', () => ({
   useResearcherRoles: () => ({ data: mockRoles.current, isLoading: false })
 }));
 
-vi.mock('@/components/page-header', () => ({
-  default: () => <div data-testid='page-header'>PageHeader</div>
-}));
+vi.mock('@/components/app-bar', async () => {
+  const { useNavTitle } = await import('@/components/app-bar/nav-title');
+  return {
+    AppBar: ({
+      title,
+      subtitle,
+      parents
+    }: {
+      title: string;
+      subtitle?: string;
+      parents?: readonly { label?: string; href: string }[];
+    }) => (
+      <header
+        data-testid='app-bar'
+        data-title={title}
+        data-subtitle={subtitle ?? ''}
+        data-parents={JSON.stringify(parents ?? [])}
+      />
+    ),
+    useNavTitle
+  };
+});
 
 vi.mock('@/components/general/content-wraper', () => ({
   default: ({ children }: { children: React.ReactNode }) => (
@@ -216,6 +235,19 @@ describe('Manage Page', () => {
 
     const view = await screen.findByTestId('manage-study-view');
     expect(view).toHaveAttribute('data-recruitment-org', 'org-4');
+  });
+
+  it('titles the loading app bar with the study fallback and home parent', async () => {
+    mockDashboard.current = { data: undefined, isLoading: true };
+
+    renderWithQuery(<ManagePage />);
+
+    const bar = await screen.findByTestId('app-bar');
+    expect(bar).toHaveAttribute('data-title', 'Study');
+    expect(bar).toHaveAttribute(
+      'data-parents',
+      JSON.stringify([{ label: 'Home', href: '/' }])
+    );
   });
 
   it("shows 'Study not found.' when the id matches none of the researcher's studies", async () => {

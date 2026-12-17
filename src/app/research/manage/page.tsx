@@ -1,7 +1,7 @@
 'use client';
 
+import { AppBar, useNavTitle } from '@/components/app-bar';
 import ContentWraper from '@/components/general/content-wraper';
-import PageHeader from '@/components/page-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Roles } from '@/constants/roles';
 import { useAuth } from '@/context/auth/authContext';
@@ -53,13 +53,54 @@ function recruitmentOrganizationFor(
 }
 
 /**
+ * Renders the manage page body for the loading, not-found, or loaded state.
+ *
+ * @param props - Loading flag, selected study, requested id and org id.
+ * @returns The matching body content.
+ */
+function ManageContent({
+  loading,
+  study,
+  studyId,
+  recruitmentOrganizationId
+}: {
+  loading: boolean;
+  study: ResearchStudyWithBatches | null;
+  studyId: string | null;
+  recruitmentOrganizationId: string | undefined;
+}) {
+  const t = useTranslations('research');
+
+  if (loading) {
+    return <ManageSkeleton />;
+  }
+
+  if (!study) {
+    return (
+      <div className='flex flex-col gap-1'>
+        <p className='text-foreground text-sm'>{t('manage.not_found')}</p>
+        <p className='text-muted-foreground text-xs'>{studyId}</p>
+      </div>
+    );
+  }
+
+  return (
+    <ManageStudyView
+      study={study}
+      recruitmentOrganizationId={recruitmentOrganizationId}
+    />
+  );
+}
+
+/**
  * Manage page for a single researcher study, selected by the `id` query
  * parameter. Researcher-only: other roles are sent back to the home page.
  *
  * @returns The manage page, or null while auth is loading.
  */
 export default function ManagePage() {
-  const t = useTranslations('research');
+  const pageT = useTranslations('page-header');
+  const homeLabel = useNavTitle('/');
   const router = useRouter();
   const searchParams = useSearchParams();
   const { state: authState, isLoading } = useAuth();
@@ -96,25 +137,24 @@ export default function ManagePage() {
   }
 
   const loading = isDashboardLoading || !data;
+  const showFallbackBar = loading || !study;
 
   return (
     <>
-      <PageHeader />
+      {showFallbackBar ? (
+        <AppBar
+          title={pageT('study_title')}
+          parents={[{ label: homeLabel, href: '/' }]}
+        />
+      ) : null}
       <ContentWraper className='pt-4'>
         <div className='px-4'>
-          {loading ? <ManageSkeleton /> : null}
-          {!loading && !study ? (
-            <div className='flex flex-col gap-1'>
-              <p className='text-foreground text-sm'>{t('manage.not_found')}</p>
-              <p className='text-muted-foreground text-xs'>{studyId}</p>
-            </div>
-          ) : null}
-          {!loading && study ? (
-            <ManageStudyView
-              study={study}
-              recruitmentOrganizationId={recruitmentOrganizationId}
-            />
-          ) : null}
+          <ManageContent
+            loading={loading}
+            study={study}
+            studyId={studyId}
+            recruitmentOrganizationId={recruitmentOrganizationId}
+          />
         </div>
       </ContentWraper>
     </>
