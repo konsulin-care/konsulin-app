@@ -63,9 +63,28 @@ vi.mock('@/services/api/report', () => ({
   useReportResponses: () => mockUseReportResponses()
 }));
 
-vi.mock('@/components/page-header', () => ({
-  default: () => <div data-testid='page-header' />
-}));
+vi.mock('@/components/app-bar', async () => {
+  const { useNavTitle } = await import('@/components/app-bar/nav-title');
+  return {
+    AppBar: ({
+      title,
+      subtitle,
+      parents
+    }: {
+      title: string;
+      subtitle?: string;
+      parents?: unknown[];
+    }) => (
+      <header
+        data-testid='app-bar'
+        data-title={title}
+        data-subtitle={subtitle ?? ''}
+        data-parents={JSON.stringify(parents ?? [])}
+      />
+    ),
+    useNavTitle
+  };
+});
 
 import ReportView from '../report-view';
 
@@ -148,7 +167,7 @@ describe('ReportView loading and empty states', () => {
     const { container } = render(<ReportView />);
 
     expect(container.querySelector('[data-layout="wide"]')).not.toBeNull();
-    expect(screen.getByTestId('page-header')).toBeInTheDocument();
+    expect(screen.getByTestId('app-bar')).toBeInTheDocument();
     expect(screen.getByTestId('report-skeleton')).toBeInTheDocument();
     expect(
       screen.queryByTestId('report-empty-not-found')

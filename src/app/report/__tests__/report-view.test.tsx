@@ -7,7 +7,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@/i18n', async () => {
   const { createUseTranslationsMock } =
     await import('@/i18n/__tests__/test-messages');
-  return { useTranslations: createUseTranslationsMock() };
+  const base = createUseTranslationsMock();
+  return {
+    useTranslations: (namespace?: string) => {
+      const t = base(namespace);
+      return (key: string, values?: Record<string, string | number>) =>
+        key === 'subtitle_batches'
+          ? `${values?.count ?? 0} batches`
+          : t(key, values);
+    }
+  };
 });
 
 import type { FabAction } from '@/context/fabContext';
@@ -89,21 +98,28 @@ vi.mock('@/services/api/report', () => ({
   useReportResponses: () => mockUseReportResponses()
 }));
 
-vi.mock('@/components/page-header', () => ({
-  default: ({
-    pageIndicator,
-    backRoute
-  }: {
-    pageIndicator?: string;
-    backRoute?: string;
-  }) => (
-    <div
-      data-testid='page-header'
-      data-indicator={pageIndicator ?? ''}
-      data-back-route={backRoute ?? ''}
-    />
-  )
-}));
+vi.mock('@/components/app-bar', async () => {
+  const { useNavTitle } = await import('@/components/app-bar/nav-title');
+  return {
+    AppBar: ({
+      title,
+      subtitle,
+      parents
+    }: {
+      title: string;
+      subtitle?: string;
+      parents?: unknown[];
+    }) => (
+      <header
+        data-testid='app-bar'
+        data-title={title}
+        data-subtitle={subtitle ?? ''}
+        data-parents={JSON.stringify(parents ?? [])}
+      />
+    ),
+    useNavTitle
+  };
+});
 
 import ReportView from '../report-view';
 
@@ -318,20 +334,30 @@ describe('ReportView', () => {
     expect(within(chips).getAllByRole('link')).toHaveLength(2);
   });
 
-  it('targets the study page from the header back route', () => {
+  it('shows the report title with studies and study parents', () => {
     render(<ReportView />);
-    expect(screen.getByTestId('page-header')).toHaveAttribute(
-      'data-back-route',
-      '/study?id=research'
-    );
+    const appBar = screen.getByTestId('app-bar');
+    expect(appBar).toHaveAttribute('data-title', 'Research Report');
+    expect(JSON.parse(appBar.getAttribute('data-parents') ?? '[]')).toEqual([
+      { label: 'Browse studies', href: '/studies' },
+      { label: 'Mental Health Survey', href: '/study?id=research' }
+    ]);
   });
 
-  it('falls back to the studies list without a study id', () => {
+  it('shows only the studies parent without a study id', () => {
     mockSearchParams.delete('id');
     render(<ReportView />);
-    expect(screen.getByTestId('page-header')).toHaveAttribute(
-      'data-back-route',
-      '/studies'
+    const appBar = screen.getByTestId('app-bar');
+    expect(JSON.parse(appBar.getAttribute('data-parents') ?? '[]')).toEqual([
+      { label: 'Browse studies', href: '/studies' }
+    ]);
+  });
+
+  it('subtitles itself with the batch count when batches are loaded', () => {
+    render(<ReportView />);
+    expect(screen.getByTestId('app-bar')).toHaveAttribute(
+      'data-subtitle',
+      '2 batches'
     );
   });
 

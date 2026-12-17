@@ -2,7 +2,6 @@
 
 import { CollectiveGoal } from '@/app/research/collective-goal';
 import ContentWraper from '@/components/general/content-wraper';
-import PageHeader from '@/components/page-header';
 import PageLayout from '@/components/page-layout';
 import { useAuth } from '@/context/auth/authContext';
 import { useTranslations } from '@/i18n';
@@ -21,6 +20,7 @@ import { guestClaimDeadline } from '@/utils/guest-claim-deadline';
 import { ClipboardList, FileQuestion } from 'lucide-react';
 import { useMemo, type ReactNode } from 'react';
 
+import { ReportAppBar } from './report-app-bar';
 import { ReportFab } from './report-fab';
 import { ReportHero } from './report-hero';
 import { ReportJumpChips } from './report-jump-chips';
@@ -188,9 +188,9 @@ export default function ReportView() {
   const isGuest = !authState.isAuthenticated;
   const { data: progress } = useResearchProgress();
   const data = useReportData();
-  const { studyId, study, responses, today, loading } = data;
-
-  const backRoute = studyId ? `/study?id=${studyId}` : '/studies';
+  const { studyId, study, responses, today, loading, sortedBatches } = data;
+  const batchCount = sortedBatches.length;
+  const studyTitle = study?.study.title;
 
   // The guest claim window ends when the anonymous session token expires,
   // falling back to the earliest guest response plus 24 hours.
@@ -208,7 +208,11 @@ export default function ReportView() {
   if (loading) {
     return (
       <PageLayout variant='wide'>
-        <PageHeader pageIndicator={t('report.title')} backRoute={backRoute} />
+        <ReportAppBar
+          studyId={studyId}
+          studyTitle={studyTitle}
+          batchCount={batchCount}
+        />
         <ContentWraper className='pt-4'>
           <div className='px-4 pb-28 md:pb-8'>
             <ReportSkeleton />
@@ -221,7 +225,11 @@ export default function ReportView() {
   if (!studyId || !study) {
     return (
       <PageLayout variant='wide'>
-        <PageHeader pageIndicator={t('report.title')} backRoute={backRoute} />
+        <ReportAppBar
+          studyId={studyId}
+          studyTitle={studyTitle}
+          batchCount={batchCount}
+        />
         <ContentWraper className='pt-4'>
           <div className='px-4 pb-28 md:pb-8'>
             <ReportEmptyState
@@ -243,7 +251,11 @@ export default function ReportView() {
   if (!responses || responses.length === 0) {
     return (
       <PageLayout variant='wide'>
-        <PageHeader pageIndicator={t('report.title')} backRoute={backRoute} />
+        <ReportAppBar
+          studyId={studyId}
+          studyTitle={studyTitle}
+          batchCount={batchCount}
+        />
         <ContentWraper className='pt-4'>
           <div className='px-4 pb-28 md:pb-8'>
             <ReportEmptyState
@@ -268,7 +280,11 @@ export default function ReportView() {
 
   return (
     <PageLayout variant='wide'>
-      <PageHeader pageIndicator={t('report.title')} backRoute={backRoute} />
+      <ReportAppBar
+        studyId={studyId}
+        studyTitle={studyTitle}
+        batchCount={batchCount}
+      />
       <ContentWraper className='pt-4'>
         <div className='px-4 pb-28 md:pb-8'>
           <ReportGrid
