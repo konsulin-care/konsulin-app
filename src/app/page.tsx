@@ -1,6 +1,7 @@
 'use client';
 /* eslint-disable @typescript-eslint/no-floating-promises */
 
+import ContentWraper from '@/components/general/content-wraper';
 import { LoadingSpinnerIcon } from '@/components/icons';
 import { Roles } from '@/constants/roles';
 import { useAuth } from '@/context/auth/authContext';
@@ -36,13 +37,13 @@ const App = () => {
 
   if (isLoading || isRedirecting) {
     return (
-      <div className='bg-card mt-[-24px] flex min-h-screen min-w-full items-center justify-center rounded-b-[16px] pt-4 pb-20'>
+      <ContentWraper className='flex min-h-screen min-w-full items-center justify-center pt-4 pb-20'>
         <LoadingSpinnerIcon
           width={60}
           height={60}
           className='w-full animate-spin'
         />
-      </div>
+      </ContentWraper>
     );
   }
 
