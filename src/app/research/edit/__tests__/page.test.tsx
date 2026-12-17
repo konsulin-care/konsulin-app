@@ -8,12 +8,18 @@ const mocks = vi.hoisted(() => ({
   roles: [{ id: 'role-1' }] as Array<{ id: string }>
 }));
 
+vi.mock('@/i18n', async () => {
+  const { createUseTranslationsMock } =
+    await import('@/i18n/__tests__/test-messages');
+  return { useTranslations: createUseTranslationsMock() };
+});
+
 vi.mock('next/navigation', () => ({
   useRouter: () => ({
     push: vi.fn()
   }),
   useSearchParams: () => ({
-    get: vi.fn().mockReturnValue('study-1')
+    get: (key: string) => (key === 'id' ? 'study-1' : null)
   })
 }));
 
@@ -36,9 +42,28 @@ vi.mock('@/services/api/researcher-roles', () => ({
   })
 }));
 
-vi.mock('@/components/page-header', () => ({
-  default: () => <div data-testid='page-header'>PageHeader</div>
-}));
+vi.mock('@/components/app-bar', async () => {
+  const { useNavTitle } = await import('@/components/app-bar/nav-title');
+  return {
+    AppBar: ({
+      title,
+      subtitle,
+      parents
+    }: {
+      title: string;
+      subtitle?: string;
+      parents?: unknown[];
+    }) => (
+      <header
+        data-testid='app-bar'
+        data-title={title}
+        data-subtitle={subtitle ?? ''}
+        data-parents={JSON.stringify(parents ?? [])}
+      />
+    ),
+    useNavTitle
+  };
+});
 
 vi.mock('@/components/general/content-wraper', () => ({
   default: ({ children }: { children: React.ReactNode }) => (
@@ -110,7 +135,13 @@ describe('Edit Page', () => {
 
     await screen.findByTestId('edit-research-form');
 
-    expect(screen.getByTestId('page-header')).toBeInTheDocument();
+    const appBar = screen.getByTestId('app-bar');
+    expect(appBar).toHaveAttribute('data-title', 'Edit study');
+    expect(appBar).toHaveAttribute('data-subtitle', 'Step 1 of 4');
+    expect(JSON.parse(appBar.getAttribute('data-parents') ?? '[]')).toEqual([
+      { label: 'Home', href: '/' },
+      { label: 'Test Study', href: '/research/manage?id=study-1' }
+    ]);
     expect(screen.getByTestId('edit-research-form')).toBeInTheDocument();
     expect(
       screen.getByTestId('edit-research-form').closest('[data-layout]')

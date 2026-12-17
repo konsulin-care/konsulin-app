@@ -1,17 +1,22 @@
 'use client';
 
+import { AppBar, useNavTitle } from '@/components/app-bar';
 import ContentWraper from '@/components/general/content-wraper';
-import PageHeader from '@/components/page-header';
 import PageLayout from '@/components/page-layout';
 import { Roles } from '@/constants/roles';
 import { useAuth } from '@/context/auth/authContext';
-import { useRouter } from 'next/navigation';
+import { useTranslations } from '@/i18n';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
+import { FORM_PAGES, parseFormPage } from '../form-pages';
 import ResearchForm from './research-form';
 
 /** Registration page for creating new research studies. */
 export default function RegisterPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const t = useTranslations('page-header');
+  const homeTitle = useNavTitle('/');
   const { state: authState, isLoading } = useAuth();
 
   const role = authState?.userInfo?.role_name;
@@ -27,9 +32,18 @@ export default function RegisterPage() {
     return null;
   }
 
+  const currentPage = parseFormPage(searchParams.get('page'));
+
   return (
     <PageLayout variant='wide'>
-      <PageHeader />
+      <AppBar
+        title={t('title_new_study')}
+        subtitle={t('subtitle_step', {
+          current: FORM_PAGES.indexOf(currentPage) + 1,
+          total: FORM_PAGES.length
+        })}
+        parents={[{ label: homeTitle, href: '/' }]}
+      />
       <ContentWraper className='pt-4'>
         <div className='px-4'>
           <ResearchForm />

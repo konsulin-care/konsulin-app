@@ -1,7 +1,7 @@
 'use client';
 
+import { AppBar, useNavTitle } from '@/components/app-bar';
 import ContentWraper from '@/components/general/content-wraper';
-import PageHeader from '@/components/page-header';
 import PageLayout from '@/components/page-layout';
 import { Roles } from '@/constants/roles';
 import { useAuth } from '@/context/auth/authContext';
@@ -13,6 +13,7 @@ import { useResearcherRoles } from '@/services/api/researcher-roles';
 import type { PlanDefinition, ResearchStudy } from 'fhir/r4';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { FORM_PAGES, parseFormPage } from '../form-pages';
 import { isStudyPrincipalInvestigator } from './pi-guard';
 import EditResearchForm from './research-form';
 
@@ -71,8 +72,10 @@ function useEditCopy(): EditCopy {
 /** Edit page for an existing research study. */
 export default function EditPage() {
   const { common: t, research: tResearch } = useEditCopy();
+  const tHeader = useTranslations('page-header');
   const router = useRouter();
   const searchParams = useSearchParams();
+  const homeTitle = useNavTitle('/');
   const { state: authState, isLoading } = useAuth();
   const studyId = searchParams.get('id');
 
@@ -140,10 +143,24 @@ export default function EditPage() {
     return null;
   }
 
+  const currentPage = parseFormPage(searchParams.get('page'));
+  const subtitle = tHeader('subtitle_step', {
+    current: FORM_PAGES.indexOf(currentPage) + 1,
+    total: FORM_PAGES.length
+  });
+  const parents = [
+    { label: homeTitle, href: '/' },
+    { label: study?.title, href: `/research/manage?id=${studyId}` }
+  ];
+
   if (fetchError) {
     return (
       <PageLayout variant='wide'>
-        <PageHeader />
+        <AppBar
+          title={tHeader('title_edit_study')}
+          subtitle={subtitle}
+          parents={parents}
+        />
         <ContentWraper className='pt-4'>
           <div className='px-4'>
             <p className='text-foreground text-sm'>{t('result_not_found')}</p>
@@ -156,7 +173,11 @@ export default function EditPage() {
   if (isFetching || rolesLoading || !study) {
     return (
       <PageLayout variant='wide'>
-        <PageHeader />
+        <AppBar
+          title={tHeader('title_edit_study')}
+          subtitle={subtitle}
+          parents={parents}
+        />
         <ContentWraper className='pt-4'>
           <div className='px-4'>
             <p className='text-muted-foreground text-sm'>{t('loading')}</p>
@@ -170,7 +191,11 @@ export default function EditPage() {
   if (!isStudyPrincipalInvestigator(study, roleIds, fhirId)) {
     return (
       <PageLayout variant='wide'>
-        <PageHeader />
+        <AppBar
+          title={tHeader('title_edit_study')}
+          subtitle={subtitle}
+          parents={parents}
+        />
         <ContentWraper className='pt-4'>
           <div className='px-4' data-testid='not-principal-investigator'>
             <p className='text-foreground text-sm'>
@@ -184,7 +209,11 @@ export default function EditPage() {
 
   return (
     <PageLayout variant='wide'>
-      <PageHeader />
+      <AppBar
+        title={tHeader('title_edit_study')}
+        subtitle={subtitle}
+        parents={parents}
+      />
       <ContentWraper className='pt-4'>
         <div className='px-4'>
           <EditResearchForm study={study} planDefinitions={planDefinitions} />
