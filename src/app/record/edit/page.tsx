@@ -2,15 +2,22 @@
 
 import EditSoap from '@/app/assessments/soap/edit-soap';
 import Notfound from '@/app/not-found';
+import { AppBar, type Crumb } from '@/components/app-bar';
+import ContentWraper from '@/components/general/content-wraper';
 import EditJournal from '@/components/journal/edit';
-import PageHeader from '@/components/page-header';
+import { useTranslations } from '@/i18n';
 import { useSearchParams } from 'next/navigation';
 
 /**
+ * Render the record edit page for the category supplied in the query string.
  *
+ * Categories 3 and 4 edit SOAP reports and journals respectively; other valid
+ * categories fall back to the generic edit record title.
  */
 export default function EditRecordDetail() {
   const searchParams = useSearchParams();
+  const commonT = useTranslations('common');
+  const headerT = useTranslations('page-header');
   const id = searchParams.get('id') ?? '';
   const category = Number(searchParams.get('category'));
   const titleParam = searchParams.get('title');
@@ -19,13 +26,13 @@ export default function EditRecordDetail() {
   const pageTitle = (category: number) => {
     switch (category) {
       case 3: {
-        return 'SOAP Report';
+        return headerT('title_soap_report');
       }
       case 4: {
-        return 'Journaling';
+        return headerT('title_journaling');
       }
       default: {
-        return '';
+        return headerT('title_edit_record');
       }
     }
   };
@@ -35,6 +42,10 @@ export default function EditRecordDetail() {
   if (!isValidCategory) {
     return <Notfound />;
   }
+
+  const parents: Crumb[] = [
+    { label: commonT('record.title'), href: '/record' }
+  ];
 
   /** Renders the edit form based on record category. */
   const renderContent = (category: number) => {
@@ -53,10 +64,10 @@ export default function EditRecordDetail() {
 
   return (
     <>
-      <PageHeader pageIndicator={pageTitle(category)} />
-      <div className='bg-card mt-[-24px] flex grow flex-col space-y-4 rounded-[16px] p-4'>
+      <AppBar title={pageTitle(category)} parents={parents} />
+      <ContentWraper className='flex grow flex-col space-y-4 p-4'>
         {renderContent(category)}
-      </div>
+      </ContentWraper>
     </>
   );
 }

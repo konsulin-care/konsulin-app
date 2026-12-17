@@ -1,22 +1,15 @@
 'use client';
 
 import Notfound from '@/app/not-found';
+import { AppBar, type Crumb } from '@/components/app-bar';
+import ContentWraper from '@/components/general/content-wraper';
 import EditJournal from '@/components/journal/edit';
-import PageHeader from '@/components/page-header';
+import { useTranslations } from '@/i18n';
 
 type Props = {
   readonly resourceType: string;
   readonly resourceId: string;
 };
-
-/** Map resource type to edit page title. */
-function editPageTitle(resourceType: string): string {
-  if (resourceType === 'Observation') {
-    return 'Journaling';
-  }
-
-  return 'Edit';
-}
 
 /**
  * Record edit route dispatcher.
@@ -25,9 +18,20 @@ function editPageTitle(resourceType: string): string {
  * Follows the same pattern as /record?view= for consistency.
  */
 export default function RecordEdit({ resourceType, resourceId }: Props) {
+  const commonT = useTranslations('common');
+  const headerT = useTranslations('page-header');
+
   if (!resourceType || !resourceId) {
     return <Notfound />;
   }
+
+  const parents: Crumb[] = [
+    { label: commonT('record.title'), href: '/record' },
+    {
+      label: headerT('title_record_detail'),
+      href: `/record?view=${resourceType}/${resourceId}`
+    }
+  ];
 
   /** Render the edit form for the given resource type. */
   const renderEdit = () => {
@@ -40,13 +44,10 @@ export default function RecordEdit({ resourceType, resourceId }: Props) {
 
   return (
     <>
-      <PageHeader
-        pageIndicator={editPageTitle(resourceType)}
-        backRoute={`/record?view=${resourceType}/${resourceId}`}
-      />
-      <div className='bg-card mt-[-24px] flex grow flex-col space-y-4 rounded-[16px] p-4'>
+      <AppBar title={headerT('title_edit_record')} parents={parents} />
+      <ContentWraper className='flex grow flex-col space-y-4 p-4'>
         {renderEdit()}
-      </div>
+      </ContentWraper>
     </>
   );
 }

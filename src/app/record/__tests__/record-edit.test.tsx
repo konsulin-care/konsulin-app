@@ -1,15 +1,28 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/components/page-header', () => ({
-  default: (props: { pageIndicator?: string; backRoute?: string }) => (
-    <div
-      data-testid='mock-page-header'
-      data-indicator={props.pageIndicator ?? ''}
-      data-back-route={props.backRoute ?? ''}
-    >
-      Header
-    </div>
+vi.mock('@/i18n', async () => {
+  const { createUseTranslationsMock } =
+    await import('@/i18n/__tests__/test-messages');
+  return { useTranslations: createUseTranslationsMock() };
+});
+
+vi.mock('@/components/app-bar', () => ({
+  AppBar: ({
+    title,
+    subtitle,
+    parents
+  }: {
+    title: string;
+    subtitle?: string;
+    parents?: readonly { label?: string; href: string }[];
+  }) => (
+    <header
+      data-testid='app-bar'
+      data-title={title}
+      data-subtitle={subtitle ?? ''}
+      data-parents={JSON.stringify(parents ?? [])}
+    />
   )
 }));
 
@@ -48,15 +61,21 @@ describe('RecordEdit', () => {
     expect(screen.getByTestId('mock-notfound')).toBeInTheDocument();
   });
 
-  it('passes backRoute to PageHeader pointing to view page', () => {
+  it('titles the app bar Edit record', () => {
     render(<RecordEdit resourceType='Observation' resourceId='obs-123' />);
-    const header = screen.getByTestId('mock-page-header');
-    expect(header.dataset.backRoute).toBe('/record?view=Observation/obs-123');
+    const header = screen.getByTestId('app-bar');
+    expect(header.dataset.title).toBe('Edit record');
   });
 
-  it('passes pageIndicator "Journaling" for Observation', () => {
+  it('links parents to Records then Record detail view', () => {
     render(<RecordEdit resourceType='Observation' resourceId='obs-123' />);
-    const header = screen.getByTestId('mock-page-header');
-    expect(header.dataset.indicator).toBe('Journaling');
+    const header = screen.getByTestId('app-bar');
+    expect(JSON.parse(header.dataset.parents ?? '[]')).toEqual([
+      { label: 'Personal Health Records', href: '/record' },
+      {
+        label: 'Record detail',
+        href: '/record?view=Observation/obs-123'
+      }
+    ]);
   });
 });
