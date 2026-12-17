@@ -1,10 +1,12 @@
 'use client';
 
+import { AppBar } from '@/components/app-bar';
+import ContentWraper from '@/components/general/content-wraper';
 import { LoadingSpinnerIcon } from '@/components/icons';
-import PageHeader from '@/components/page-header';
 import CompletenessBanner from '@/components/profile/completeness-banner';
 import InformationDetail from '@/components/profile/information-detail';
 import ProfileActions from '@/components/profile/ProfileActions';
+import { roleLabel } from '@/components/role-avatar-popup-utils';
 import { settingMenus } from '@/constants/profile';
 import { useAuth } from '@/context/auth/authContext';
 import { useProfileCompleteness } from '@/hooks/useProfileCompleteness';
@@ -174,6 +176,7 @@ export default function ProfileDisplay() {
   const isEmailBased = Boolean(authState.userInfo?.email);
 
   const t = useTranslations('profile');
+  const headerT = useTranslations('page-header');
   const { profileData, roleProfiles, identity, sections, resourceType } =
     useProfileData(userId, roles, roleName, t);
   const { showBanner } = useProfileCompleteness(profileData);
@@ -194,9 +197,9 @@ export default function ProfileDisplay() {
 
   return (
     <>
-      <PageHeader />
+      <AppBar title={headerT('user_profile')} subtitle={roleLabel(roleName)} />
       {!loading && <CompletenessBanner show={showBanner} />}
-      <div className='bg-card mt-[-24px] rounded-[16px]'>
+      <ContentWraper>
         {loading ? (
           <div className='flex min-h-screen min-w-full items-center justify-center'>
             <LoadingSpinnerIcon
@@ -231,7 +234,7 @@ export default function ProfileDisplay() {
             <ProfileActions menus={settingMenus} />
           </div>
         )}
-      </div>
+      </ContentWraper>
 
       <ProfileDrawers
         activeDrawer={activeDrawer}

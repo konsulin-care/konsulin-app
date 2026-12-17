@@ -1,5 +1,6 @@
 'use client';
 
+import ContentWraper from '@/components/general/content-wraper';
 import { LoadingSpinnerIcon } from '@/components/icons';
 import { useAuth } from '@/context/auth/authContext';
 import { useRouter } from 'next/navigation';
@@ -24,13 +25,13 @@ const ProfilePage = () => {
 
   if (isLoading) {
     return (
-      <div className='bg-card mt-[-24px] flex min-h-screen min-w-full items-center justify-center rounded-[16px] pt-4 pb-20'>
+      <ContentWraper className='flex min-h-screen min-w-full items-center justify-center pt-4 pb-20'>
         <LoadingSpinnerIcon
           width={60}
           height={60}
           className='w-full animate-spin'
         />
-      </div>
+      </ContentWraper>
     );
   }
 

@@ -44,7 +44,8 @@ vi.mock('@/i18n', () => ({
       photo_update_failed:
         locale === 'id'
           ? 'Gagal memperbarui foto profil'
-          : 'Failed to update profile photo'
+          : 'Failed to update profile photo',
+      user_profile: 'User Profile'
     };
     return translations[key] ?? key;
   })
@@ -74,9 +75,28 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/profile'
 }));
 
-vi.mock('@/components/page-header', () => ({
-  default: () => <div data-testid='page-header' />
-}));
+vi.mock('@/components/app-bar', async () => {
+  const { useNavTitle } = await import('@/components/app-bar/nav-title');
+  return {
+    AppBar: ({
+      title,
+      subtitle,
+      parents
+    }: {
+      title: string;
+      subtitle?: string;
+      parents?: readonly { label?: string; href: string }[];
+    }) => (
+      <header
+        data-testid='app-bar'
+        data-title={title}
+        data-subtitle={subtitle ?? ''}
+        data-parents={JSON.stringify(parents ?? [])}
+      />
+    ),
+    useNavTitle
+  };
+});
 
 vi.mock('@/components/profile/ProfileActions', () => ({
   default: () => <div data-testid='profile-actions' />
@@ -309,6 +329,21 @@ describe('Profile page', () => {
   });
 
   describe('ProfileDisplay — unified composition', () => {
+    it('titles the app bar with the user profile title and active role label', () => {
+      mockAuth(vi.mocked(useAuth), {
+        role_name: 'Patient',
+        fhirId: 'pat-1',
+        profile_complete: true
+      });
+      mockProfileHooks('Patient');
+
+      render(<ProfileDisplay />);
+      const appBar = screen.getByTestId('app-bar');
+      expect(appBar).toHaveAttribute('data-title', 'User Profile');
+      expect(appBar).toHaveAttribute('data-subtitle', 'Patient');
+      expect(appBar).toHaveAttribute('data-parents', '[]');
+    });
+
     it('renders the identity hero with the active role badge', () => {
       mockAuth(vi.mocked(useAuth), {
         role_name: 'Patient',
