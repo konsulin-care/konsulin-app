@@ -10,17 +10,27 @@ import type {
   SecondaryAction,
   SelectionConfig
 } from './fab/types';
+import { useScrollHide } from './fab/use-scroll-hide';
 import { Button } from './ui/button';
 
 const BAR_CLASS =
-  'sticky bottom-0 z-20 mt-auto justify-end gap-2 border-t border-border bg-background/80 px-4 py-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] backdrop-blur motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-150';
+  'fixed right-6 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-50 flex justify-end gap-2 transition-all duration-300 md:sticky md:inset-x-auto md:bottom-0 md:z-20 md:mt-auto md:flex md:border-t md:border-border md:bg-background/80 md:px-4 md:py-3 md:pb-[calc(env(safe-area-inset-bottom)+0.75rem)] md:backdrop-blur';
 
 const HIDDEN_BAR_CLASS = `${BAR_CLASS} hidden md:flex`;
 
 const VISIBLE_BAR_CLASS = `${BAR_CLASS} flex`;
 
-const OUTLINE_BUTTON_CLASS =
-  'border-border bg-card text-foreground hover:bg-muted flex min-h-11 items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors';
+const FLOATING_VISIBLE_CLASS =
+  'translate-y-0 opacity-100 md:pointer-events-auto md:translate-y-0 md:opacity-100';
+
+const FLOATING_HIDDEN_CLASS =
+  'pointer-events-none translate-y-[100px] opacity-0 md:pointer-events-auto md:translate-y-0 md:opacity-100';
+
+const CIRCULAR_SECONDARY_CLASS =
+  'flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-0 bg-card text-foreground shadow-lg transition-colors hover:bg-muted md:h-11 md:w-auto md:gap-2 md:rounded-full md:bg-transparent md:px-3 md:shadow-none';
+
+const DESTRUCTIVE_PILL_CLASS =
+  'bg-destructive text-destructive-foreground flex h-14 shrink-0 items-center justify-center gap-2 rounded-full border-0 px-6 text-sm font-semibold shadow-lg transition-colors hover:brightness-90 md:h-12 md:px-5 md:shadow-none';
 
 /**
  * Runs an action unless it is disabled or already saving and swallows
@@ -48,7 +58,7 @@ function invokeGuarded(action: () => void | Promise<void>): void {
   });
 }
 
-/** Outline buttons rendered left of the primary action. */
+/** Ghost/circular buttons rendered left of the primary action. */
 function SecondaryButtons({
   actions
 }: Readonly<{ actions: readonly SecondaryAction[] }>) {
@@ -60,10 +70,10 @@ function SecondaryButtons({
           type='button'
           aria-label={action.label}
           onClick={() => invokeGuarded(action.onAction)}
-          className={OUTLINE_BUTTON_CLASS}
+          className={CIRCULAR_SECONDARY_CLASS}
         >
           <action.icon className='h-5 w-5 shrink-0' />
-          <span className='max-[359px]:sr-only'>{action.label}</span>
+          <span className='hidden md:inline'>{action.label}</span>
         </button>
       ))}
     </>
@@ -75,7 +85,6 @@ function ActionButton({ config }: Readonly<{ config: ActionConfig }>) {
   const isDisabled = config.disabled === true;
   const isSaving = config.isSaving === true;
   const label = config.barLabel ?? config.label;
-  const hasSecondary = (config.secondary?.length ?? 0) > 0;
 
   return (
     <Button
@@ -84,7 +93,7 @@ function ActionButton({ config }: Readonly<{ config: ActionConfig }>) {
       onClick={() => runGuarded(config)}
       disabled={isDisabled || isSaving}
       className={cn(
-        hasSecondary && 'flex-1 md:flex-none',
+        'h-14 rounded-full px-6 shadow-lg md:h-12 md:px-5 md:shadow-none',
         isDisabled && 'bg-muted text-charcoal-700 cursor-not-allowed'
       )}
     >
@@ -101,7 +110,7 @@ function ActionButton({ config }: Readonly<{ config: ActionConfig }>) {
   );
 }
 
-/** Selection-mode buttons: cancel escape hatch then destructive delete. */
+/** Selection-mode buttons: circular cancel escape hatch then destructive pill. */
 function SelectionButtons({ config }: Readonly<{ config: SelectionConfig }>) {
   const t = useTranslations('page-header');
 
@@ -111,15 +120,15 @@ function SelectionButtons({ config }: Readonly<{ config: SelectionConfig }>) {
         type='button'
         aria-label={t('cancel_selection')}
         onClick={config.onCancel}
-        className={OUTLINE_BUTTON_CLASS}
+        className={CIRCULAR_SECONDARY_CLASS}
       >
         <X className='h-5 w-5 shrink-0' />
-        <span className='max-[359px]:sr-only'>{t('cancel_selection')}</span>
+        <span className='hidden md:inline'>{t('cancel_selection')}</span>
       </button>
       <button
         type='button'
         onClick={config.onDelete}
-        className='bg-destructive text-destructive-foreground flex min-h-11 items-center justify-center gap-2 rounded-lg border border-transparent px-4 py-2 text-sm font-semibold transition-colors hover:brightness-90'
+        className={DESTRUCTIVE_PILL_CLASS}
       >
         <Trash2 className='h-5 w-5 shrink-0' />
         <span>{t('delete_count', { count: config.count })}</span>
@@ -128,7 +137,7 @@ function SelectionButtons({ config }: Readonly<{ config: SelectionConfig }>) {
   );
 }
 
-/** Menu-mode buttons: one outline button per configured action. */
+/** Menu-mode buttons: one borderless ghost button per configured action. */
 function MenuButtons({
   actions,
   onAction
@@ -143,10 +152,10 @@ function MenuButtons({
           key={action.label}
           type='button'
           onClick={() => onAction(action)}
-          className={OUTLINE_BUTTON_CLASS}
+          className='bg-card text-foreground hover:bg-muted flex h-14 items-center justify-center gap-2 rounded-full border-0 px-4 text-sm font-medium shadow-lg transition-colors md:h-11 md:bg-transparent md:shadow-none'
         >
           <action.icon className='h-5 w-5 shrink-0' />
-          <span>{action.label}</span>
+          <span className='hidden md:inline'>{action.label}</span>
         </button>
       ))}
     </>
@@ -154,30 +163,33 @@ function MenuButtons({
 }
 
 /**
- * Sticky bottom action bar mirroring the floating action button inside the
- * main content area from the md breakpoint. Renders nothing when idle.
+ * Action bar floating at the FAB position on mobile and sticking to the bottom
+ * of the main content area from the md breakpoint. Renders nothing when idle.
  *
  * @returns The action bar region, or null when the FAB state is idle
  */
 export default function ContentActionBar() {
   const { state } = useFab();
   const mode = resolveMode(state);
+  const isVisible = useScrollHide(false);
   const t = useTranslations('page-header');
 
   if (mode.type === 'idle') {
     return null;
   }
 
+  const showsOnMobile =
+    mode.type === 'selection' ||
+    (mode.type === 'action' && (mode.config.secondary?.length ?? 0) > 0);
+
   return (
     <section
       aria-label={t('page_actions')}
       data-slot='content-action-bar'
-      className={
-        mode.type === 'selection' ||
-        (mode.type === 'action' && (mode.config.secondary?.length ?? 0) > 0)
-          ? VISIBLE_BAR_CLASS
-          : HIDDEN_BAR_CLASS
-      }
+      className={cn(
+        showsOnMobile ? VISIBLE_BAR_CLASS : HIDDEN_BAR_CLASS,
+        isVisible ? FLOATING_VISIBLE_CLASS : FLOATING_HIDDEN_CLASS
+      )}
     >
       {mode.type === 'action' && (
         <>

@@ -193,4 +193,78 @@ describe('ContentActionBar', () => {
     fireEvent.click(screen.getByTestId('trigger-idle'));
     expect(screen.queryByRole('region')).toBeNull();
   });
+
+  it('floats below md at the FAB position with rounded primary and circular secondary', () => {
+    renderHarness();
+    fireEvent.click(screen.getByTestId('trigger-secondary'));
+
+    const region = screen.getByRole('region', { name: 'Page actions' });
+    expect(region).toHaveClass(
+      'fixed',
+      'right-6',
+      'bottom-[calc(1.5rem+env(safe-area-inset-bottom))]',
+      'z-50'
+    );
+    expect(region).not.toHaveClass('border-t');
+
+    const primary = screen.getByRole('button', { name: /Update study/ });
+    expect(primary).toHaveClass('h-14', 'rounded-full');
+
+    const secondary = screen.getByRole('button', { name: 'Export data' });
+    expect(secondary).toHaveClass('h-14', 'w-14', 'rounded-full');
+    const label = secondary.querySelector('span');
+    expect(label).toHaveClass('hidden', 'md:inline');
+  });
+
+  it('renders the sticky strip from md with an h-12 primary and ghost secondary', () => {
+    renderHarness();
+    fireEvent.click(screen.getByTestId('trigger-secondary'));
+
+    const region = screen.getByRole('region', { name: 'Page actions' });
+    expect(region).toHaveClass('md:sticky', 'md:bottom-0', 'md:border-t');
+
+    const primary = screen.getByRole('button', { name: /Update study/ });
+    expect(primary).toHaveClass('md:h-12', 'rounded-full');
+
+    const secondary = screen.getByRole('button', { name: 'Export data' });
+    expect(secondary).toHaveClass(
+      'border-0',
+      'rounded-full',
+      'md:bg-transparent',
+      'md:shadow-none'
+    );
+  });
+
+  it('floats selection mode with circular cancel and destructive pill', () => {
+    renderHarness();
+    fireEvent.click(screen.getByTestId('trigger-selection'));
+
+    const cancel = screen.getByRole('button', { name: 'Cancel' });
+    expect(cancel).toHaveClass('h-14', 'w-14', 'rounded-full');
+
+    const remove = screen.getByRole('button', { name: /Delete \(3\)/ });
+    expect(remove).toHaveClass('h-14', 'rounded-full', 'bg-destructive');
+  });
+
+  it('hides the floating bar on scroll down and returns on scroll up', () => {
+    renderHarness();
+    fireEvent.click(screen.getByTestId('trigger-secondary'));
+    const region = screen.getByRole('region', { name: 'Page actions' });
+
+    Object.defineProperty(window, 'scrollY', {
+      configurable: true,
+      value: 200,
+      writable: true
+    });
+    fireEvent.scroll(window);
+    expect(region).toHaveClass('translate-y-[100px]', 'opacity-0');
+
+    Object.defineProperty(window, 'scrollY', {
+      configurable: true,
+      value: 100,
+      writable: true
+    });
+    fireEvent.scroll(window);
+    expect(region).toHaveClass('translate-y-0', 'opacity-100');
+  });
 });
