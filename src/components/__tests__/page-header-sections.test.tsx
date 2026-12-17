@@ -1,9 +1,7 @@
 import type { MergedAppointment } from '@/types/appointment';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { addDays, format } from 'date-fns';
 import { describe, expect, it, vi } from 'vitest';
-import PageHeader from '../page-header';
 import {
   AdminClinicCard,
   AuthArea,
@@ -55,18 +53,6 @@ vi.mock('@/lib/indexeddb', () => ({
 vi.mock('@/services/api', () => ({
   getAPI: vi.fn()
 }));
-
-/** Renders PageHeader inside a fresh query client. */
-function renderHeader() {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } }
-  });
-  return render(<PageHeader />, {
-    wrapper: ({ children }: { children: React.ReactNode }) => (
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    )
-  });
-}
 
 /** Local naive ISO string offset by the given number of days from now. */
 function slotOn(dayOffset: number): string {
@@ -216,27 +202,7 @@ describe('canShowResearchHeader', () => {
   });
 });
 
-describe('PageHeader token styling', () => {
-  it('uses the background token on the root band', () => {
-    mockPathname.current = '/';
-    const { container } = renderHeader();
-
-    const root = container.firstElementChild;
-    expect(root).not.toBeNull();
-    expect(root).toHaveClass('bg-background');
-    expect(root?.className).not.toContain('bg-[#efefef]');
-  });
-
-  it('renders the back chevron with a currentColor stroke', () => {
-    mockPathname.current = '/clinic';
-    const { container } = renderHeader();
-
-    const svg = container.querySelector('a svg');
-    expect(svg).not.toBeNull();
-    expect(svg).toHaveAttribute('stroke', 'currentColor');
-    expect(svg?.outerHTML).not.toContain('#2c2f35');
-  });
-
+describe('header sections token styling', () => {
   it('renders the admin clinic card skeleton on the muted surface', () => {
     const { container } = render(
       <AdminClinicCard isLoading clinicName={undefined} />

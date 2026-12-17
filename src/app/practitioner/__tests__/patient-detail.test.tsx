@@ -15,12 +15,6 @@ vi.mock('@/services/clinic-practitioners', () => ({
   usePractitionerRoleHealthcareServices: vi.fn()
 }));
 
-vi.mock('@/components/page-header', () => ({
-  default: ({ pageIndicator }: { pageIndicator: string }) => (
-    <div data-testid='page-header'>{pageIndicator}</div>
-  )
-}));
-
 vi.mock('@/components/icons', () => ({
   LoadingSpinnerIcon: () => <div data-testid='loading-spinner'>Loading</div>,
   CheckCircleIcon: () => <div data-testid='check-icon' />
