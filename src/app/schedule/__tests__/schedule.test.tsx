@@ -245,6 +245,31 @@ describe('SchedulePageShell - infinite scroll', () => {
     expect(screen.getByText('Appt 2')).toBeDefined();
   });
 
+  it('renders its list inside ContentWraper without the negative-margin card', () => {
+    render(
+      <SchedulePageShell
+        keyword=''
+        onKeywordChange={vi.fn()}
+        sessionsFilter={dummyFilter}
+        onFilterChange={vi.fn()}
+        selectedTab='upcoming'
+        onTabChange={vi.fn()}
+        isLoading={false}
+        upcoming={makeItems(['1'])}
+        past={[]}
+        renderCard={item => (
+          <div key={item.appointmentId}>Appt {item.appointmentId}</div>
+        )}
+      />,
+      { wrapper: createWrapper(queryClient) }
+    );
+
+    const wrapper = screen.getByText('Appt 1').closest('.bg-background');
+    expect(wrapper).not.toBeNull();
+    expect(document.body.innerHTML).not.toContain('mt-[-24px]');
+    expect(document.body.innerHTML).not.toContain('rounded-[16px]');
+  });
+
   it('shows loading spinner when isLoadingMore', () => {
     render(
       <SchedulePageShell

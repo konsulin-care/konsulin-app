@@ -12,9 +12,28 @@ vi.mock('@/components/general/avatar', () => ({
   default: () => <div data-testid='mock-avatar' />
 }));
 
-vi.mock('@/components/page-header', () => ({
-  default: () => null
-}));
+vi.mock('@/components/app-bar', async () => {
+  const { useNavTitle } = await import('@/components/app-bar/nav-title');
+  return {
+    AppBar: ({
+      title,
+      subtitle,
+      parents
+    }: {
+      title: string;
+      subtitle?: string;
+      parents?: unknown[];
+    }) => (
+      <header
+        data-testid='app-bar'
+        data-title={title}
+        data-subtitle={subtitle ?? ''}
+        data-parents={JSON.stringify(parents ?? [])}
+      />
+    ),
+    useNavTitle
+  };
+});
 
 vi.mock('@/context/auth/authContext', () => ({
   useAuth: vi.fn()
@@ -52,7 +71,10 @@ vi.mock('next/link', () => ({
   )
 }));
 
-import { AppointmentCard } from '../patient-schedule';
+import { useScheduleFilter } from '@/components/shared/hooks/useScheduleFilter';
+import { useAuth } from '@/context/auth/authContext';
+import { useAppointments } from '@/services/hooks/useAppointments';
+import PatientSchedule, { AppointmentCard } from '../patient-schedule';
 
 const baseAppointment: MergedAppointment = {
   appointmentId: 'appt-1',
@@ -103,5 +125,37 @@ describe('AppointmentCard', () => {
       />
     );
     expect(screen.getByText('Session')).toBeDefined();
+  });
+});
+
+describe('PatientSchedule header', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(useAuth).mockReturnValue({
+      state: {
+        isAuthenticated: true,
+        userInfo: { role_name: 'Patient' }
+      }
+    } as unknown as ReturnType<typeof useAuth>);
+    vi.mocked(useAppointments).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      fetchNextPage: vi.fn(),
+      hasNextPage: false,
+      isFetchingNextPage: false
+    } as unknown as ReturnType<typeof useAppointments>);
+    vi.mocked(useScheduleFilter).mockReturnValue({
+      upcoming: [{ appointmentId: 'u1' }],
+      past: [{ appointmentId: 'p1' }, { appointmentId: 'p2' }]
+    } as unknown as ReturnType<typeof useScheduleFilter>);
+  });
+
+  it('titles the app bar with the sidebar schedule label and subtitles it with upcoming and past counts', () => {
+    render(<PatientSchedule fhirId='patient-1' />);
+
+    const bar = screen.getByTestId('app-bar');
+    expect(bar).toHaveAttribute('data-title', 'View Schedule');
+    expect(bar).toHaveAttribute('data-subtitle', '1 upcoming · 2 past');
+    expect(bar).toHaveAttribute('data-parents', '[]');
   });
 });

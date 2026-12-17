@@ -1,6 +1,7 @@
 'use client';
 
 import SessionFilter from '@/app/schedule/session-filter';
+import ContentWraper from '@/components/general/content-wraper';
 import EmptyState from '@/components/general/empty-state';
 import { LoadingSpinnerIcon } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
@@ -109,7 +110,7 @@ export default function SchedulePageShell<T extends { appointmentId: string }>({
   const format = useFormatter();
   return (
     // skipcq: JS-0415 — nesting inherent to shell layout
-    <div className='bg-card mt-[-24px] rounded-[16px] pb-20'>
+    <ContentWraper>
       <div className='w-full p-4'>
         <div className='flex gap-4'>
           <InputWithIcon
@@ -217,6 +218,6 @@ export default function SchedulePageShell<T extends { appointmentId: string }>({
           />
         </Tabs>
       </div>
-    </div>
+    </ContentWraper>
   );
 }

@@ -1,8 +1,8 @@
 'use client';
 /* eslint-disable @typescript-eslint/no-unnecessary-type-conversion */
 
+import { AppBar, useNavTitle } from '@/components/app-bar';
 import Avatar from '@/components/general/avatar';
-import PageHeader from '@/components/page-header';
 import { useScheduleFilter } from '@/components/shared/hooks/useScheduleFilter';
 import SchedulePageShell from '@/components/shared/schedule-page-shell';
 import { useAuth } from '@/context/auth/authContext';
@@ -122,6 +122,8 @@ export const AppointmentCard = ({
  *
  */
 export default function PatientSchedule({ fhirId }: Props) {
+  const t = useTranslations('page-header');
+  const title = useNavTitle('/schedule');
   const { state: authState } = useAuth();
   const [keyword, setKeyword] = useState<string>('');
   const [sessionsFilter, setSessionsFilter] = useState<IUseClinicParams>({});
@@ -177,7 +179,13 @@ export default function PatientSchedule({ fhirId }: Props) {
 
   return (
     <>
-      <PageHeader />
+      <AppBar
+        title={title}
+        subtitle={t('subtitle_sessions', {
+          upcoming: upcoming.length,
+          past: past.length
+        })}
+      />
       <SchedulePageShell
         keyword={keyword}
         onKeywordChange={setKeyword}
