@@ -1,6 +1,7 @@
 'use client';
 
 import { useAuth } from '@/context/auth/authContext';
+import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { useOrganizationName } from '@/services/api/organization';
 import { useResearcherRoles } from '@/services/api/researcher-roles';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -110,8 +111,9 @@ export default function EditResearchForm({
     setFocus,
     handleSubmit,
     getValues,
-    formState: { errors }
+    formState: { errors, isDirty }
   } = form;
+  useUnsavedChangesGuard(isDirty);
   const { fields, append, remove } = useFieldArray<FormData>({
     control,
     name: 'batches'
@@ -230,9 +232,10 @@ export default function EditResearchForm({
     ]
   );
 
-  const handleOpenUploadDrawer = useCallback(() => {
-    setUploadDrawerOpen(true);
-  }, []);
+  const handleOpenUploadDrawer = useCallback(
+    () => setUploadDrawerOpen(true),
+    []
+  );
 
   const effectivePage: FormPage = shouldRedirect ? 'title' : page;
 
