@@ -1,5 +1,7 @@
 'use client';
 
+import { PageHeadingProvider } from '@/components/app-bar';
+import { useRouteHistoryMarker } from '@/components/app-bar/use-back-navigation';
 import AppSidebar from '@/components/app-sidebar';
 import ContentActionBar from '@/components/content-action-bar';
 import ProfileCompletenessModal from '@/components/general/profile-completeness-modal';
@@ -149,6 +151,7 @@ export default function AppChrome({
 }: Readonly<{ children: ReactNode }>) {
   const t = useTranslations('page-header');
   const isBare = isBareShellPath(usePathname());
+  useRouteHistoryMarker();
 
   return (
     <>
@@ -161,9 +164,11 @@ export default function AppChrome({
       <SwUpdateDetector />
       <ScrollIndicator />
       <AppProviders>
-        <AppShell isBare={isBare} skipLabel={t('skip_to_content')}>
-          {children}
-        </AppShell>
+        <PageHeadingProvider>
+          <AppShell isBare={isBare} skipLabel={t('skip_to_content')}>
+            {children}
+          </AppShell>
+        </PageHeadingProvider>
       </AppProviders>
     </>
   );

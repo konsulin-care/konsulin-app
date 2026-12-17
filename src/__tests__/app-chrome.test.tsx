@@ -44,6 +44,8 @@ vi.mock('@/components/app-sidebar', () => ({
     })
 }));
 
+import { PageHeading, usePageHeading } from '@/components/app-bar';
+import { ROUTE_HISTORY_MARKER_KEY } from '@/components/app-bar/use-back-navigation';
 import { useAuth } from '@/context/auth/authContext';
 import { useFab } from '@/context/fabContext';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -155,6 +157,45 @@ describe('AppChrome', () => {
 
     expect(screen.queryByRole('navigation')).toBeNull();
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main');
+  });
+
+  it('shares one page heading title source between body heading and app bar consumers', () => {
+    function HeadingProbe() {
+      return <span data-testid='published-title'>{usePageHeading()}</span>;
+    }
+
+    renderWithProviders(
+      <AppChrome>
+        <PageHeading>Patient Records</PageHeading>
+        <HeadingProbe />
+      </AppChrome>
+    );
+
+    expect(screen.getByTestId('published-title')).toHaveTextContent(
+      'Patient Records'
+    );
+  });
+
+  it('records the route history marker on each navigation', () => {
+    sessionStorage.clear();
+    vi.mocked(usePathname).mockReturnValue('/');
+
+    const { rerender } = renderWithProviders(
+      <AppChrome>
+        <span>test</span>
+      </AppChrome>
+    );
+    expect(sessionStorage.getItem(ROUTE_HISTORY_MARKER_KEY)).toBeNull();
+
+    vi.mocked(usePathname).mockReturnValue('/records');
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <AppChrome>
+          <span>test</span>
+        </AppChrome>
+      </QueryClientProvider>
+    );
+    expect(sessionStorage.getItem(ROUTE_HISTORY_MARKER_KEY)).toBe('/');
   });
 
   it('renders the content action bar inside main after the page content', () => {
