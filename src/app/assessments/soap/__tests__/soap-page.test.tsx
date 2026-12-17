@@ -12,7 +12,20 @@ const mockPractitionerRoute = vi.fn(
 vi.mock('@/i18n', async () => {
   const { createUseTranslationsMock } =
     await import('@/i18n/__tests__/test-messages');
-  return { useTranslations: createUseTranslationsMock() };
+  const createBase = createUseTranslationsMock();
+  return {
+    useTranslations: (namespace?: string) => {
+      const base = createBase(namespace);
+      return (key: string, values?: Record<string, string | number>) => {
+        if (namespace === 'page-header' && key === 'subtitle_sessions_today') {
+          const count = Number(values?.count ?? 0);
+          if (count === 0) return 'No sessions today';
+          return count === 1 ? '1 session today' : `${count} sessions today`;
+        }
+        return base(key, values);
+      };
+    }
+  };
 });
 vi.mock('@/components/auth/practitioner-route', () => ({
   PractitionerRoute: (props: { children: React.ReactNode }) =>
@@ -35,10 +48,28 @@ vi.mock('next/navigation', () => ({
   useSearchParams: vi.fn(() => new URLSearchParams())
 }));
 
-vi.mock('@/components/page-header', () => ({
-  __esModule: true,
-  default: () => <div data-testid='page-header'>PageHeader</div>
-}));
+vi.mock('@/components/app-bar', async () => {
+  const { useNavTitle } = await import('@/components/app-bar/nav-title');
+  return {
+    AppBar: ({
+      title,
+      subtitle,
+      parents
+    }: {
+      title: string;
+      subtitle?: string;
+      parents?: unknown[];
+    }) => (
+      <header
+        data-testid='app-bar'
+        data-title={title}
+        data-subtitle={subtitle ?? ''}
+        data-parents={JSON.stringify(parents ?? [])}
+      />
+    ),
+    useNavTitle
+  };
+});
 
 vi.mock('@/components/icons', () => ({
   LoadingSpinnerIcon: (props: Record<string, unknown>) => (
@@ -144,9 +175,19 @@ describe('SoapPage', () => {
     render(<Soap />, { wrapper });
 
     expect(screen.getByTestId('practitioner-route')).toBeDefined();
-    expect(screen.getByTestId('page-header')).toBeDefined();
+    expect(screen.getByTestId('app-bar')).toBeDefined();
     expect(screen.getByTestId('participant-selector')).toBeDefined();
     expect(screen.getByTestId('soap-form')).toBeDefined();
+  });
+
+  it('titles the app bar with the sidebar SOAP label and today session count', () => {
+    const { wrapper } = createWrapper();
+    render(<Soap />, { wrapper });
+
+    const appBar = screen.getByTestId('app-bar');
+    expect(appBar.getAttribute('data-title')).toBe('S.O.A.P.');
+    expect(appBar.getAttribute('data-subtitle')).toBe('1 session today');
+    expect(JSON.parse(appBar.getAttribute('data-parents') ?? '[]')).toEqual([]);
   });
 
   it('shows access denied when PractitionerRoute blocks non-Practitioner', () => {

@@ -1,8 +1,9 @@
 'use client';
 
+import { AppBar, useNavTitle } from '@/components/app-bar';
 import { PractitionerRoute } from '@/components/auth/practitioner-route';
+import ContentWraper from '@/components/general/content-wraper';
 import { LoadingSpinnerIcon } from '@/components/icons';
-import PageHeader from '@/components/page-header';
 import SoapForm from '@/components/soap-report/soap-form';
 import { useAuth } from '@/context/auth/authContext';
 import { useTodaySessions } from '@/hooks/useTodaySessions';
@@ -12,10 +13,13 @@ import { useEffect, useState } from 'react';
 import Participant from './participant';
 
 /**
+ * Renders the practitioner SOAP report page.
  *
+ * @returns The SOAP report page.
  */
 export default function Soap() {
   const t = useTranslations('assessment');
+  const tHeader = useTranslations('page-header');
   const { state: authState } = useAuth();
   const [participantId, setParticipantId] = useState('');
   const [patientsListToday, setPatientListToday] = useState([]);
@@ -33,9 +37,14 @@ export default function Soap() {
   return (
     <PractitionerRoute>
       <>
-        <PageHeader pageIndicator='SOAP Report' />
+        <AppBar
+          title={useNavTitle('/assessments/soap', 'title_soap_report')}
+          subtitle={tHeader('subtitle_sessions_today', {
+            count: todaySessions?.length ?? 0
+          })}
+        />
 
-        <div className='bg-card mt-[-24px] rounded-[16px]'>
+        <ContentWraper>
           {isQuestionnaireLoading || isPatientListLoading ? (
             <div className='flex min-h-screen min-w-full items-center justify-center'>
               <LoadingSpinnerIcon
@@ -62,7 +71,7 @@ export default function Soap() {
               />
             </div>
           )}
-        </div>
+        </ContentWraper>
       </>
     </PractitionerRoute>
   );
