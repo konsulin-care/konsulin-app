@@ -18,11 +18,11 @@ const ROOT_CLASSES = [
 const STEPPER_CLASSES = [
   'bg-background',
   'sticky',
-  'top-0',
+  'top-[var(--app-bar-h)]',
   'z-10',
-  'lg:top-0',
+  'lg:top-[var(--app-bar-h)]',
   'lg:flex',
-  'lg:h-dvh',
+  'lg:h-[calc(100dvh-var(--app-bar-h))]',
   'lg:items-center',
   'lg:self-start'
 ];

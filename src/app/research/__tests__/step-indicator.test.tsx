@@ -155,6 +155,20 @@ describe('StepIndicator', () => {
     expect(stepBadge('review')).toHaveClass('bg-card');
   });
 
+  it('sticks below the app bar at the app bar height offset', () => {
+    render(<StepIndicator page='title' errorPages={[]} />);
+
+    const indicator = screen.getByTestId('step-indicator');
+    expect(indicator).toHaveClass('sticky', 'top-[var(--app-bar-h)]', 'z-10');
+    expect(indicator).not.toHaveClass('top-0');
+    expect(indicator.firstElementChild).toHaveClass(
+      'sticky',
+      'top-[var(--app-bar-h)]',
+      'z-10'
+    );
+    expect(indicator.firstElementChild).not.toHaveClass('top-0');
+  });
+
   it('centers connector lines on the badge edges', () => {
     render(<StepIndicator page='title' errorPages={[]} />);
 

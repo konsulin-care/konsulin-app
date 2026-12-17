@@ -15,7 +15,7 @@ const ROOT_CLASS =
   'lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8 xl:grid-cols-[13rem_minmax(0,42rem)_minmax(0,1fr)]';
 
 const STEPPER_CLASS =
-  'bg-background sticky top-0 z-10 lg:top-0 lg:flex lg:h-dvh lg:items-center lg:self-start';
+  'bg-background sticky top-[var(--app-bar-h)] z-10 lg:top-[var(--app-bar-h)] lg:flex lg:h-[calc(100dvh-var(--app-bar-h))] lg:items-center lg:self-start';
 
 const FORM_CLASS = 'min-w-0 max-w-2xl space-y-4';
 

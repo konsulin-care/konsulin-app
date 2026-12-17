@@ -160,9 +160,9 @@ export default function StepIndicator({
     <nav
       data-testid='step-indicator'
       aria-label={t('steps.aria')}
-      className='bg-background sticky top-0 z-10 border-b py-2 lg:border-b-0 lg:py-0'
+      className='bg-background sticky top-[var(--app-bar-h)] z-10 border-b py-2 lg:border-b-0 lg:py-0'
     >
-      <div className='bg-background sticky top-0 z-10 lg:hidden'>
+      <div className='bg-background sticky top-[var(--app-bar-h)] z-10 lg:hidden'>
         <StepCompact items={compactItems} progressText={progressText} />
       </div>
 
