@@ -1,6 +1,7 @@
 'use client';
 /* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument */
 
+import ContentWraper from '@/components/general/content-wraper';
 import { useJournalForm } from '@/components/shared/hooks/useJournalForm';
 import JournalResponseFields from '@/components/shared/journal-response-fields';
 import JournalSuccessDrawer from '@/components/shared/journal-succes-drawer';
@@ -168,7 +169,7 @@ export default function CreateJournal() {
 
   return (
     <>
-      <div className='bg-card mt-[-24px] flex grow flex-col space-y-4 rounded-[16px] p-4'>
+      <ContentWraper className='flex grow flex-col space-y-4 p-4'>
         <div>
           <div className='text-muted-foreground text-center font-bold'>
             {t('journal.entry_heading')}
@@ -183,7 +184,7 @@ export default function CreateJournal() {
         ) : (
           journalForm
         )}
-      </div>
+      </ContentWraper>
 
       <JournalSuccessDrawer isOpen={isOpen} onClose={() => setIsOpen(false)} />
     </>

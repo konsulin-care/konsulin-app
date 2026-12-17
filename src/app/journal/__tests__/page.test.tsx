@@ -53,9 +53,38 @@ vi.mock('@/components/journal/create', () => ({
   default: () => <div data-testid='create-journal' />
 }));
 
-vi.mock('@/components/page-header', () => ({
-  default: () => <div data-testid='page-header' />
+vi.mock('@/i18n', async () => {
+  const { createUseTranslationsMock } =
+    await import('@/i18n/__tests__/test-messages');
+  return { useTranslations: createUseTranslationsMock() };
+});
+
+vi.mock('@/context/auth/authContext', () => ({
+  useAuth: () => ({ state: { userInfo: {} }, dispatch: vi.fn() })
 }));
+
+vi.mock('@/components/app-bar', async () => {
+  const { useNavTitle } = await import('@/components/app-bar/nav-title');
+  return {
+    AppBar: ({
+      title,
+      subtitle,
+      parents
+    }: {
+      title: string;
+      subtitle?: string;
+      parents?: readonly { label?: string; href: string }[];
+    }) => (
+      <header
+        data-testid='app-bar'
+        data-title={title}
+        data-subtitle={subtitle ?? ''}
+        data-parents={JSON.stringify(parents ?? [])}
+      />
+    ),
+    useNavTitle
+  };
+});
 
 import Journal from '../page';
 
@@ -87,7 +116,9 @@ describe('Journal page role guard', () => {
     render(<Journal />);
 
     expect(screen.getByTestId('create-journal')).toBeDefined();
-    expect(screen.getByTestId('page-header')).toBeDefined();
+    const appBar = screen.getByTestId('app-bar');
+    expect(appBar).toHaveAttribute('data-title', 'Write Journal');
+    expect(appBar).toHaveAttribute('data-parents', '[]');
     expect(mockReplace).not.toHaveBeenCalled();
   });
 

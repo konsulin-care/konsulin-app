@@ -1,8 +1,8 @@
 'use client';
 
+import { AppBar, useNavTitle } from '@/components/app-bar';
 import { LoadingSpinnerIcon } from '@/components/icons';
 import CreateJournal from '@/components/journal/create';
-import PageHeader from '@/components/page-header';
 import { Roles } from '@/constants/roles';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo } from 'react';
@@ -29,6 +29,7 @@ export default function Journal() {
   const raw = claimValue as { loading: boolean; value: string[] | undefined };
   const roles = useMemo(() => parseRoles(raw.value), [raw.value]);
   const loading = raw.loading;
+  const title = useNavTitle('/journal', 'title_journaling');
 
   useEffect(() => {
     if (loading) return;
@@ -49,7 +50,7 @@ export default function Journal() {
 
   return (
     <>
-      <PageHeader />
+      <AppBar title={title} />
       <CreateJournal />
     </>
   );
