@@ -1,10 +1,11 @@
 'use client';
 
+import { AppBar } from '@/components/app-bar';
 import ClinicPractitionersView from '@/components/clinic/clinic-practitioners-view';
 import EditLocationDrawer from '@/components/clinic/edit-location-drawer';
 import CardLoader from '@/components/general/card-loader';
-import PageHeader from '@/components/page-header';
 import { useAuth } from '@/context/auth/authContext';
+import { useTranslations } from '@/i18n';
 import { useClinicLocationPractitioners } from '@/services/clinic-locations';
 import { useRouter, useSearchParams } from 'next/navigation';
 
@@ -12,10 +13,12 @@ import { useRouter, useSearchParams } from 'next/navigation';
 export default function ClinicDetail() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const headerT = useTranslations('page-header');
   const id = searchParams.get('id') ?? '';
   const { state: authState } = useAuth();
   const role = authState.userInfo.role_name ?? '';
   const isAdmin = role === 'Clinic Admin';
+  const parents = [{ label: headerT('book_session'), href: '/clinic' }];
 
   // Always call hook at top level
   const {
@@ -27,7 +30,7 @@ export default function ClinicDetail() {
   if (isAdmin && id) {
     return (
       <>
-        <PageHeader backRoute='/clinic' />
+        <AppBar title={headerT('title_clinic')} parents={parents} />
         <EditLocationDrawer
           locationId={id}
           onClose={() => router.push('/clinic')}
@@ -39,20 +42,17 @@ export default function ClinicDetail() {
   if (isLoading || isFetching) {
     return (
       <>
-        <PageHeader pageIndicator='Check Out Clinic' backRoute='/clinic' />
+        <AppBar title={headerT('title_clinic')} parents={parents} />
         <CardLoader />
       </>
     );
   }
 
   return (
-    <>
-      <PageHeader pageIndicator='Check Out Clinic' backRoute='/clinic' />
-      <ClinicPractitionersView
-        entries={entries}
-        isLoading={isLoading}
-        isFetching={isFetching}
-      />
-    </>
+    <ClinicPractitionersView
+      entries={entries}
+      isLoading={isLoading}
+      isFetching={isFetching}
+    />
   );
 }

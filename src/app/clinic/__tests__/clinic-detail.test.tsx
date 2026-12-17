@@ -16,8 +16,23 @@ vi.mock('@/i18n', () => ({
   )
 }));
 
-vi.mock('@/components/page-header', () => ({
-  default: () => <div data-testid='mock-page-header' />
+vi.mock('@/components/app-bar', () => ({
+  AppBar: ({
+    title,
+    subtitle,
+    parents
+  }: {
+    title: string;
+    subtitle?: string;
+    parents?: unknown[];
+  }) => (
+    <header
+      data-testid='app-bar'
+      data-title={title}
+      data-subtitle={subtitle ?? ''}
+      data-parents={JSON.stringify(parents ?? [])}
+    />
+  )
 }));
 
 vi.mock('@/components/ui/drawer', () => ({
@@ -129,7 +144,38 @@ describe('ClinicDetail — Patient/Guest/Practitioner', () => {
 
     await waitFor(() => {
       expect(screen.queryByTestId('mock-drawer')).toBeNull();
-      expect(screen.getByTestId('mock-page-header')).toBeDefined();
+      expect(screen.getByTestId('app-bar')).toBeDefined();
+    });
+  });
+
+  it('titles loading app bar with clinic fallback and keeps clinic parent', async () => {
+    vi.mocked(useAuth).mockReturnValue({
+      state: {
+        isAuthenticated: true,
+        userInfo: {
+          role_name: 'Patient',
+          fhirId: undefined,
+          organizationId: undefined
+        }
+      },
+      isLoading: false
+    } as never);
+
+    vi.mocked(useClinicLocationPractitioners).mockReturnValue({
+      data: undefined,
+      isLoading: true,
+      isFetching: false,
+      isSuccess: false
+    } as never);
+
+    render(<ClinicDetail />, { wrapper: createWrapper() });
+
+    await waitFor(() => {
+      const bar = screen.getByTestId('app-bar');
+      expect(bar).toHaveAttribute('data-title', 'page-header.title_clinic');
+      expect(JSON.parse(bar.getAttribute('data-parents') ?? '[]')).toEqual([
+        { label: 'page-header.book_session', href: '/clinic' }
+      ]);
     });
   });
 

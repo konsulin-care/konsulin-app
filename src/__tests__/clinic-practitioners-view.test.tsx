@@ -10,6 +10,24 @@ vi.mock('@/i18n', async () => {
     await import('@/i18n/__tests__/test-messages');
   return { useTranslations: createUseTranslationsMock() };
 });
+vi.mock('@/components/app-bar', () => ({
+  AppBar: ({
+    title,
+    subtitle,
+    parents
+  }: {
+    title: string;
+    subtitle?: string;
+    parents?: unknown[];
+  }) => (
+    <header
+      data-testid='app-bar'
+      data-title={title}
+      data-subtitle={subtitle ?? ''}
+      data-parents={JSON.stringify(parents ?? [])}
+    />
+  )
+}));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('next/image', () => ({
   default: (props: React.ComponentPropsWithoutRef<'img'>) => (
@@ -168,6 +186,19 @@ function renderView(entries: BundleEntry[] = baseEntries, loading = false) {
   );
 }
 describe('ClinicPractitionersView', () => {
+  it('titles the app bar with clinic name, address and clinic parent', () => {
+    renderView();
+    const bar = screen.getByTestId('app-bar');
+    expect(bar).toHaveAttribute('data-title', 'Konsulin Test Clinic');
+    expect(bar).toHaveAttribute(
+      'data-subtitle',
+      'Jl. Sudirman No. 123, Jakarta, DKI Jakarta 12940'
+    );
+    expect(JSON.parse(bar.getAttribute('data-parents') ?? '[]')).toEqual([
+      { label: 'Schedule a Session', href: '/clinic' }
+    ]);
+  });
+
   it('renders hero image with full frost overlay', () => {
     renderView();
     const imgs = screen.getAllByTestId('mock-image');

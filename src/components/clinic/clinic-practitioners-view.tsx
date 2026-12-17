@@ -1,6 +1,8 @@
 'use client';
 
+import { AppBar } from '@/components/app-bar';
 import CardLoader from '@/components/general/card-loader';
+import ContentWraper from '@/components/general/content-wraper';
 import EmptyState from '@/components/general/empty-state';
 import { PractitionerCard } from '@/components/practitioner/practitioner-card';
 import { InputWithIcon } from '@/components/ui/input-with-icon';
@@ -140,6 +142,7 @@ export default function ClinicPractitionersView({
   isLoading: boolean;
 }>) {
   const t = useTranslations('common');
+  const headerT = useTranslations('page-header');
   const [keyword, setKeyword] = useState('');
   const location = useMemo((): Location | undefined => {
     if (!entries) return undefined;
@@ -173,42 +176,52 @@ export default function ClinicPractitionersView({
     const lower = keyword.toLowerCase();
     return cards.filter(c => c.practitionerName.toLowerCase().includes(lower));
   }, [cards, keyword]);
-  if (isLoading || isFetching) return <CardLoader />;
+  const parents = [{ label: headerT('book_session'), href: '/clinic' }];
+
   return (
-    <div className='bg-card mt-[-24px] rounded-[16px] p-4'>
-      <ClinicHero
-        clinicName={clinicName}
-        fullAddress={fullAddress}
-        orgName={orgName}
-        hoursList={hoursList}
-        imageUrl={imageUrl}
-      />
-
-      <div className='mt-4 flex gap-4'>
-        <InputWithIcon
-          value={keyword}
-          onChange={e => {
-            setKeyword(e.target.value);
-          }}
-          placeholder={t('location.search')}
-          className='text-primary bg-muted mr-4 h-[50px] w-full border-0'
-          startIcon={<SearchIcon className='text-turquoise-deep' width={16} />}
-        />
-      </div>
-
-      {filteredCards.length === 0 ? (
-        <EmptyState
-          className='py-16'
-          title={t('location.no_practitioners_title')}
-          subtitle={t('location.no_practitioners_subtitle')}
-        />
+    <>
+      <AppBar title={clinicName} subtitle={fullAddress} parents={parents} />
+      {isLoading || isFetching ? (
+        <CardLoader />
       ) : (
-        <div className='mt-4 flex flex-col gap-4'>
-          {filteredCards.map(card => (
-            <PractitionerCard key={card.id} {...card} />
-          ))}
-        </div>
+        <ContentWraper className='p-4'>
+          <ClinicHero
+            clinicName={clinicName}
+            fullAddress={fullAddress}
+            orgName={orgName}
+            hoursList={hoursList}
+            imageUrl={imageUrl}
+          />
+
+          <div className='mt-4 flex gap-4'>
+            <InputWithIcon
+              value={keyword}
+              onChange={e => {
+                setKeyword(e.target.value);
+              }}
+              placeholder={t('location.search')}
+              className='text-primary bg-muted mr-4 h-[50px] w-full border-0'
+              startIcon={
+                <SearchIcon className='text-turquoise-deep' width={16} />
+              }
+            />
+          </div>
+
+          {filteredCards.length === 0 ? (
+            <EmptyState
+              className='py-16'
+              title={t('location.no_practitioners_title')}
+              subtitle={t('location.no_practitioners_subtitle')}
+            />
+          ) : (
+            <div className='mt-4 flex flex-col gap-4'>
+              {filteredCards.map(card => (
+                <PractitionerCard key={card.id} {...card} />
+              ))}
+            </div>
+          )}
+        </ContentWraper>
       )}
-    </div>
+    </>
   );
 }
