@@ -40,6 +40,33 @@ vi.mock('react-toastify', () => ({
   toast: { success: vi.fn() }
 }));
 
+vi.mock('@/components/app-bar', async () => {
+  const { useNavTitle } = await import('@/components/app-bar/nav-title');
+  return {
+    AppBar: ({
+      title,
+      subtitle,
+      parents
+    }: {
+      title: string;
+      subtitle?: string;
+      parents?: readonly { label?: string; href: string }[];
+    }) => (
+      <header
+        data-testid='app-bar'
+        data-title={title}
+        data-subtitle={subtitle ?? ''}
+        data-parents={JSON.stringify(parents ?? [])}
+      />
+    ),
+    useNavTitle
+  };
+});
+
+vi.mock('@/context/auth/authContext', () => ({
+  useAuth: () => ({ state: { userInfo: { role_name: 'Researcher' } } })
+}));
+
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush })
 }));
@@ -136,6 +163,17 @@ describe('ManageStudyView', () => {
     });
     mockUseStudyParticipantCount.mockReturnValue({ data: 12 });
     mockUseStudyResponseCount.mockReturnValue({ data: 10 });
+  });
+
+  it('titles the app bar with the study title, sponsor subtitle and Home parent', () => {
+    render(<ManageStudyView study={makeStudy()} today={TODAY} />);
+
+    const appBar = screen.getByTestId('app-bar');
+    expect(appBar).toHaveAttribute('data-title', 'Sleep and Mood');
+    expect(appBar).toHaveAttribute('data-subtitle', 'Konsulin Lab');
+    expect(JSON.parse(appBar.getAttribute('data-parents') ?? '[]')).toEqual([
+      { label: 'Home', href: '/' }
+    ]);
   });
 
   it('dispatches the update primary with an export secondary', () => {

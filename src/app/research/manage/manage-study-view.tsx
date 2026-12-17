@@ -1,5 +1,6 @@
 'use client';
 
+import { AppBar, useNavTitle } from '@/components/app-bar';
 import { useTranslations } from '@/i18n';
 import type { ResearchStudyWithBatches } from '@/services/api/researcher';
 import { researcherStudyStatus } from '@/utils/fhir/researcher-study-status';
@@ -36,6 +37,7 @@ export default function ManageStudyView({
   recruitmentOrganizationId
 }: Readonly<ManageStudyViewProps>) {
   const t = useTranslations('research');
+  const homeLabel = useNavTitle('/');
   const reference = today ?? localDateOf(new Date().toISOString());
   const status = researcherStudyStatus(study.study, study.batches, reference);
   const [showExportNotice, setShowExportNotice] = useState(false);
@@ -48,6 +50,13 @@ export default function ManageStudyView({
 
   return (
     <div className='flex flex-col gap-6'>
+      <AppBar
+        title={study.study.title ?? ''}
+        subtitle={
+          study.study.sponsor?.display ?? t('side_facts.run_by_fallback')
+        }
+        parents={[{ label: homeLabel, href: '/' }]}
+      />
       <ManageHeader
         study={study}
         status={status}

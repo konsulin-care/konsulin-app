@@ -2,10 +2,8 @@
 
 import StudyShareButton from '@/app/research/researcher/study-share-button';
 import { StudyStatusChip } from '@/app/research/researcher/study-status-chip';
-import { useTranslations } from '@/i18n';
 import type { ResearchStudyWithBatches } from '@/services/api/researcher';
 import type { ResearcherStudyStatus } from '@/utils/fhir/researcher-study-status';
-import Link from 'next/link';
 
 /** Props of the manage page header. */
 export interface ManageHeaderProps {
@@ -18,48 +16,29 @@ export interface ManageHeaderProps {
 }
 
 /**
- * Header of the manage page: back link to the researcher home, sponsor, study
- * title, status chip and the share action.
+ * Body summary row of the manage page: status chip and share action.
  *
- * The action row wraps under the title block on phones and sits to the right on
- * wider screens. Page level actions (update, export) live in the content action
- * bar instead.
+ * The page title and sponsor live in the AppBar. Page level actions (update,
+ * export) live in the content action bar instead.
  *
  * @param props - Study, its derived status and the recruitment organization.
- * @returns The header element.
+ * @returns The summary row element.
  */
 export default function ManageHeader({
   study,
   status,
   recruitmentOrganizationId
 }: Readonly<ManageHeaderProps>) {
-  const t = useTranslations('research');
   const studyId = study.study.id ?? '';
 
   return (
-    <header className='flex flex-col gap-4'>
-      <Link
-        href='/'
-        className='text-turquoise-deep w-fit text-sm font-medium underline-offset-4 hover:underline'
-      >
-        {t('manage.back')}
-      </Link>
-      <div className='flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between'>
-        <div className='flex min-w-0 flex-col gap-2'>
-          <p className='text-muted-foreground text-xs'>
-            {study.study.sponsor?.display ?? t('side_facts.run_by_fallback')}
-          </p>
-          <h1 className='text-foreground text-2xl font-bold'>
-            {study.study.title ?? ''}
-          </h1>
-          <StudyStatusChip status={status} />
-        </div>
-        <ManageActions
-          studyId={studyId}
-          recruitmentOrganizationId={recruitmentOrganizationId}
-        />
-      </div>
-    </header>
+    <div className='flex flex-wrap items-center justify-between gap-2'>
+      <StudyStatusChip status={status} />
+      <ManageActions
+        studyId={studyId}
+        recruitmentOrganizationId={recruitmentOrganizationId}
+      />
+    </div>
   );
 }
 

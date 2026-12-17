@@ -79,6 +79,22 @@ describe('ManageHeader', () => {
     expect(shareProps.current?.recruitmentOrganizationId).toBe('org-3');
   });
 
+  it('renders the status chip and share button without a back link or heading', () => {
+    render(
+      <ManageHeader
+        study={STUDY}
+        status={{ kind: 'open', closesOn: '2026-02-28' }}
+      />
+    );
+
+    expect(screen.getByTestId('study-status-chip')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Share study link' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+    expect(screen.queryAllByRole('link')).toHaveLength(0);
+  });
+
   it('renders no Edit study link and no Export data button', () => {
     render(
       <ManageHeader
