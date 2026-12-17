@@ -146,7 +146,8 @@ describe('ResearchContent participant home', () => {
       'section-header-1',
       'section-header-2',
       'section-header-3',
-      'section-header-4'
+      'section-header-4',
+      'section-header-5'
     ]);
   });
 
@@ -165,7 +166,12 @@ describe('ResearchContent participant home', () => {
     );
 
     expect(screen.queryByTestId('your-studies')).toBeNull();
-    expect(screen.queryByTestId('section-header-2')).toBeNull();
+    expect(screen.getByTestId('section-header-2')).toHaveTextContent(
+      'Why trust Konsulin'
+    );
+    expect(screen.getByTestId('section-header-2')).not.toHaveTextContent(
+      'Your studies'
+    );
   });
 
   it('renders the up-next lead card without a start button', () => {
@@ -194,26 +200,31 @@ describe('ResearchContent first-run home', () => {
     expect(screen.queryByTestId('given-panel')).toBeNull();
   });
 
-  it('numbers open to join first and ends there without findings', () => {
+  it('numbers open to join first and trust second without findings', () => {
     renderParticipant(makeFirstRunHome());
-
-    const headers = screen.getAllByTestId(/section-header-/);
-    expect(headers.map(header => header.getAttribute('data-testid'))).toEqual([
-      'section-header-1'
-    ]);
-    expect(screen.getByTestId('section-header-1')).toHaveTextContent(
-      'Open to join'
-    );
-    expect(screen.queryByTestId('findings-empty')).toBeNull();
-  });
-
-  it('renders open-to-join first and learning second for locked findings', () => {
-    renderParticipant(makeFirstRunHome({ findings: [FINDING] }));
 
     const headers = screen.getAllByTestId(/section-header-/);
     expect(headers.map(header => header.getAttribute('data-testid'))).toEqual([
       'section-header-1',
       'section-header-2'
+    ]);
+    expect(screen.getByTestId('section-header-1')).toHaveTextContent(
+      'Open to join'
+    );
+    expect(screen.getByTestId('section-header-2')).toHaveTextContent(
+      'Why trust Konsulin'
+    );
+    expect(screen.queryByTestId('findings-empty')).toBeNull();
+  });
+
+  it('renders open-to-join first, trust second and learning third for locked findings', () => {
+    renderParticipant(makeFirstRunHome({ findings: [FINDING] }));
+
+    const headers = screen.getAllByTestId(/section-header-/);
+    expect(headers.map(header => header.getAttribute('data-testid'))).toEqual([
+      'section-header-1',
+      'section-header-2',
+      'section-header-3'
     ]);
     expect(screen.getByTestId('open-to-join-block')).toBeInTheDocument();
     expect(screen.getByTestId('learning-block')).toBeInTheDocument();
@@ -221,14 +232,30 @@ describe('ResearchContent first-run home', () => {
       'Open to join'
     );
     expect(screen.getByTestId('section-header-2')).toHaveTextContent(
+      'Why trust Konsulin'
+    );
+    expect(screen.getByTestId('section-header-3')).toHaveTextContent(
       'What we are learning'
+    );
+  });
+
+  it('renders the trust section immediately before the learning section', () => {
+    renderParticipant(makeHome());
+    expect(screen.getByTestId('trust-strip').nextElementSibling).toBe(
+      screen.getByTestId('learning-block')
+    );
+
+    cleanup();
+    renderParticipant(makeFirstRunHome({ findings: [FINDING] }));
+    expect(screen.getByTestId('trust-strip').nextElementSibling).toBe(
+      screen.getByTestId('learning-block')
     );
   });
 
   it('renders the learning heading and its plain-language subtitle', () => {
     renderParticipant(makeFirstRunHome({ findings: [FINDING] }));
 
-    expect(screen.getByTestId('section-header-2')).toHaveTextContent(
+    expect(screen.getByTestId('section-header-3')).toHaveTextContent(
       'What we are learning'
     );
     expect(screen.getByTestId('learning-subtitle')).toHaveTextContent(

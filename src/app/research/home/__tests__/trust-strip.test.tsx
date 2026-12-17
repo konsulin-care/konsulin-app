@@ -24,7 +24,7 @@ const BODIES = [
 
 describe('TrustStrip', () => {
   it('renders the heading and four trust points with icons', () => {
-    const { container } = render(<TrustStrip />);
+    const { container } = render(<TrustStrip number={4} />);
 
     expect(
       screen.getByRole('heading', { name: 'True for every study on Konsulin' })
@@ -41,11 +41,13 @@ describe('TrustStrip', () => {
   });
 
   it('renders the help link alone in a hairline footer row of a paper band', () => {
-    render(<TrustStrip />);
+    render(<TrustStrip number={4} />);
 
     const section = screen.getByTestId('trust-strip');
-    expect(section.className).toContain('border-t');
     expect(section.className).not.toContain('bg-card');
+    expect(screen.getByTestId('section-header-4').className).toContain(
+      'border-t'
+    );
 
     const help = screen.getByTestId('trust-strip-help');
     expect(help).toHaveAttribute('href', 'https://konsulin.care/faq/#bantuan');
@@ -57,10 +59,18 @@ describe('TrustStrip', () => {
   });
 
   it('links the open-platform repository', () => {
-    render(<TrustStrip />);
+    render(<TrustStrip number={4} />);
 
     expect(
       screen.getByRole('link', { name: 'github.com/konsulin-care' })
     ).toHaveAttribute('href', 'https://github.com/konsulin-care');
+  });
+
+  it('renders its kicker through the shared numbered section header', () => {
+    render(<TrustStrip number={4} />);
+
+    const kicker = screen.getByTestId('section-header-4');
+    expect(kicker).toHaveTextContent('04');
+    expect(kicker).toHaveTextContent('Why trust Konsulin');
   });
 });

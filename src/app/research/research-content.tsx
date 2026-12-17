@@ -85,23 +85,25 @@ function JoinedStudies({
 type HomeReturn = ReturnType<typeof useParticipantHome>;
 
 /** Participant home section kinds, in the order the full layout renders. */
-type HomeSection = 'up-next' | 'your-studies' | 'open-to-join' | 'learning';
+type HomeSection =
+  'up-next' | 'your-studies' | 'open-to-join' | 'trust' | 'learning';
 
 /**
  * Ordered sections of the participant home for the current data. A visitor
- * who has joined nothing sees the catalogue first and the learning feed only
- * when it has something to show; anyone with a joined study keeps all four.
+ * who has joined nothing sees the catalogue and the trust band first, plus
+ * the learning feed only when it has something to show; anyone with a joined
+ * study keeps all five.
  *
  * @param home - Participant home data.
  * @returns The section kinds to render, in positional order.
  */
 function homeSectionOrder(home: HomeReturn): HomeSection[] {
   if (home.joinedIds.length > 0) {
-    return ['up-next', 'your-studies', 'open-to-join', 'learning'];
+    return ['up-next', 'your-studies', 'open-to-join', 'trust', 'learning'];
   }
   return home.findings.some(item => item.locked)
-    ? ['open-to-join', 'learning']
-    : ['open-to-join'];
+    ? ['open-to-join', 'trust', 'learning']
+    : ['open-to-join', 'trust'];
 }
 
 /** Props of one numbered participant home section. */
@@ -138,6 +140,10 @@ function HomeSectionBlock({
 
   if (kind === 'your-studies') {
     return <JoinedStudies home={home} number={number} />;
+  }
+
+  if (kind === 'trust') {
+    return <TrustStrip number={number} />;
   }
 
   if (kind === 'open-to-join') {
@@ -236,7 +242,6 @@ function ParticipantHome({
           onStart={onStart}
         />
       ))}
-      <TrustStrip />
     </div>
   );
 }

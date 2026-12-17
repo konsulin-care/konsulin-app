@@ -3,6 +3,7 @@
 import { useTranslations } from '@/i18n';
 import { Ban, Code, EyeOff, SlidersHorizontal } from 'lucide-react';
 import type { ComponentType } from 'react';
+import SectionHeader from '../section-header';
 
 /** Where a participant who feels heavy can find help. */
 const FAQ_HELP_URL = 'https://konsulin.care/faq/#bantuan';
@@ -61,25 +62,30 @@ function TrustBody({
   );
 }
 
+/** Props of the participant home trust band. */
+export interface TrustStripProps {
+  /** Positional ordinal of the section, rendered zero-padded by the kicker. */
+  number: number;
+}
+
 /**
  * Participant home trust band: what is true for every study on Konsulin,
  * shown as four icon-led definition pairs, followed by a hairline footer row
  * with the help link.
  *
+ * @param props - Positional section ordinal.
  * @returns The trust band element.
  */
-export default function TrustStrip() {
+export default function TrustStrip({ number }: Readonly<TrustStripProps>) {
   const t = useTranslations('research');
 
   return (
     <section
       data-testid='trust-strip'
       aria-label={t('trust_strip.heading')}
-      className='border-border flex flex-col gap-4 border-t pt-6'
+      className='flex flex-col gap-4'
     >
-      <p className='text-turquoise-deep text-xs font-bold tracking-wide uppercase'>
-        {t('trust_strip.kicker')}
-      </p>
+      <SectionHeader number={number} label={t('trust_strip.kicker')} />
       <h2 className='text-foreground text-xl leading-tight font-semibold md:text-2xl'>
         {t('trust_strip.heading')}
       </h2>
