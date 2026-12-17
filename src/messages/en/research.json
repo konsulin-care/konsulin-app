@@ -433,11 +433,16 @@
     "finished": "Finished"
   },
   "trust_strip": {
+    "kicker": "Why trust Konsulin",
     "heading": "True for every study on Konsulin",
-    "statement_1": "A random ID, not your name. Researchers never see who you are.",
-    "statement_2": "You stay in control. Review your data, withdraw or delete it at any time.",
-    "statement_3": "Never sold. Data is collected for research and nothing else.",
-    "statement_4": "Open platform. The code is public at github.com/konsulin-care",
+    "statement_1_title": "A random ID, not your name",
+    "statement_1_body": "Researchers never see who you are.",
+    "statement_2_title": "You stay in control",
+    "statement_2_body": "Review your data, withdraw or delete it at any time.",
+    "statement_3_title": "Never sold",
+    "statement_3_body": "Data is collected for research and nothing else.",
+    "statement_4_title": "Open platform",
+    "statement_4_body": "The code is public at",
     "help_link": "If things feel heavy right now, find help here"
   },
   "given_back": {

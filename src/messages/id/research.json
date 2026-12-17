@@ -433,11 +433,16 @@
     "finished": "Selesai"
   },
   "trust_strip": {
+    "kicker": "Kenapa bisa dipercaya",
     "heading": "Berlaku untuk setiap studi di Konsulin",
-    "statement_1": "ID acak, bukan nama Anda. Peneliti tidak pernah melihat identitas Anda.",
-    "statement_2": "Anda memegang kendali. Tinjau data Anda, tarik persetujuan, atau hapus kapan saja.",
-    "statement_3": "Tidak pernah dijual. Data dikumpulkan hanya untuk penelitian.",
-    "statement_4": "Platform terbuka. Kodenya terbuka di github.com/konsulin-care",
+    "statement_1_title": "ID acak, bukan nama Anda",
+    "statement_1_body": "Peneliti tidak pernah melihat identitas Anda.",
+    "statement_2_title": "Anda pegang kendali",
+    "statement_2_body": "Tinjau data Anda, tarik persetujuan, atau hapus kapan saja.",
+    "statement_3_title": "Tidak pernah dijual",
+    "statement_3_body": "Data dikumpulkan hanya untuk penelitian.",
+    "statement_4_title": "Platform terbuka",
+    "statement_4_body": "Kodenya terbuka di",
     "help_link": "Jika terasa berat saat ini, temukan bantuan di sini"
   },
   "given_back": {
