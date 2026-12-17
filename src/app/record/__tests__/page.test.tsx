@@ -29,7 +29,16 @@ vi.mock('@/app/record/record-detail', () => ({
 }));
 
 vi.mock('@/app/record/record-timeline', () => ({
-  default: () => <div data-testid='mock-record-timeline'>Timeline</div>
+  default: (props: {
+    parents?: readonly { label?: string; href: string }[];
+  }) => (
+    <div
+      data-testid='mock-record-timeline'
+      data-parents={JSON.stringify(props.parents ?? [])}
+    >
+      Timeline
+    </div>
+  )
 }));
 
 vi.mock('@/app/not-found', () => ({
@@ -133,6 +142,44 @@ describe('RecordPage - routing', () => {
       { label: 'View Schedule', href: '/schedule' },
       { label: 'Personal Health Records', href: '/record?id=pat-1' }
     ]);
+  });
+
+  it('passes Schedule parent for practitioner patient timeline', () => {
+    vi.mocked(useSearchParams).mockReturnValue(
+      new URLSearchParams('id=pat-2') as unknown as ReadonlyURLSearchParams
+    );
+    vi.mocked(useAuth).mockReturnValue({
+      state: {
+        isAuthenticated: true,
+        userInfo: { role_name: 'Practitioner', fhirId: 'dr-1' }
+      },
+      isLoading: false,
+      dispatch: vi.fn()
+    });
+
+    render(<RecordPage />);
+    const timeline = screen.getByTestId('mock-record-timeline');
+    expect(JSON.parse(timeline.dataset.parents ?? '[]')).toEqual([
+      { label: 'View Schedule', href: '/schedule' }
+    ]);
+  });
+
+  it('passes no parents for patient self timeline', () => {
+    vi.mocked(useSearchParams).mockReturnValue(
+      new URLSearchParams('') as unknown as ReadonlyURLSearchParams
+    );
+    vi.mocked(useAuth).mockReturnValue({
+      state: {
+        isAuthenticated: true,
+        userInfo: { role_name: 'Patient', fhirId: 'pat-1' }
+      },
+      isLoading: false,
+      dispatch: vi.fn()
+    });
+
+    render(<RecordPage />);
+    const timeline = screen.getByTestId('mock-record-timeline');
+    expect(JSON.parse(timeline.dataset.parents ?? '[]')).toEqual([]);
   });
 
   it('shows NotFound when no patient context is available', () => {

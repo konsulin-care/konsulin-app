@@ -7,7 +7,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@/i18n', async () => {
   const { createUseTranslationsMock } =
     await import('@/i18n/__tests__/test-messages');
-  return { useTranslations: createUseTranslationsMock() };
+  return {
+    useTranslations: createUseTranslationsMock(),
+    useFormatter: () => ({
+      dateTime: (date: Date) => date.toISOString().slice(0, 10)
+    })
+  };
 });
 
 vi.mock('next/navigation', () => ({
@@ -27,6 +32,29 @@ vi.mock('@/services/api', () => ({
 vi.mock('@/context/auth/authContext', () => ({
   useAuth: vi.fn()
 }));
+
+vi.mock('@/components/app-bar', async () => {
+  const { useNavTitle } = await import('@/components/app-bar/nav-title');
+  return {
+    AppBar: ({
+      title,
+      subtitle,
+      parents
+    }: {
+      title: string;
+      subtitle?: string;
+      parents?: readonly { label?: string; href: string }[];
+    }) => (
+      <header
+        data-testid='app-bar'
+        data-title={title}
+        data-subtitle={subtitle ?? ''}
+        data-parents={JSON.stringify(parents ?? [])}
+      />
+    ),
+    useNavTitle
+  };
+});
 
 vi.mock('@/components/shared/record-card', () => ({
   default: ({ record }: { record: { type: string } }) => (

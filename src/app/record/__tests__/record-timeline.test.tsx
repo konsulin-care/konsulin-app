@@ -4,7 +4,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@/i18n', async () => {
   const { createUseTranslationsMock } =
     await import('@/i18n/__tests__/test-messages');
-  return { useTranslations: createUseTranslationsMock() };
+  const base = createUseTranslationsMock();
+  return {
+    useTranslations: (namespace?: string) => {
+      const t = base(namespace);
+      return (key: string, values?: Record<string, string | number>) =>
+        key === 'subtitle_records'
+          ? `${values?.count ?? 0} records`
+          : t(key, values);
+    }
+  };
 });
 
 import { render, screen } from '@testing-library/react';
@@ -37,8 +46,23 @@ vi.mock('@/hooks/usePractitionerRecords', () => ({
   usePractitionerRecords: vi.fn()
 }));
 
-vi.mock('@/components/page-header', () => ({
-  default: () => <div data-testid='page-header'>Header</div>
+vi.mock('@/components/app-bar', () => ({
+  AppBar: ({
+    title,
+    subtitle,
+    parents
+  }: {
+    title: string;
+    subtitle?: string;
+    parents?: readonly { label?: string; href: string }[];
+  }) => (
+    <header
+      data-testid='app-bar'
+      data-title={title}
+      data-subtitle={subtitle ?? ''}
+      data-parents={JSON.stringify(parents ?? [])}
+    />
+  )
 }));
 
 import { useAuth } from '@/context/auth/authContext';
@@ -145,10 +169,7 @@ describe('RecordTimeline', () => {
     render(<RecordTimeline patientId='pat-1' />);
     const skeleton = screen.getByTestId('timeline-skeleton');
     expect(skeleton).toBeInTheDocument();
-    // Overlay div wraps the skeleton content
-    expect(
-      skeleton.querySelector('[data-testid="timeline-overlay"]')
-    ).toBeInTheDocument();
+    expect(screen.getByTestId('app-bar')).toHaveAttribute('data-subtitle', '');
   });
 
   it('shows empty state when no records', () => {
@@ -161,7 +182,10 @@ describe('RecordTimeline', () => {
     render(<RecordTimeline patientId='pat-1' />);
 
     expect(screen.getByText(/no records/i)).toBeInTheDocument();
-    expect(screen.getByTestId('timeline-overlay')).toBeInTheDocument();
+    expect(screen.getByTestId('app-bar')).toHaveAttribute(
+      'data-subtitle',
+      '0 records'
+    );
   });
 
   it('renders records from the hook', () => {
@@ -188,7 +212,33 @@ describe('RecordTimeline', () => {
 
     const cards = screen.getAllByTestId('record-card');
     expect(cards).toHaveLength(2);
-    expect(screen.getByTestId('timeline-overlay')).toBeInTheDocument();
+  });
+
+  it('titles the app bar with the records label and loaded count subtitle', () => {
+    vi.mocked(useAuth).mockReturnValue({
+      state: { isAuthenticated: true, userInfo: { role_name: 'Patient' } },
+      isLoading: false,
+      dispatch: vi.fn()
+    });
+
+    vi.mocked(usePatientRecords).mockReturnValue({
+      records: [
+        makeRecord({ id: 'obs-1', type: 'PatientNote' }),
+        makeRecord({ id: 'qr-1', type: 'QuestionnaireResponse' })
+      ],
+      fetchNextPage: vi.fn(),
+      hasNextPage: false,
+      isFetchingNextPage: false,
+      isLoading: false,
+      titlesLoading: false,
+      error: null
+    });
+
+    render(<RecordTimeline patientId='pat-1' />);
+
+    const bar = screen.getByTestId('app-bar');
+    expect(bar).toHaveAttribute('data-title', 'Personal Health Records');
+    expect(bar).toHaveAttribute('data-subtitle', '2 records');
   });
 
   it('renders search input and filter button in the toolbar', () => {
@@ -245,7 +295,7 @@ describe('RecordTimeline', () => {
     expect(cards).toHaveLength(2);
   });
 
-  it('wraps content in a padded container inside the overlay (matching clinic page)', () => {
+  it('wraps content in a padded container below the app bar', () => {
     vi.mocked(useAuth).mockReturnValue({
       state: { isAuthenticated: true, userInfo: { role_name: 'Patient' } },
       isLoading: false,
@@ -264,14 +314,7 @@ describe('RecordTimeline', () => {
 
     render(<RecordTimeline patientId='pat-1' />);
 
-    const overlay = screen.getByTestId('timeline-overlay');
     const searchInput = screen.getByPlaceholderText('Search records');
-
-    // The search row (parent of the input) should NOT be a direct child
-    // of the overlay — there should be a content wrapper div between them,
-    // matching the clinic page's div.w-full.p-4 pattern.
-    const searchRow = searchInput.parentElement;
-    expect(searchRow.parentElement).not.toBe(overlay);
-    expect(overlay.contains(searchRow)).toBe(true);
+    expect(searchInput.closest('.w-full.p-4')).toBeInTheDocument();
   });
 });

@@ -31,11 +31,14 @@ function buildDetailParents(
   return [{ label: scheduleLabel, href: '/schedule' }, recordCrumb];
 }
 
-/** Compute the back route for the timeline view — /schedule when practitioner views patient record. */
-function computeTimelineBackRoute(
-  paramPatientId: string | null
-): string | undefined {
-  return paramPatientId ? '/schedule' : undefined;
+/** Compute timeline ancestors — Schedule when a practitioner views a patient record. */
+function computeTimelineParents(
+  paramPatientId: string | null,
+  scheduleLabel: string
+): Crumb[] | undefined {
+  return paramPatientId
+    ? [{ label: scheduleLabel, href: '/schedule' }]
+    : undefined;
 }
 
 /**
@@ -99,7 +102,7 @@ export default function RecordPage() {
     return (
       <RecordTimeline
         patientId={patientId}
-        backRoute={computeTimelineBackRoute(paramPatientId)}
+        parents={computeTimelineParents(paramPatientId, scheduleLabel)}
       />
     );
   }

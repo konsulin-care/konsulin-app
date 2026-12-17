@@ -1,6 +1,7 @@
 'use client';
 
-import PageHeader from '@/components/page-header';
+import { AppBar, type Crumb } from '@/components/app-bar';
+import ContentWraper from '@/components/general/content-wraper';
 import RecordCard from '@/components/shared/record-card';
 import { Badge } from '@/components/ui/badge';
 import { InputWithIcon } from '@/components/ui/input-with-icon';
@@ -22,7 +23,7 @@ import RecordFilter from './record-filter';
 
 type Props = {
   readonly patientId: string;
-  readonly backRoute?: string;
+  readonly parents?: readonly Crumb[];
 };
 
 /** Date range badge content. */
@@ -37,6 +38,7 @@ function DateBadgeContent({
     </>
   );
 }
+
 /** Flatten a FHIR value field into a display string. */
 function flattenResult(v: unknown): string {
   if (typeof v === 'string') return v;
@@ -46,46 +48,52 @@ function flattenResult(v: unknown): string {
   return '';
 }
 
-/** Shared page header used by all render branches. */
-function TimelineHeader({ backRoute }: Readonly<{ backRoute?: string }>) {
-  const t = useTranslations('common');
-  return <PageHeader pageIndicator={t('record.title')} backRoute={backRoute} />;
-}
-
-/** Skeleton shown while records are loading. */
-function TimelineSkeleton({ backRoute }: Readonly<{ backRoute?: string }>) {
+/** Active type and date filter badges with click-to-clear handlers. */
+function ActiveFilterBadges({
+  selectedTypes,
+  filterParams,
+  typeBadgeLabel,
+  clearBadge
+}: Readonly<{
+  selectedTypes: readonly string[];
+  filterParams: IRecordParams;
+  typeBadgeLabel: (code: string) => string;
+  clearBadge: (field: string, code?: string) => void;
+}>) {
+  const { start_date: startDate, end_date: endDate } = filterParams;
+  const showDate = Boolean(startDate) && Boolean(endDate);
+  if (selectedTypes.length === 0 && !showDate) return null;
   return (
-    <div data-testid='timeline-skeleton'>
-      <TimelineHeader backRoute={backRoute} />
-      <div
-        data-testid='timeline-overlay'
-        className='bg-card mt-[-24px] min-h-screen overflow-x-hidden rounded-b-[16px] pb-20'
-      >
-        <div className='flex flex-col gap-2 p-4'>
-          <Skeleton className='h-[80px] w-full' />
-          <Skeleton className='h-[80px] w-full' />
-          <Skeleton className='h-[80px] w-full' />
-        </div>
-      </div>
+    <div className='flex flex-wrap gap-2'>
+      {selectedTypes.map(code => (
+        <Badge
+          key={code}
+          className='bg-accent text-accent-foreground ring-turquoise-deep cursor-pointer rounded-md px-4 py-[3px] font-normal ring-1'
+          onClick={() => clearBadge('type', code)}
+        >
+          {typeBadgeLabel(code)}
+        </Badge>
+      ))}
+      {showDate && startDate && endDate && (
+        <Badge
+          className='bg-accent text-accent-foreground ring-turquoise-deep cursor-pointer rounded-md px-4 py-[3px] font-normal ring-1'
+          onClick={() => clearBadge('date')}
+        >
+          <DateBadgeContent start={startDate} end={endDate} />
+        </Badge>
+      )}
     </div>
   );
 }
 
-/** Empty state when no records exist. */
-function TimelineEmpty({ backRoute }: Readonly<{ backRoute?: string }>) {
+/** Shared page app bar used by all render branches. */
+function TimelineAppBar({
+  subtitle,
+  parents
+}: Readonly<{ subtitle?: string; parents?: readonly Crumb[] }>) {
   const t = useTranslations('common');
   return (
-    <>
-      <TimelineHeader backRoute={backRoute} />
-      <div
-        data-testid='timeline-overlay'
-        className='bg-card mt-[-24px] min-h-screen overflow-x-hidden rounded-b-[16px] pb-20'
-      >
-        <div className='flex flex-col items-center justify-center py-16'>
-          <p className='text-muted-foreground'>{t('record.no_records')}</p>
-        </div>
-      </div>
-    </>
+    <AppBar title={t('record.title')} subtitle={subtitle} parents={parents} />
   );
 }
 
@@ -94,8 +102,9 @@ function TimelineEmpty({ backRoute }: Readonly<{ backRoute?: string }>) {
  *
  * Replaces the old toggle pills with a search+filter pattern matching /clinic.
  */
-export default function RecordTimeline({ patientId, backRoute }: Props) {
+export default function RecordTimeline({ patientId, parents }: Props) {
   const t = useTranslations('common');
+  const headerT = useTranslations('page-header');
   const { state: authState } = useAuth();
   const isPatient = authState.userInfo?.role_name === Roles.Patient;
 
@@ -191,38 +200,54 @@ export default function RecordTimeline({ patientId, backRoute }: Props) {
     });
   }, []);
 
-  const hasActiveFilters = useMemo(
-    () =>
-      (filterParams.type && filterParams.type.length > 0) ||
-      Boolean(filterParams.start_date) ||
-      Boolean(filterParams.end_date),
-    [filterParams.type, filterParams.start_date, filterParams.end_date]
-  );
-
   const displayRecords = useMemo(
     () => (searchTerm ? searchedRecords : typeFilteredRecords),
     [searchTerm, searchedRecords, typeFilteredRecords]
   );
 
+  const subtitle = isLoading
+    ? undefined
+    : headerT('subtitle_records', { count: records.length });
+
   // ---- Loading state ----
   if (isLoading) {
-    return <TimelineSkeleton backRoute={backRoute} />;
+    return (
+      <>
+        <TimelineAppBar parents={parents} />
+        <ContentWraper className='overflow-x-hidden pb-20'>
+          <div
+            data-testid='timeline-skeleton'
+            className='flex flex-col gap-2 p-4'
+          >
+            <Skeleton className='h-[80px] w-full' />
+            <Skeleton className='h-[80px] w-full' />
+            <Skeleton className='h-[80px] w-full' />
+          </div>
+        </ContentWraper>
+      </>
+    );
   }
 
   // ---- Empty state ----
   if (records.length === 0) {
-    return <TimelineEmpty backRoute={backRoute} />;
+    return (
+      <>
+        <TimelineAppBar subtitle={subtitle} parents={parents} />
+        <ContentWraper className='overflow-x-hidden pb-20'>
+          <div className='flex flex-col items-center justify-center py-16'>
+            <p className='text-muted-foreground'>{t('record.no_records')}</p>
+          </div>
+        </ContentWraper>
+      </>
+    );
   }
 
   // ---- Normal render ----
   return (
     <>
-      <PageHeader pageIndicator={t('record.title')} backRoute={backRoute} />
+      <TimelineAppBar subtitle={subtitle} parents={parents} />
 
-      <div
-        data-testid='timeline-overlay'
-        className='bg-card mt-[-24px] min-h-screen overflow-x-hidden rounded-b-[16px] pb-20'
-      >
+      <ContentWraper className='overflow-x-hidden pb-20'>
         <div className='w-full p-4'>
           {/* Search + Filter row */}
           <div className='flex gap-4'>
@@ -239,30 +264,12 @@ export default function RecordTimeline({ patientId, backRoute }: Props) {
           </div>
 
           {/* Active filter badges */}
-          {hasActiveFilters && (
-            <div className='flex flex-wrap gap-2'>
-              {selectedTypes.map(code => (
-                <Badge
-                  key={code}
-                  className='bg-accent text-accent-foreground ring-turquoise-deep cursor-pointer rounded-md px-4 py-[3px] font-normal ring-1'
-                  onClick={() => clearBadge('type', code)}
-                >
-                  {typeBadgeLabel(code)}
-                </Badge>
-              ))}
-              {filterParams.start_date && filterParams.end_date && (
-                <Badge
-                  className='bg-accent text-accent-foreground ring-turquoise-deep cursor-pointer rounded-md px-4 py-[3px] font-normal ring-1'
-                  onClick={() => clearBadge('date')}
-                >
-                  <DateBadgeContent
-                    start={filterParams.start_date}
-                    end={filterParams.end_date}
-                  />
-                </Badge>
-              )}
-            </div>
-          )}
+          <ActiveFilterBadges
+            selectedTypes={selectedTypes}
+            filterParams={filterParams}
+            typeBadgeLabel={typeBadgeLabel}
+            clearBadge={clearBadge}
+          />
 
           {/* Records list */}
           <div className='flex flex-col gap-4'>
@@ -287,7 +294,7 @@ export default function RecordTimeline({ patientId, backRoute }: Props) {
           {/* Sentinel for infinite scroll */}
           {hasNextPage && <div ref={sentinelRef} className='h-1 w-full' />}
         </div>
-      </div>
+      </ContentWraper>
     </>
   );
 }
