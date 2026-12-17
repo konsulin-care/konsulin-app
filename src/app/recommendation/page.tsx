@@ -1,7 +1,8 @@
 'use client';
 
+import { AppBar, useNavTitle, type Crumb } from '@/components/app-bar';
+import ContentWraper from '@/components/general/content-wraper';
 import { LoadingSpinnerIcon } from '@/components/icons';
-import PageHeader from '@/components/page-header';
 import { PractitionerCard } from '@/components/practitioner/practitioner-card';
 import ScreeningDrawer from '@/components/screening-drawer';
 import { Button } from '@/components/ui/button';
@@ -62,6 +63,8 @@ const ALLOWED_ROLES = new Set([Roles.Guest, Roles.Patient]);
  */
 export default function RecommendationPage() {
   const t = useTranslations('common');
+  const tHeader = useTranslations('page-header');
+  const homeLabel = useNavTitle('/');
   const router = useRouter();
   const { state } = useAuth();
   const { result: savedResult, setResult } = useRecommendationResult();
@@ -115,6 +118,8 @@ export default function RecommendationPage() {
   const recommendations = data?.recommendations ?? [];
   const specialty = savedResult?.specialty ?? '';
   const specialtyLabel = SPECIALTY_LABELS[specialty] ?? specialty;
+  const parents: Crumb[] = [{ label: homeLabel, href: '/' }];
+  const title = tHeader('recommended');
 
   const handleComplete = useCallback(
     (completedResult: InterviewResult, lat?: number, lon?: number) => {
@@ -131,31 +136,26 @@ export default function RecommendationPage() {
   if (loading) {
     return (
       <>
-        <PageHeader pageIndicator='Rekomendasi' backRoute='/' />
-        <div className='bg-card mt-[-24px] flex grow flex-col rounded-t-[16px] p-4'>
+        <AppBar title={title} subtitle={specialtyLabel} parents={parents} />
+        <ContentWraper className='flex grow flex-col p-4'>
           <Skeleton className='mb-4 h-6 w-40' />
           <Skeleton className='h-[200px] w-full rounded-xl' />
-        </div>
+        </ContentWraper>
       </>
     );
   }
 
   return (
     <>
-      <PageHeader pageIndicator='Rekomendasi' backRoute='/' />
+      <AppBar title={title} subtitle={specialtyLabel} parents={parents} />
 
-      <div className='bg-card mt-[-24px] flex grow flex-col rounded-t-[16px] p-4'>
+      <ContentWraper className='flex grow flex-col p-4'>
         {!savedResult && (
           <NoRecommendationsPrompt onOpenDrawer={() => setDrawerOpen(true)} />
         )}
 
-        {savedResult && (
-          <>
-            <h1 className='text-lg font-semibold'>{specialtyLabel}</h1>
-            {renderBody()}
-          </>
-        )}
-      </div>
+        {savedResult && renderBody()}
+      </ContentWraper>
 
       <ScreeningDrawer
         open={drawerOpen}
