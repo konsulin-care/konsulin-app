@@ -7,6 +7,7 @@ import { FabOverlay } from '../overlay';
 import { SelectionFab } from '../selection-button';
 import { FabToggleButton } from '../toggle-button';
 import { FabToggleShell } from '../toggle-shell';
+import { actionVariantStyles } from '../variant-styles';
 
 vi.mock('@/i18n', async () => {
   const { createUseTranslationsMock } =
@@ -88,6 +89,34 @@ describe('ActionFab', () => {
 
     await user.click(button);
     expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it.each(['primary', 'danger', 'secondary', 'ghost'] as const)(
+    'maps the %s variant to the shared variant style classes',
+    variant => {
+      render(
+        <ActionFab config={{ label: 'Action', onAction: vi.fn(), variant }} />
+      );
+
+      const button = screen.getByRole('button', { name: 'Action' });
+      expect(button).toHaveClass(...actionVariantStyles[variant].split(' '));
+    }
+  );
+
+  it('renders an h-14 rounded-full pill with a label when label exists', () => {
+    render(<ActionFab config={{ label: 'Save', onAction: vi.fn() }} />);
+
+    const button = screen.getByRole('button', { name: 'Save' });
+    expect(button).toHaveClass('h-14', 'rounded-full', 'px-6');
+    expect(screen.getByText('Save')).toBeInTheDocument();
+  });
+
+  it('renders an h-14 circle when no label exists', () => {
+    render(<ActionFab config={{ onAction: vi.fn() }} />);
+
+    const button = screen.getByRole('button');
+    expect(button).toHaveClass('h-14', 'w-14', 'rounded-full');
+    expect(button.querySelector('span')).toBeNull();
   });
 });
 
