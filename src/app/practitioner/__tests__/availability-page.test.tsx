@@ -21,11 +21,28 @@ vi.mock('@/utils/practitioner-ownership', () => ({
   isOwnedRole: vi.fn()
 }));
 
-vi.mock('@/components/page-header', () => ({
-  default: ({ pageIndicator }: { pageIndicator: string }) => (
-    <div data-testid='page-header'>{pageIndicator}</div>
-  )
-}));
+vi.mock('@/components/app-bar', async () => {
+  const { useNavTitle } = await import('@/components/app-bar/nav-title');
+  return {
+    AppBar: ({
+      title,
+      subtitle,
+      parents
+    }: {
+      title: string;
+      subtitle?: string;
+      parents?: unknown[];
+    }) => (
+      <header
+        data-testid='app-bar'
+        data-title={title}
+        data-subtitle={subtitle ?? ''}
+        data-parents={JSON.stringify(parents ?? [])}
+      />
+    ),
+    useNavTitle
+  };
+});
 
 vi.mock('@/components/icons', () => ({
   LoadingSpinnerIcon: () => <div data-testid='loading-spinner'>Loading</div>
@@ -249,5 +266,44 @@ describe('AvailabilityPage', () => {
 
     render(<AvailabilityPage />, { wrapper: createWrapper() });
     expect(screen.getByText(/no practitioner selected/i)).toBeInTheDocument();
+  });
+
+  it('subtitles the app bar with the selected service name', () => {
+    mockUseSearchParams.mockReturnValue({
+      get: vi.fn((key: string) =>
+        key === 'id' ? 'role-123' : key === 'service' ? 'hs-1' : null
+      )
+    } as unknown as ReturnType<typeof useSearchParams>);
+    mockUseServices.mockReturnValue({
+      data: [{ id: 'hs-1', name: 'Cardiology' }],
+      isLoading: false,
+      isError: false
+    } as unknown as ReturnType<typeof usePractitionerRoleHealthcareServices>);
+    mockUseAuth.mockReturnValue({
+      isLoading: false,
+      ...patientAuthState,
+      dispatch: vi.fn()
+    });
+
+    render(<AvailabilityPage />, { wrapper: createWrapper() });
+    expect(screen.getByTestId('app-bar')).toHaveAttribute(
+      'data-subtitle',
+      'Cardiology'
+    );
+  });
+
+  it('sets a single parent linking to /practitioner', () => {
+    mockUseAuth.mockReturnValue({
+      isLoading: false,
+      ...adminAuthState,
+      dispatch: vi.fn()
+    });
+
+    render(<AvailabilityPage />, { wrapper: createWrapper() });
+    expect(
+      JSON.parse(
+        screen.getByTestId('app-bar').getAttribute('data-parents') ?? '[]'
+      )
+    ).toEqual([{ label: 'Manage practitioners', href: '/practitioner' }]);
   });
 });

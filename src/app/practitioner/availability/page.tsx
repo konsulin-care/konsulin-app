@@ -1,7 +1,8 @@
 'use client';
 
+import { AppBar, useNavTitle, type Crumb } from '@/components/app-bar';
+import ContentWraper from '@/components/general/content-wraper';
 import { LoadingSpinnerIcon } from '@/components/icons';
-import PageHeader from '@/components/page-header';
 import { Roles } from '@/constants/roles';
 import { useAuth } from '@/context/auth/authContext';
 import { useTranslations } from '@/i18n';
@@ -26,6 +27,10 @@ export default function AvailabilityPage() {
   const id = searchParams.get('id') ?? '';
   const serviceId = searchParams.get('service') ?? '';
   const { state: authState, isLoading: isAuthLoading } = useAuth();
+  const practitionerLabel = useNavTitle(
+    '/practitioner',
+    'title_manage_practitioners'
+  );
 
   const { data: services, isLoading: isServicesLoading } =
     usePractitionerRoleHealthcareServices(id);
@@ -49,6 +54,11 @@ export default function AvailabilityPage() {
     return selectedService?.name ?? '';
   }, [services, serviceId]);
 
+  const parents = useMemo<readonly Crumb[]>(
+    () => [{ label: practitionerLabel, href: '/practitioner' }],
+    [practitionerLabel]
+  );
+
   if (isAuthLoading) {
     return (
       <div className='flex min-h-[40vh] items-center justify-center'>
@@ -66,12 +76,16 @@ export default function AvailabilityPage() {
   if (!id) {
     return (
       <>
-        <PageHeader pageIndicator={t('practitioner.tab_availability')} />
-        <div className='bg-card mt-[-24px] flex grow flex-col rounded-[16px] p-4'>
+        <AppBar
+          title={t('practitioner.tab_availability')}
+          subtitle={selectedServiceName || undefined}
+          parents={parents}
+        />
+        <ContentWraper className='flex grow flex-col p-4'>
           <div className='text-muted-foreground flex min-h-[30vh] items-center justify-center text-sm'>
             {t('practitioner.no_practitioner_selected')}
           </div>
-        </div>
+        </ContentWraper>
       </>
     );
   }
@@ -79,18 +93,26 @@ export default function AvailabilityPage() {
   /** Render availability + services management shell (admin / practitioner). */
   const renderManagementShell = () => (
     <>
-      <PageHeader pageIndicator={t('practitioner.manage_availability')} />
-      <div className='bg-card mt-[-24px] flex grow flex-col rounded-[16px] p-4'>
+      <AppBar
+        title={t('practitioner.manage_availability')}
+        subtitle={selectedServiceName || undefined}
+        parents={parents}
+      />
+      <ContentWraper className='flex grow flex-col p-4'>
         <PractitionerRoleManagementShell practitionerRoleId={id} />
-      </div>
+      </ContentWraper>
     </>
   );
 
   /** Render patient-facing availability calendar with dynamic duration. */
   const renderPatientView = () => (
     <>
-      <PageHeader pageIndicator={t('practitioner.tab_availability')} />
-      <div className='bg-card mt-[-24px] flex grow flex-col rounded-[16px] p-4'>
+      <AppBar
+        title={t('practitioner.tab_availability')}
+        subtitle={selectedServiceName || undefined}
+        parents={parents}
+      />
+      <ContentWraper className='flex grow flex-col p-4'>
         {isServicesLoading ? (
           <div className='flex min-h-[30vh] items-center justify-center'>
             <LoadingSpinnerIcon
@@ -108,7 +130,7 @@ export default function AvailabilityPage() {
             healthcareServiceName={selectedServiceName}
           />
         )}
-      </div>
+      </ContentWraper>
     </>
   );
 
@@ -120,12 +142,16 @@ export default function AvailabilityPage() {
     if (!isOwnedRole(id)) {
       return (
         <>
-          <PageHeader pageIndicator={t('practitioner.tab_availability')} />
-          <div className='bg-card mt-[-24px] flex grow flex-col rounded-[16px] p-4'>
+          <AppBar
+            title={t('practitioner.tab_availability')}
+            subtitle={selectedServiceName || undefined}
+            parents={parents}
+          />
+          <ContentWraper className='flex grow flex-col p-4'>
             <div className='text-danger flex min-h-[30vh] items-center justify-center text-sm'>
               {t('practitioner.not_authorized')}
             </div>
-          </div>
+          </ContentWraper>
         </>
       );
     }
