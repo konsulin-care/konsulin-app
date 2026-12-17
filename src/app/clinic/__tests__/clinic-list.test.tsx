@@ -12,16 +12,46 @@ import ClinicList from '../clinic-list';
 vi.mock('@/i18n', async () => {
   const { createUseTranslationsMock } =
     await import('@/i18n/__tests__/test-messages');
-  return { useTranslations: createUseTranslationsMock() };
+  const base = createUseTranslationsMock();
+  return {
+    useTranslations:
+      (namespace?: string) =>
+      (key: string, values?: Record<string, string | number>) => {
+        if (namespace === 'page-header' && key === 'subtitle_clinics') {
+          const count = Number(values?.count ?? 0);
+          return count === 1 ? '1 clinic' : `${count} clinics`;
+        }
+        return base(namespace)(key, values);
+      }
+  };
 });
 
 // ---------------------------------------------------------------------------
 // Mocks — heavy dependencies to keep component test focused
 // ---------------------------------------------------------------------------
 
-vi.mock('@/components/page-header', () => ({
-  default: () => <div data-testid='mock-page-header' />
-}));
+vi.mock('@/components/app-bar', async () => {
+  const { useNavTitle } = await import('@/components/app-bar/nav-title');
+  return {
+    AppBar: ({
+      title,
+      subtitle,
+      parents
+    }: {
+      title: string;
+      subtitle?: string;
+      parents?: unknown[];
+    }) => (
+      <header
+        data-testid='app-bar'
+        data-title={title}
+        data-subtitle={subtitle ?? ''}
+        data-parents={JSON.stringify(parents ?? [])}
+      />
+    ),
+    useNavTitle
+  };
+});
 
 vi.mock('../clinic-filter', () => ({
   default: () => <div data-testid='mock-clinic-filter' />
@@ -135,6 +165,37 @@ afterEach(() => {
 // ---------------------------------------------------------------------------
 
 describe('ClinicList — renders', () => {
+  it('titles the app bar and subtitles it with the clinic count', async () => {
+    vi.mocked(useAuth).mockReturnValue({
+      state: {
+        isAuthenticated: true,
+        userInfo: {
+          role_name: 'Patient',
+          fhirId: undefined,
+          organizationId: undefined
+        }
+      },
+      isLoading: false
+    } as never);
+
+    const locations = [
+      createMockLocation('loc-1', 'Main Clinic', 'Jakarta'),
+      createMockLocation('loc-2', 'Second Clinic', 'Bandung')
+    ];
+    vi.mocked(useClinicLocations).mockReturnValue({
+      data: locations,
+      isLoading: false,
+      isSuccess: true
+    } as never);
+
+    render(<ClinicList />, { wrapper: createWrapper() });
+
+    const bar = screen.getByTestId('app-bar');
+    expect(bar).toHaveAttribute('data-title', 'Schedule a Session');
+    expect(bar).toHaveAttribute('data-subtitle', '2 clinics');
+    expect(bar).toHaveAttribute('data-parents', '[]');
+  });
+
   it('renders locations for Patient role', async () => {
     vi.mocked(useAuth).mockReturnValue({
       state: {

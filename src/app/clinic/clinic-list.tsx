@@ -1,9 +1,9 @@
 'use client';
 
+import { AppBar } from '@/components/app-bar';
 import CardLoader from '@/components/general/card-loader';
 import ContentWraper from '@/components/general/content-wraper';
 import EmptyState from '@/components/general/empty-state';
-import PageHeader from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { InputWithIcon } from '@/components/ui/input-with-icon';
 import { useAuth } from '@/context/auth/authContext';
@@ -53,6 +53,7 @@ function LocationGrid({
  */
 export default function ClinicList() {
   const t = useTranslations('common');
+  const headerT = useTranslations('page-header');
   const router = useRouter();
   const { state: authState, isLoading: authLoading } = useAuth();
   const role = authLoading ? '' : (authState.userInfo.role_name ?? 'Patient');
@@ -93,12 +94,12 @@ export default function ClinicList() {
     router.push(`/clinic?id=${locationId}`);
   };
 
+  const list = searchTerm ? filteredLocations : searchableLocations;
+
   /** Renders filter, search, and location grid. */
   const renderContent = () => {
     if (authLoading) return <CardLoader />;
     if (isLoading) return <CardLoader />;
-
-    const list = searchTerm ? filteredLocations : searchableLocations;
 
     if (list.length === 0) {
       if (searchTerm && isServerSearching) {
@@ -118,7 +119,10 @@ export default function ClinicList() {
 
   return (
     <>
-      <PageHeader />
+      <AppBar
+        title={headerT('book_session')}
+        subtitle={headerT('subtitle_clinics', { count: list.length })}
+      />
       <ContentWraper>
         <div className='w-full p-4'>
           <div className='flex gap-4'>
