@@ -1,8 +1,9 @@
 'use client';
 
+import { AppBar, useNavTitle } from '@/components/app-bar';
 import ClaimReportFab from '@/components/assessment/claim-report-fab';
 import ScoreDisplay from '@/components/assessment/score-display';
-import PageHeader from '@/components/page-header';
+import ContentWraper from '@/components/general/content-wraper';
 import { useAuth } from '@/context/auth/authContext';
 import { useTranslations } from '@/i18n';
 import { STORES, dbGetAll } from '@/lib/indexeddb';
@@ -36,6 +37,8 @@ async function loadDraftByQrId(
  */
 export default function ResultView() {
   const t = useTranslations('common');
+  const headerT = useTranslations('page-header');
+  const assessmentsLabel = useNavTitle('/assessments', 'assessment_center');
   const searchParams = useSearchParams();
   const { state: authState, isLoading: authLoading } = useAuth();
   const qrId = searchParams.get('id');
@@ -78,36 +81,43 @@ export default function ResultView() {
     return null;
   }
 
+  const parents = [{ label: assessmentsLabel, href: '/assessments' }];
+
   // No QR found — empty state
   if (!qrId || !qrData) {
     return (
       <>
-        <PageHeader
-          pageIndicator='Assessment Result'
-          backRoute='/assessments'
+        <AppBar
+          title={headerT('title_assessment_result')}
+          subtitle={questionnaireTitle}
+          parents={parents}
         />
-        <div className='bg-card mt-[-24px] flex grow flex-col rounded-t-[16px] p-4'>
+        <ContentWraper className='flex grow flex-col p-4'>
           <div className='flex min-h-[300px] items-center justify-center'>
             <p className='text-muted-foreground text-sm'>
               {t('result_not_found')}
             </p>
           </div>
-        </div>
+        </ContentWraper>
       </>
     );
   }
 
   return (
     <>
-      <PageHeader pageIndicator='Assessment Result' backRoute='/assessments' />
-      <div className='bg-card mt-[-24px] flex grow flex-col rounded-t-[16px] p-4'>
+      <AppBar
+        title={headerT('title_assessment_result')}
+        subtitle={questionnaireTitle}
+        parents={parents}
+      />
+      <ContentWraper className='flex grow flex-col p-4'>
         <ScoreDisplay
           questionnaireResponse={qrData}
           isLoading={false}
           resultBrief={null}
           questionnaireTitle={questionnaireTitle}
         />
-      </div>
+      </ContentWraper>
       <ClaimReportFab path='/record' qrId={qrId} visible={showClaim} />
     </>
   );

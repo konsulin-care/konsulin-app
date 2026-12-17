@@ -63,27 +63,42 @@ vi.mock('@/utils/redirect-intent', () => ({
   saveIntent: vi.fn()
 }));
 
-// Mock lucide-react BookCheck
+// Mock lucide-react icons used by the result page and nav-title pills
 vi.mock('lucide-react', () => ({
-  BookCheck: () => <div data-testid='book-check-icon' />
+  BookCheck: () => <div data-testid='book-check-icon' />,
+  BookText: () => <div />,
+  Calendar: () => <div />,
+  ClipboardClock: () => <div />,
+  FlaskConical: () => <div />,
+  Form: () => <div />,
+  HeartPulse: () => <div />,
+  MapPin: () => <div />,
+  UserPlus: () => <div />
 }));
 
-// Mock PageHeader — avoid its heavy dependency tree
-vi.mock('@/components/page-header', () => ({
-  default: ({
-    pageIndicator,
-    backRoute
-  }: {
-    pageIndicator?: string;
-    backRoute?: string;
-  }) => (
-    <div
-      data-testid='page-header'
-      data-indicator={pageIndicator ?? ''}
-      data-back-route={backRoute ?? ''}
-    />
-  )
-}));
+// Mock AppBar — avoid its heavy dependency tree
+vi.mock('@/components/app-bar', async () => {
+  const { useNavTitle } = await import('@/components/app-bar/nav-title');
+  return {
+    AppBar: ({
+      title,
+      subtitle,
+      parents
+    }: {
+      title: string;
+      subtitle?: string;
+      parents?: unknown[];
+    }) => (
+      <header
+        data-testid='app-bar'
+        data-title={title}
+        data-subtitle={subtitle ?? ''}
+        data-parents={JSON.stringify(parents ?? [])}
+      />
+    ),
+    useNavTitle
+  };
+});
 
 import { useAuth } from '@/context/auth/authContext';
 import { useFab } from '@/context/fabContext';
@@ -226,35 +241,42 @@ describe('ResultView', () => {
     expect(scoreDisplay.textContent).toContain('title:PSS-10');
   });
 
-  it('renders PageHeader with Assessment Result indicator and /assessments back route', async () => {
+  it('renders AppBar with translated title, questionnaire subtitle, and assessments parent', async () => {
     vi.mocked(dbGetAll).mockResolvedValue(sampleDraft());
+    vi.mocked(useQuestionnaireTitle).mockReturnValue({
+      data: 'PSS-10'
+    } as never);
 
     render(<ResultView />);
 
     await screen.findByTestId('score-display');
-    const header = screen.getByTestId('page-header');
-    expect(header).toHaveAttribute('data-indicator', 'Assessment Result');
-    expect(header).toHaveAttribute('data-back-route', '/assessments');
+    const header = screen.getByTestId('app-bar');
+    expect(header).toHaveAttribute('data-title', 'Assessment result');
+    expect(header).toHaveAttribute('data-subtitle', 'PSS-10');
+    expect(JSON.parse(header.getAttribute('data-parents') ?? '[]')).toEqual([
+      { label: 'Self Checkup', href: '/assessments' }
+    ]);
   });
 
-  it('wraps ScoreDisplay in the standard padded white shell', async () => {
+  it('wraps ScoreDisplay in ContentWraper', async () => {
     vi.mocked(dbGetAll).mockResolvedValue(sampleDraft());
 
     const { container } = render(<ResultView />);
 
     const scoreDisplay = await screen.findByTestId('score-display');
-    const shell = container.querySelector('[class*="rounded-t-[16px]"]');
+    const shell = container.querySelector('[class*="min-h-screen"]');
     expect(shell).not.toBeNull();
     expect(shell).toContainElement(scoreDisplay);
+    expect(container.querySelector('[class*="rounded-t-[16px]"]')).toBeNull();
   });
 
-  it('renders the empty state inside the padded white shell', async () => {
+  it('renders the empty state inside ContentWraper', async () => {
     vi.mocked(dbGetAll).mockResolvedValue([]);
 
     const { container } = render(<ResultView />);
 
     const emptyText = await screen.findByText('Result not found');
-    const shell = container.querySelector('[class*="rounded-t-[16px]"]');
+    const shell = container.querySelector('[class*="min-h-screen"]');
     expect(shell).not.toBeNull();
     expect(shell).toContainElement(emptyText);
   });
