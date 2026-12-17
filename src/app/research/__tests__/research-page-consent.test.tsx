@@ -102,6 +102,10 @@ vi.mock('react-toastify', () => ({
   toast: { error: vi.fn(), success: vi.fn() }
 }));
 
+vi.mock('@/app/home-header', () => ({
+  default: () => <div data-testid='home-header' />
+}));
+
 vi.mock('@/services/api/research-counts', async importOriginal => {
   const actual =
     await importOriginal<typeof import('@/services/api/research-counts')>();

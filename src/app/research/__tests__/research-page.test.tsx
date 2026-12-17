@@ -107,6 +107,10 @@ vi.mock('react-toastify', () => ({
   toast: { error: vi.fn(), success: vi.fn() }
 }));
 
+vi.mock('@/app/home-header', () => ({
+  default: () => <div data-testid='home-header' />
+}));
+
 const STUDY = makeStudyProgress();
 
 /**

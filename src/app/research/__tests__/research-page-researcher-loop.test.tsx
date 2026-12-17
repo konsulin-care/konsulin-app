@@ -2,7 +2,7 @@ import { createQueryClient } from '@/__tests__/test-utils';
 import type { FabAction } from '@/context/fabContext';
 import { FabProvider } from '@/context/fabContext';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, render, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import type { Dispatch, ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ResearchPage from '../research-page';
@@ -96,7 +96,9 @@ vi.mock('../research-content', () => ({
   }
 }));
 vi.mock('../consent-drawer', () => ({ default: () => <div /> }));
-vi.mock('@/components/page-header', () => ({ default: () => <div /> }));
+vi.mock('@/app/home-header', () => ({
+  default: () => <div data-testid='home-header' />
+}));
 vi.mock('@/components/general/content-wraper', () => ({
   default: ({ children }: { children: ReactNode }) => <div>{children}</div>
 }));
@@ -114,6 +116,22 @@ beforeEach(() => {
 });
 
 describe('ResearchPage researcher FAB loop', () => {
+  it('renders HomeHeader above the content for researchers', () => {
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <FabProvider>
+          <ResearchPage />
+        </FabProvider>
+      </QueryClientProvider>
+    );
+    const header = screen.getByTestId('home-header');
+    const content = screen.getByTestId('research-content');
+    expect(header).toBeInTheDocument();
+    expect(
+      header.compareDocumentPosition(content) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
   it('does not pass retired carousel props to the research content', () => {
     render(
       <QueryClientProvider client={createQueryClient()}>

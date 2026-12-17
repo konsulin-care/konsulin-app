@@ -99,8 +99,8 @@ vi.mock('../consent-drawer', () => ({
   default: () => <div data-testid='consent-drawer' />
 }));
 
-vi.mock('@/components/page-header', () => ({
-  default: () => <div data-testid='page-header' />
+vi.mock('@/app/home-header', () => ({
+  default: () => <div data-testid='home-header' />
 }));
 
 vi.mock('@/components/general/content-wraper', () => ({
@@ -121,6 +121,16 @@ function createWrapper() {
 }
 
 describe('ResearchPage wiring', () => {
+  it('renders HomeHeader above the content for participants', () => {
+    render(<ResearchPage />, { wrapper: createWrapper() });
+    const header = screen.getByTestId('home-header');
+    const content = screen.getByTestId('research-content');
+    expect(header).toBeInTheDocument();
+    expect(
+      header.compareDocumentPosition(content) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
   it('wraps the page content in the wide layout', () => {
     render(<ResearchPage />, { wrapper: createWrapper() });
     const researchContent = screen.getByTestId('research-content');

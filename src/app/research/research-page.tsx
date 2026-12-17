@@ -1,7 +1,7 @@
 'use client';
 
+import HomeHeader from '@/app/home-header';
 import ContentWraper from '@/components/general/content-wraper';
-import PageHeader from '@/components/page-header';
 import PageLayout from '@/components/page-layout';
 import { useReferralWrite } from '@/hooks/useReferralWrite';
 import { useWaitingSubmissions } from '@/hooks/useWaitingSubmissions';
@@ -129,7 +129,7 @@ export default function ResearchPage() {
   return (
     <>
       <PageLayout variant='wide'>
-        <PageHeader />
+        <HomeHeader />
         <ContentWraper className='pt-4'>
           <div className='px-4'>
             <CarouselFreeResearchContent
