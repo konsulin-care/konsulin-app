@@ -1,19 +1,17 @@
 'use client';
 
-import PageHeader from '@/components/page-header';
+import { AppBar, useNavTitle } from '@/components/app-bar';
 import SessionCard from '@/components/schedule/session-card';
 import { useScheduleFilter } from '@/components/shared/hooks/useScheduleFilter';
 import SchedulePageShell from '@/components/shared/schedule-page-shell';
 import { getNow } from '@/constants/date';
 import { useAuth } from '@/context/auth/authContext';
 import { useDebounce } from '@/hooks/useDebounce';
+import { useTranslations } from '@/i18n';
 import { IUseClinicParams } from '@/services/clinic';
 import { useAppointments } from '@/services/hooks/useAppointments';
 import { MergedSession } from '@/types/appointment';
-import {
-  mergeNames,
-  parseMergedSessions
-} from '@/utils/helper';
+import { mergeNames, parseMergedSessions } from '@/utils/helper';
 import { endOfDay } from 'date-fns';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
@@ -26,6 +24,8 @@ type Props = {
  *
  */
 export default function PractitionerSchedule({ fhirId }: Props) {
+  const t = useTranslations('page-header');
+  const title = useNavTitle('/schedule');
   const searchParams = useSearchParams();
   const startDateParam = searchParams.get('start_date');
   const endDateParam = searchParams.get('end_date');
@@ -95,7 +95,13 @@ export default function PractitionerSchedule({ fhirId }: Props) {
 
   return (
     <>
-      <PageHeader />
+      <AppBar
+        title={title}
+        subtitle={t('subtitle_sessions', {
+          upcoming: upcoming.length,
+          past: past.length
+        })}
+      />
       <SchedulePageShell
         keyword={keyword}
         onKeywordChange={setKeyword}
