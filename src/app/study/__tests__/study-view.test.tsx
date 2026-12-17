@@ -22,6 +22,28 @@ vi.mock('@/i18n', async () => {
     await import('@/i18n/__tests__/test-messages');
   return { useTranslations: createUseTranslationsMock() };
 });
+vi.mock('@/components/app-bar', async () => {
+  const { useNavTitle } = await import('@/components/app-bar/nav-title');
+  return {
+    AppBar: ({
+      title,
+      subtitle,
+      parents
+    }: {
+      title: string;
+      subtitle?: string;
+      parents?: unknown[];
+    }) => (
+      <header
+        data-testid='app-bar'
+        data-title={title}
+        data-subtitle={subtitle ?? ''}
+        data-parents={JSON.stringify(parents ?? [])}
+      />
+    ),
+    useNavTitle
+  };
+});
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push }),
   useSearchParams: () => new URLSearchParams(search)
@@ -74,6 +96,13 @@ vi.mock('../../research/consent-drawer', () => ({
     ) : null
 }));
 
+const CURRENT_BATCH = {
+  id: 'b1',
+  start: '2026-01-01',
+  end: '2026-01-31',
+  questionnaireIds: ['q1']
+};
+
 /** Builds a minimal study progress fixture. */
 function makeProgress(
   overrides: Record<string, unknown> = {}
@@ -107,6 +136,24 @@ function makeStudy(overrides: Partial<ResearchStudy> = {}): ResearchStudy {
   };
 }
 
+/** Marks study s1 as consented for the current test. */
+function consent(): void {
+  window.localStorage.setItem('konsulin_consent_s1', '1');
+}
+
+/** Sets the loaded study result for the current test. */
+function setStudyData(
+  data: unknown,
+  overrides: Partial<typeof studyResult> = {}
+): void {
+  studyResult = { data, isLoading: false, isError: false, ...overrides };
+}
+
+/** Sets a progress payload that resolves study s1. */
+function setProgressStudy(overrides: Record<string, unknown> = {}): void {
+  progressResult = withProgressStudy(makeProgress(overrides));
+}
+
 /** Reads the stored recruitment org for study s1. */
 function storedOrg(): string | null {
   return window.localStorage.getItem(`${RECRUITMENT_STORAGE_PREFIX}s1`);
@@ -134,12 +181,12 @@ describe('StudyView', () => {
     hasDraft = false;
     userInfo = {};
     window.history.pushState({}, '', '/study?id=s1');
-    studyResult = { data: makeProgress(), isLoading: false, isError: false };
+    setStudyData(makeProgress());
     progressResult = { data: undefined };
   });
 
   it('renders the not-found state for an unknown id', () => {
-    studyResult = { data: null, isLoading: false, isError: false };
+    setStudyData(null);
     render(<StudyView />);
     expect(screen.getByText('See open studies')).toBeInTheDocument();
   });
@@ -162,17 +209,8 @@ describe('StudyView', () => {
   });
 
   it('dispatches Start with a Share secondary for a consented viewer', () => {
-    window.localStorage.setItem('konsulin_consent_s1', '1');
-    progressResult = withProgressStudy(
-      makeProgress({
-        currentBatch: {
-          id: 'b1',
-          start: '2026-01-01',
-          end: '2026-01-31',
-          questionnaireIds: ['q1']
-        }
-      })
-    );
+    consent();
+    setProgressStudy({ currentBatch: CURRENT_BATCH });
     render(<StudyView />);
     const action = lastAction();
     expect(action?.label).toBe('Start');
@@ -181,7 +219,7 @@ describe('StudyView', () => {
   });
 
   it('disables Start until research progress resolves for a consented viewer', () => {
-    window.localStorage.setItem('konsulin_consent_s1', '1');
+    consent();
     progressResult = { data: undefined };
     render(<StudyView />);
     const action = lastAction();
@@ -191,21 +229,14 @@ describe('StudyView', () => {
   });
 
   it('dispatches Continue to the first uncompleted questionnaire when the batch is partially done', () => {
-    window.localStorage.setItem('konsulin_consent_s1', '1');
-    progressResult = withProgressStudy(
-      makeProgress({
-        currentBatch: {
-          id: 'b1',
-          start: '2026-01-01',
-          end: '2026-01-31',
-          questionnaireIds: ['phq2', 'gad7']
-        },
-        completedCount: 1,
-        totalCount: 2,
-        firstUncompletedQuestionnaireId: 'gad7',
-        completedQuestionnaireIds: ['phq2']
-      })
-    );
+    consent();
+    setProgressStudy({
+      currentBatch: { ...CURRENT_BATCH, questionnaireIds: ['phq2', 'gad7'] },
+      completedCount: 1,
+      totalCount: 2,
+      firstUncompletedQuestionnaireId: 'gad7',
+      completedQuestionnaireIds: ['phq2']
+    });
     render(<StudyView />);
     const action = lastAction();
     expect(action?.label).toBe('Continue');
@@ -217,38 +248,22 @@ describe('StudyView', () => {
   });
 
   it('dispatches Continue when a local draft exists for the first uncompleted questionnaire', () => {
-    window.localStorage.setItem('konsulin_consent_s1', '1');
+    consent();
     hasDraft = true;
-    progressResult = withProgressStudy(
-      makeProgress({
-        currentBatch: {
-          id: 'b1',
-          start: '2026-01-01',
-          end: '2026-01-31',
-          questionnaireIds: ['q1']
-        }
-      })
-    );
+    setProgressStudy({ currentBatch: CURRENT_BATCH });
     render(<StudyView />);
     expect(lastAction()?.label).toBe('Continue');
   });
 
   it('dispatches See your report and shows the report link when the batch is complete', () => {
-    window.localStorage.setItem('konsulin_consent_s1', '1');
-    progressResult = withProgressStudy(
-      makeProgress({
-        currentBatch: {
-          id: 'b1',
-          start: '2026-01-01',
-          end: '2026-01-31',
-          questionnaireIds: ['q1']
-        },
-        completedCount: 1,
-        isComplete: true,
-        firstUncompletedQuestionnaireId: null,
-        completedQuestionnaireIds: ['q1']
-      })
-    );
+    consent();
+    setProgressStudy({
+      currentBatch: CURRENT_BATCH,
+      completedCount: 1,
+      isComplete: true,
+      firstUncompletedQuestionnaireId: null,
+      completedQuestionnaireIds: ['q1']
+    });
     render(<StudyView />);
     const action = lastAction();
     expect(action?.label).toBe('See your report');
@@ -263,14 +278,10 @@ describe('StudyView', () => {
   });
 
   it('dispatches Share as the only primary for a closed study', () => {
-    studyResult = {
-      data: {
-        ...makeProgress(),
-        study: { resourceType: 'ResearchStudy', id: 's1', status: 'closed' }
-      },
-      isLoading: false,
-      isError: false
-    };
+    setStudyData({
+      ...makeProgress(),
+      study: { resourceType: 'ResearchStudy', id: 's1', status: 'closed' }
+    });
     render(<StudyView />);
     const action = lastAction();
     expect(action?.label).toBe('Share this study');
@@ -280,13 +291,11 @@ describe('StudyView', () => {
   it('stores the org query parameter when it matches the study sponsor', () => {
     search = 'id=s1&org=org-1';
     window.history.pushState({}, '', '/study?id=s1&org=org-1');
-    studyResult = {
-      data: makeProgress({
+    setStudyData(
+      makeProgress({
         study: makeStudy({ sponsor: { reference: 'Organization/org-1' } })
-      }),
-      isLoading: false,
-      isError: false
-    };
+      })
+    );
     render(<StudyView />);
     expect(storedOrg()).toBe('org-1');
   });
@@ -297,11 +306,7 @@ describe('StudyView', () => {
     const study = setStudyCollaborators(makeStudy(), [
       { reference: 'Organization/org-2' }
     ]);
-    studyResult = {
-      data: makeProgress({ study }),
-      isLoading: false,
-      isError: false
-    };
+    setStudyData(makeProgress({ study }));
     render(<StudyView />);
     expect(storedOrg()).toBe('org-2');
   });
@@ -309,25 +314,17 @@ describe('StudyView', () => {
   it('ignores an org query parameter that is not a party of the study', () => {
     search = 'id=s1&org=org-9';
     window.history.pushState({}, '', '/study?id=s1&org=org-9');
-    studyResult = {
-      data: makeProgress({
+    setStudyData(
+      makeProgress({
         study: makeStudy({ sponsor: { reference: 'Organization/org-1' } })
-      }),
-      isLoading: false,
-      isError: false
-    };
+      })
+    );
     render(<StudyView />);
     expect(storedOrg()).toBeNull();
   });
 
   it('shows participant study facts and keeps the side panel and goal', () => {
     userInfo = { fhirId: 'p1' };
-    const currentBatch = {
-      id: 'b1',
-      start: '2026-01-01',
-      end: '2026-01-31',
-      questionnaireIds: ['q1']
-    };
     const study = setEthicsStatus(
       setStudyCollaborators(
         makeStudy({
@@ -346,20 +343,25 @@ describe('StudyView', () => {
       ),
       { code: 'approved', reference: 'REC-42' }
     );
-    studyResult = {
-      data: makeProgress({
+    setStudyData(
+      makeProgress({
         study,
-        batches: [currentBatch],
-        currentBatch,
+        batches: [CURRENT_BATCH],
+        currentBatch: CURRENT_BATCH,
         totalCount: 1
-      }),
-      isLoading: false,
-      isError: false
-    };
+      })
+    );
     render(<StudyView />);
 
+    const bar = screen.getByTestId('app-bar');
+    expect(bar).toHaveAttribute('data-title', 'Sleep and mood');
+    expect(bar).toHaveAttribute('data-subtitle', 'Dr Sari');
+    expect(bar).toHaveAttribute(
+      'data-parents',
+      JSON.stringify([{ label: 'Browse studies', href: '/studies' }])
+    );
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Sleep and mood' })
+      screen.getByRole('heading', { level: 2, name: 'Sleep and mood' })
     ).toBeInTheDocument();
     expect(screen.getByText('About 5 minutes')).toBeInTheDocument();
     expect(screen.getByText('PHQ-2')).toBeInTheDocument();
@@ -373,7 +375,6 @@ describe('StudyView', () => {
     expect(
       screen.getByRole('link', { name: 'team@example.org' })
     ).toHaveAttribute('href', 'mailto:team@example.org');
-
     expect(
       screen.getByText(
         'You will read what taking part means before anything is shared.'
@@ -385,7 +386,6 @@ describe('StudyView', () => {
   it('shows the collective goal to a guest', () => {
     userInfo = {};
     render(<StudyView />);
-
     expect(screen.getByTestId('collective-goal')).toBeInTheDocument();
   });
 

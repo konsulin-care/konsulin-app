@@ -1,6 +1,7 @@
 'use client';
 
 import { CollectiveGoal } from '@/app/research/collective-goal';
+import { AppBar, useNavTitle } from '@/components/app-bar';
 import { useRuntimeConfig } from '@/components/general/runtime-config-provider';
 import ReferralNotice from '@/components/research/referral-notice';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -53,15 +54,39 @@ function StudySkeleton() {
  * @returns the study view
  */
 export default function StudyView() {
-  const t = useTranslations('common');
+  const headerT = useTranslations('page-header');
   const s = useStudyState();
-  if (!s.id) return <StudyNotFound />;
-  if (s.isLoading) return <StudySkeleton />;
-  if (s.isError) {
+  const study = s.data?.study;
+  const parents = [
+    { label: useNavTitle('/studies', 'studies_title'), href: '/studies' }
+  ];
+
+  return (
+    <>
+      <AppBar
+        title={study?.title ?? headerT('study_title')}
+        subtitle={study?.principalInvestigator?.display}
+        parents={parents}
+      />
+      <StudyStateView state={s} />
+    </>
+  );
+}
+
+/**
+ * Renders the study body for the current load state.
+ * @param props.state derived page state
+ * @returns the matching body for the state
+ */
+function StudyStateView({ state }: Readonly<{ state: StudyState }>) {
+  const t = useTranslations('common');
+  if (!state.id) return <StudyNotFound />;
+  if (state.isLoading) return <StudySkeleton />;
+  if (state.isError) {
     return <p role='alert'>{t('error.page_load')}</p>;
   }
-  if (!s.data) return <StudyNotFound />;
-  return <StudyBody {...s} data={s.data} />;
+  if (!state.data) return <StudyNotFound />;
+  return <StudyBody {...state} data={state.data} />;
 }
 
 /**
@@ -202,7 +227,7 @@ function StudyBody(props: BodyProps) {
       <StudyProfileView
         profile={profile}
         mode='participant'
-        headingLevel='h1'
+        headingLevel='h2'
         joined={consented}
         aside={
           <TakePartPanel

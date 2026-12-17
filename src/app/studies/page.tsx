@@ -1,9 +1,10 @@
 'use client';
 
+import { AppBar, useNavTitle } from '@/components/app-bar';
 import ContentWraper from '@/components/general/content-wraper';
 import { useRuntimeConfig } from '@/components/general/runtime-config-provider';
-import PageHeader from '@/components/page-header';
 import PageLayout from '@/components/page-layout';
+import { useTranslations } from '@/i18n';
 import { useResearchProgress } from '@/services/api/research';
 import type { StudyProgress } from '@/utils/fhir/research';
 import { sortCatalogue } from '@/utils/fhir/research-catalogue-order';
@@ -21,7 +22,12 @@ const EMPTY_STUDIES: StudyProgress[] = [];
 export default function StudiesPage() {
   const { konsulinOrganizationId = '' } = useRuntimeConfig();
   const { data, isLoading, isError } = useResearchProgress();
+  const t = useTranslations('page-header');
   const studies = data?.studies ?? EMPTY_STUDIES;
+  const title = useNavTitle('/studies', 'studies_title');
+  const subtitle = data
+    ? t('subtitle_studies', { count: studies.length })
+    : undefined;
   const catalogue = useMemo(
     () => sortCatalogue(studies, konsulinOrganizationId),
     [studies, konsulinOrganizationId]
@@ -29,7 +35,7 @@ export default function StudiesPage() {
 
   return (
     <PageLayout variant='wide'>
-      <PageHeader />
+      <AppBar title={title} subtitle={subtitle} />
       <ContentWraper className='pt-4'>
         <div className='px-4'>
           <StudiesView
