@@ -1,7 +1,8 @@
 'use client';
 
 import { AppBarTrail } from '@/components/app-bar/app-bar-trail';
-import { ParentLink } from '@/components/app-bar/parent-link';
+import { usePageHeading } from '@/components/app-bar/page-heading';
+import { BackControl } from '@/components/app-bar/parent-link';
 import type { Crumb } from '@/components/app-bar/types';
 import { PageContextCards } from '@/components/page-context-cards';
 import { AuthArea, type GuestAvatar } from '@/components/page-header-sections';
@@ -12,17 +13,100 @@ import { generateAvatarPlaceholder } from '@/utils/helper';
 import { useEffect, useMemo, useState } from 'react';
 
 interface AppBarProps {
-  title: string;
+  /**
+   * @deprecated Ignored; the title now mirrors the body PageHeading. Kept
+   * temporarily so unmigrated pages still typecheck.
+   */
+  title?: string;
   subtitle?: string;
   parents?: readonly Crumb[];
   contextCards?: boolean;
 }
 
+const COLLAPSE_DISTANCE = 64;
+
 /**
- * Renders the sticky page app bar with an optional breadcrumb parents row,
- * single page title and subtitle, phone auth area, and hub context cards.
+ * Tracks how far the page has scrolled toward the collapsed app-bar state.
  *
- * @param props.title Page title rendered as the only h1.
+ * @returns Progress from 0 at the top of the page to 1 once fully collapsed.
+ */
+function useCollapseProgress(): number {
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const next = Math.min(1, Math.max(0, window.scrollY / COLLAPSE_DISTANCE));
+      setProgress(next);
+    };
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  return progress;
+}
+
+interface TitleBlockProps {
+  heading: string;
+  subtitle?: string;
+  progress: number;
+}
+
+/**
+ * Renders the centered title and subtitle block with crossfading layers.
+ *
+ * @param props.heading Heading mirror published by the body PageHeading.
+ * @param props.subtitle Optional compact page subtitle.
+ * @param props.progress Collapse progress from 0 to 1.
+ * @returns The title/subtitle block markup.
+ */
+function TitleBlock({
+  heading,
+  subtitle,
+  progress
+}: Readonly<TitleBlockProps>) {
+  return (
+    <div className='flex min-w-0 flex-1 flex-col items-center justify-center text-center'>
+      <div className='relative flex max-w-full min-w-0 flex-col items-center'>
+        <span
+          data-app-bar-title
+          aria-hidden='true'
+          className='text-foreground truncate text-lg font-bold'
+          style={{ opacity: progress }}
+        >
+          {heading}
+        </span>
+        {subtitle ? (
+          <>
+            <span
+              data-app-bar-expanded-subtitle
+              aria-hidden='true'
+              className='text-foreground pointer-events-none absolute inset-0 flex items-center justify-center text-2xl font-extrabold tracking-tight text-balance whitespace-nowrap md:text-3xl'
+              style={{
+                opacity: 1 - progress,
+                transform: `scale(${1 - progress * 0.35})`
+              }}
+            >
+              {subtitle}
+            </span>
+            <p
+              data-app-bar-subtitle
+              className='text-muted-foreground max-w-full truncate text-xs'
+            >
+              {subtitle}
+            </p>
+          </>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Renders the sticky page app bar with the mobile back control, mirrored
+ * PageHeading title, subtitle layers, phone auth area, desktop breadcrumb
+ * trail, and hub context cards.
+ *
  * @param props.subtitle Optional one-line subtitle below the title.
  * @param props.parents Ordered ancestor crumbs, root first.
  * @param props.contextCards Whether to render PageContextCards; defaults to
@@ -30,13 +114,14 @@ interface AppBarProps {
  * @returns The app bar followed by context cards when enabled.
  */
 export function AppBar({
-  title,
   subtitle,
   parents,
   contextCards
 }: Readonly<AppBarProps>) {
   const { state: authState, isLoading: isLoadingAuth } = useAuth();
   const [isScrolled, setIsScrolled] = useState(false);
+  const heading = usePageHeading();
+  const progress = useCollapseProgress();
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 0);
@@ -58,7 +143,6 @@ export function AppBar({
   const displayName = getDisplayName(authState.userInfo);
   const parentCrumbs = parents ?? [];
   const hasParents = parentCrumbs.length > 0;
-  const lastParent = parentCrumbs.at(-1);
   const showContextCards = contextCards ?? !parents?.length;
 
   return (
@@ -70,23 +154,21 @@ export function AppBar({
         data-app-bar-parents={hasParents ? '' : undefined}
       >
         {hasParents && (
-          <div className='flex h-6 items-center gap-1'>
-            <ParentLink parent={lastParent} />
+          <div
+            data-app-bar-trail-row
+            className='hidden h-6 items-center gap-1 md:flex'
+          >
             <AppBarTrail parents={parentCrumbs} />
           </div>
         )}
-        <div className='flex h-14 items-center gap-3'>
-          <div className='min-w-0 flex-1'>
-            <h1 className='text-foreground truncate text-lg font-bold'>
-              {title}
-            </h1>
-            {subtitle ? (
-              <p className='text-muted-foreground truncate text-xs'>
-                {subtitle}
-              </p>
-            ) : null}
-          </div>
-          <div className='md:hidden'>
+        <div data-app-bar-row className='flex h-14 items-center gap-2'>
+          <BackControl parents={parentCrumbs} />
+          <TitleBlock
+            heading={heading}
+            subtitle={subtitle}
+            progress={progress}
+          />
+          <div className='flex shrink-0 items-center md:hidden'>
             <AuthArea
               isLoading={isLoadingAuth}
               isAuthenticated={authState.isAuthenticated}

@@ -1,39 +1,76 @@
 'use client';
 
 import type { Crumb } from '@/components/app-bar/types';
-import { Skeleton } from '@/components/ui/skeleton';
+import { useBackNavigation } from '@/components/app-bar/use-back-navigation';
 import { useTranslations } from '@/i18n';
 import { ChevronLeftIcon } from 'lucide-react';
 import Link from 'next/link';
 
 interface ParentLinkProps {
-  parent: Crumb;
+  parent?: Crumb;
+  parents?: readonly Crumb[];
+}
+
+const BACK_CONTROL_CLASSNAME =
+  'text-foreground relative inline-flex size-11 shrink-0 items-center justify-center rounded-full md:hidden';
+
+/**
+ * Resolves the crumbs passed to the back navigation hook.
+ *
+ * @param props.parent Optional single parent crumb.
+ * @param props.parents Optional ordered parent crumbs.
+ * @returns The ordered crumbs, or an empty list.
+ */
+function resolveCrumbs(
+  parent: Crumb | undefined,
+  parents: readonly Crumb[] | undefined
+): readonly Crumb[] {
+  if (parents !== undefined) return parents;
+  return parent === undefined ? [] : [parent];
 }
 
 /**
- * Renders the phone-only hierarchical back link to the parent crumb.
+ * Renders the phone-only 44px back control. It pops in-app history when
+ * available and otherwise links up to the last parent or '/'.
  *
- * @param props.parent The parent crumb to link to.
- * @returns The parent link with a chevron, truncated label and 44px hit area.
+ * @param props.parent Optional single parent crumb.
+ * @param props.parents Optional ordered parent crumbs, root first.
+ * @returns The back button or up link with a chevron icon.
  */
-export function ParentLink({ parent }: ParentLinkProps) {
+export function ParentLink({ parent, parents }: Readonly<ParentLinkProps>) {
   const t = useTranslations('page-header');
-  const label = parent.label;
+  const crumbs = resolveCrumbs(parent, parents);
+  const lastParent = crumbs.at(-1);
+  const navigation = useBackNavigation(crumbs);
+
+  if (navigation.kind === 'back') {
+    return (
+      <button
+        type='button'
+        onClick={navigation.onClick}
+        aria-label={t('go_back')}
+        className={BACK_CONTROL_CLASSNAME}
+      >
+        <ChevronLeftIcon className='size-5 shrink-0' aria-hidden='true' />
+      </button>
+    );
+  }
+
+  const label =
+    lastParent?.label === undefined
+      ? t('go_back')
+      : t('back_to', { label: lastParent.label });
 
   return (
     <Link
-      href={parent.href}
-      aria-label={t('back_to', { label: label ?? '' })}
-      className='text-foreground relative inline-flex items-center gap-1 after:absolute after:inset-x-0 after:-inset-y-3 md:hidden'
+      href={navigation.href}
+      aria-label={label}
+      className={BACK_CONTROL_CLASSNAME}
     >
       <ChevronLeftIcon className='size-5 shrink-0' aria-hidden='true' />
-      {label === undefined ? (
-        <Skeleton className='h-3 w-20' />
-      ) : (
-        <span className='max-w-[24ch] truncate' title={label}>
-          {label}
-        </span>
-      )}
     </Link>
   );
 }
+
+/** Alias for the app-bar back control. */
+export { ParentLink as BackControl };

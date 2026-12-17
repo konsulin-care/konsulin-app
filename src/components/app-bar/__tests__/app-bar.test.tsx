@@ -1,6 +1,12 @@
 import { render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppBar } from '../app-bar';
+import { PageHeading, PageHeadingProvider } from '../page-heading';
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/records/42',
+  useRouter: () => ({ back: vi.fn() })
+}));
 
 vi.mock('next/link', () => ({
   default: ({
@@ -38,9 +44,22 @@ vi.mock('@/components/page-context-cards', () => ({
   PageContextCards: () => <div data-testid='page-context-cards' />
 }));
 
+function renderWithHeading(ui: React.ReactNode, heading = 'Dashboard') {
+  return render(
+    <PageHeadingProvider>
+      {ui}
+      <PageHeading>{heading}</PageHeading>
+    </PageHeadingProvider>
+  );
+}
+
 describe('AppBar', () => {
-  it('renders a sticky header whose only heading is the title h1 with subtitle', () => {
-    render(<AppBar title='Dashboard' subtitle='Welcome back' />);
+  beforeEach(() => {
+    sessionStorage.clear();
+  });
+
+  it('renders a sticky header mirroring the PageHeading without its own heading', () => {
+    renderWithHeading(<AppBar subtitle='Welcome back' />, 'Dashboard');
 
     const header = screen.getByRole('banner');
     expect(header).toHaveClass(
@@ -53,26 +72,71 @@ describe('AppBar', () => {
       'border-transparent'
     );
 
-    const headings = screen.getAllByRole('heading');
-    expect(headings).toHaveLength(1);
-    expect(headings[0].tagName).toBe('H1');
-    expect(headings[0]).toHaveTextContent('Dashboard');
-    expect(screen.getByText('Welcome back')).toBeInTheDocument();
+    expect(header.querySelector('h1')).toBeNull();
+    expect(
+      screen.getByRole('heading', { name: 'Dashboard' })
+    ).toBeInTheDocument();
+
+    const mirror = header.querySelector('[data-app-bar-title]');
+    expect(mirror).toHaveAttribute('aria-hidden', 'true');
+    expect(mirror).toHaveTextContent('Dashboard');
   });
 
-  it('renders the breadcrumb trail and last-parent link with parents marker', () => {
-    render(
+  it('renders the collapsed mirror from PageHeading context and splits subtitle layers', () => {
+    renderWithHeading(<AppBar subtitle='Welcome back' />, 'Patient Records');
+
+    const header = screen.getByRole('banner');
+    const mirror = header.querySelector('[data-app-bar-title]');
+    expect(mirror).toHaveAttribute('aria-hidden', 'true');
+    expect(mirror).toHaveTextContent('Patient Records');
+
+    const expanded = header.querySelector('[data-app-bar-expanded-subtitle]');
+    expect(expanded).toHaveAttribute('aria-hidden', 'true');
+    expect(expanded).toHaveTextContent('Welcome back');
+
+    const compact = header.querySelector('[data-app-bar-subtitle]');
+    expect(compact).not.toHaveAttribute('aria-hidden');
+    expect(compact).toHaveTextContent('Welcome back');
+  });
+
+  it('renders one mobile row with inline back control and centered avatar', () => {
+    renderWithHeading(<AppBar subtitle='Welcome back' />);
+
+    const header = screen.getByRole('banner');
+    const row = header.querySelector('[data-app-bar-row]');
+    expect(row).toHaveClass('flex', 'h-14', 'items-center');
+
+    const back = within(row as HTMLElement).getByRole('link', {
+      name: 'Go back'
+    });
+    expect(back).toHaveAttribute('href', '/');
+    expect(back).toHaveClass('md:hidden', 'size-11');
+
+    const avatar = screen.getByTestId('auth-area');
+    expect(avatar.parentElement).toHaveClass('md:hidden');
+    expect(row?.contains(avatar)).toBe(true);
+    expect(
+      header.querySelector('[data-app-bar-trail-row]')
+    ).not.toBeInTheDocument();
+  });
+
+  it('renders the breadcrumb trail row while hiding back control and avatar from md', () => {
+    renderWithHeading(
       <AppBar
-        title='Detail'
+        subtitle='Detail'
         parents={[
           { label: 'Home', href: '/' },
           { label: 'Records', href: '/records' }
         ]}
-      />
+      />,
+      'Detail'
     );
 
     const header = screen.getByRole('banner');
     expect(header).toHaveAttribute('data-app-bar-parents');
+
+    const trailRow = header.querySelector('[data-app-bar-trail-row]');
+    expect(trailRow).toHaveClass('hidden', 'md:flex');
 
     const nav = screen.getByRole('navigation', { name: 'Breadcrumb' });
     const links = within(nav).getAllByRole('link');
@@ -80,23 +144,28 @@ describe('AppBar', () => {
     expect(links[0]).toHaveTextContent('Home');
     expect(links[1]).toHaveTextContent('Records');
 
-    const parentLink = screen.getByRole('link', { name: 'Back to Records' });
-    expect(parentLink).toHaveAttribute('href', '/records');
+    const back = within(header).getByRole('link', {
+      name: 'Back to Records'
+    });
+    expect(back).toHaveAttribute('href', '/records');
+    expect(back).toHaveClass('md:hidden');
+
+    const avatar = screen.getByTestId('auth-area');
+    expect(avatar.parentElement).toHaveClass('md:hidden');
   });
 
-  it('renders no trail, parent marker or back control without parents', () => {
-    render(<AppBar title='Dashboard' />);
+  it('renders no trail or parent marker without parents', () => {
+    renderWithHeading(<AppBar />);
 
     const header = screen.getByRole('banner');
     expect(header).not.toHaveAttribute('data-app-bar-parents');
     expect(
       screen.queryByRole('navigation', { name: 'Breadcrumb' })
     ).not.toBeInTheDocument();
-    expect(header.querySelectorAll('a')).toHaveLength(0);
   });
 
   it('renders PageContextCards after the header when there are no parents', () => {
-    render(<AppBar title='Dashboard' />);
+    renderWithHeading(<AppBar />);
 
     const header = screen.getByRole('banner');
     const cards = screen.getByTestId('page-context-cards');
@@ -105,7 +174,7 @@ describe('AppBar', () => {
   });
 
   it('omits PageContextCards when parents are given', () => {
-    render(<AppBar title='Detail' parents={[{ label: 'Home', href: '/' }]} />);
+    renderWithHeading(<AppBar parents={[{ label: 'Home', href: '/' }]} />);
 
     expect(screen.queryByTestId('page-context-cards')).not.toBeInTheDocument();
   });

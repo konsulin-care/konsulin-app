@@ -1,8 +1,15 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppBarTrail } from '../app-bar-trail';
-import { ParentLink } from '../parent-link';
+import { BackControl, ParentLink } from '../parent-link';
+
+const mockBack = vi.fn();
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/records/42',
+  useRouter: () => ({ back: mockBack })
+}));
 
 vi.mock('next/link', () => ({
   default: ({
@@ -105,20 +112,50 @@ describe('AppBarTrail', () => {
 });
 
 describe('ParentLink', () => {
-  it('links to the parent href with a back aria-label and label text', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    mockBack.mockClear();
+  });
+
+  it('links up to the last parent on a cold entry with a 44px hit area', () => {
+    render(
+      <ParentLink
+        parents={[
+          { label: 'Home', href: '/' },
+          { label: 'Records', href: '/records' }
+        ]}
+      />
+    );
+
+    const link = screen.getByRole('link', { name: 'Back to Records' });
+    expect(link).toHaveAttribute('href', '/records');
+    expect(link).toHaveClass('md:hidden', 'size-11');
+    expect(link.querySelector('svg')).not.toBeNull();
+  });
+
+  it('renders the single parent prop as an up link', () => {
     render(<ParentLink parent={{ label: 'Records', href: '/records' }} />);
 
     const link = screen.getByRole('link', { name: 'Back to Records' });
     expect(link).toHaveAttribute('href', '/records');
-    expect(link).toHaveTextContent('Records');
-    expect(link).toHaveClass('md:hidden', 'relative');
   });
 
-  it('renders a skeleton instead of text when the label is undefined', () => {
-    render(<ParentLink parent={{ label: undefined, href: '/records' }} />);
+  it('links up to / when there are no parents on a cold entry', () => {
+    render(<ParentLink />);
 
-    const link = screen.getByRole('link');
-    expect(link).toHaveAttribute('href', '/records');
-    expect(link.querySelector('[class*="animate-pulse"]')).not.toBeNull();
+    const link = screen.getByRole('link', { name: 'Go back' });
+    expect(link).toHaveAttribute('href', '/');
+    expect(link).toHaveClass('md:hidden', 'size-11');
+  });
+
+  it('pops in-app history when a previous route marker exists', async () => {
+    const user = userEvent.setup();
+    sessionStorage.setItem('konsulin_route_history_marker', '/records');
+    render(<BackControl parents={[{ label: 'Records', href: '/records' }]} />);
+
+    const button = screen.getByRole('button', { name: 'Go back' });
+    expect(button).toHaveClass('md:hidden', 'size-11');
+    await user.click(button);
+    expect(mockBack).toHaveBeenCalledTimes(1);
   });
 });
