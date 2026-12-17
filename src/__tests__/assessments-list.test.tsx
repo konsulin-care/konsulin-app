@@ -8,24 +8,39 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // ----- global mock factories (hoisted before imports) -----
 
 vi.mock('@/i18n', () => ({
-  useTranslations: vi.fn(() => (key: string) => {
-    const translations: Record<string, string> = {
-      search: 'Search Assessment',
-      clear_all: 'Clear all',
-      results_n: 'Results ({n})',
-      all_instruments_n: 'All Instruments ({n})',
-      no_instruments: 'No instruments found',
-      no_instruments_filter: 'No instruments match the selected filters.',
-      try_different: 'Try a different search term or clear filters.',
-      loading: 'Loading...',
-      editors_picks: "Editor's Picks",
-      filter: 'Filter',
-      apply: 'Apply',
-      category: 'Category',
-      sort: 'Sort'
-    };
-    return translations[key] ?? key;
-  })
+  useTranslations: vi.fn(
+    (namespace?: string) =>
+      (key: string, params?: Record<string, string | number>) => {
+        if (namespace === 'page-header') {
+          if (key === 'subtitle_assessments') {
+            const count = Number(params?.count ?? 0);
+            return count === 1 ? '1 assessment' : `${count} assessments`;
+          }
+          const pageHeader: Record<string, string> = {
+            pill_self_checkup: 'Self Checkup',
+            pill_health_screening: 'Health Screening',
+            assessment_center: 'Assessment Center'
+          };
+          return pageHeader[key] ?? key;
+        }
+        const translations: Record<string, string> = {
+          search: 'Search Assessment',
+          clear_all: 'Clear all',
+          results_n: 'Results ({n})',
+          all_instruments_n: 'All Instruments ({n})',
+          no_instruments: 'No instruments found',
+          no_instruments_filter: 'No instruments match the selected filters.',
+          try_different: 'Try a different search term or clear filters.',
+          loading: 'Loading...',
+          editors_picks: "Editor's Picks",
+          filter: 'Filter',
+          apply: 'Apply',
+          category: 'Category',
+          sort: 'Sort'
+        };
+        return translations[key] ?? key;
+      }
+  )
 }));
 
 vi.mock('@/context/auth/authContext', () => ({
@@ -135,10 +150,28 @@ vi.mock('@/components/general/empty-state', () => ({
   )
 }));
 
-vi.mock('@/components/page-header', () => ({
-  __esModule: true,
-  default: () => <div data-testid='page-header'>PageHeader</div>
-}));
+vi.mock('@/components/app-bar', async () => {
+  const { useNavTitle } = await import('@/components/app-bar/nav-title');
+  return {
+    AppBar: ({
+      title,
+      subtitle,
+      parents
+    }: {
+      title: string;
+      subtitle?: string;
+      parents?: unknown[];
+    }) => (
+      <header
+        data-testid='app-bar'
+        data-title={title}
+        data-subtitle={subtitle ?? ''}
+        data-parents={JSON.stringify(parents ?? [])}
+      />
+    ),
+    useNavTitle
+  };
+});
 
 vi.mock('@/lib/lazy-component', async () => {
   const mod = await vi.importActual<typeof import('@/lib/lazy-component')>(
@@ -271,6 +304,37 @@ describe('AssessmentsList', () => {
     expect(
       screen.getByPlaceholderText('Search Assessment')
     ).toBeInTheDocument();
+  });
+
+  it('titles the app bar with the role sidebar assessments label and filtered count subtitle', async () => {
+    vi.mocked(useCuratedAssessments).mockReturnValue({
+      data: [
+        createQuestionnaire('cur-1', 'Instrument A'),
+        createQuestionnaire('cur-2', 'Instrument B')
+      ],
+      isLoading: false
+    } as any);
+
+    render(<AssessmentsList />, { wrapper });
+    await waitForLoad();
+
+    expect(screen.getByTestId('app-bar')).toHaveAttribute(
+      'data-title',
+      'Self Checkup'
+    );
+    expect(screen.getByTestId('app-bar')).toHaveAttribute(
+      'data-subtitle',
+      '2 assessments'
+    );
+
+    fireEvent.change(screen.getByTestId('search-input'), {
+      target: { value: 'Instrument A' }
+    });
+
+    expect(screen.getByTestId('app-bar')).toHaveAttribute(
+      'data-subtitle',
+      '1 assessment'
+    );
   });
 
   it('shows Editor Picks section when featured assessments exist', async () => {

@@ -1,8 +1,8 @@
 'use client';
 
+import { AppBar, useNavTitle } from '@/components/app-bar';
 import ContentWraper from '@/components/general/content-wraper';
 import EmptyState from '@/components/general/empty-state';
-import PageHeader from '@/components/page-header';
 import PageLayout from '@/components/page-layout';
 import { InputWithIcon } from '@/components/ui/input-with-icon';
 import { useAuth } from '@/context/auth/authContext';
@@ -139,6 +139,7 @@ function InstrumentsGrid({
 /** Full assessments hub page. */
 export default function AssessmentsList() {
   const t = useTranslations('assessment');
+  const tHeader = useTranslations('page-header');
   const tCommon = useTranslations('common');
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -236,7 +237,10 @@ export default function AssessmentsList() {
 
   return (
     <PageLayout variant='wide'>
-      <PageHeader />
+      <AppBar
+        title={useNavTitle('/assessments', 'assessment_center')}
+        subtitle={tHeader('subtitle_assessments', { count: filtered.length })}
+      />
 
       <ContentWraper className='pt-4'>
         {/* Search + Filter */}
