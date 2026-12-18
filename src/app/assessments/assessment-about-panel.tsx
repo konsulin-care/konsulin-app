@@ -1,35 +1,13 @@
 'use client';
 
 import { useTranslations } from '@/i18n';
+import { countQuestions } from '@/utils/fhir/questionnaire-count';
 import { getQuestionnaireDuration } from '@/utils/fhir/service-duration';
-import type { Questionnaire, QuestionnaireItem } from 'fhir/r4';
+import type { Questionnaire } from 'fhir/r4';
 
 interface AssessmentAboutPanelProps {
   readonly questionnaire: Questionnaire;
   readonly isGuest: boolean;
-}
-
-/** Item types that group or decorate content rather than ask a question. */
-const NON_QUESTION_TYPES = new Set<string>(['group', 'display']);
-
-/**
- * Count answerable questions in a questionnaire item tree.
- *
- * Recurses into nested items, skipping containers ('group', 'display') and
- * read-only items (scores, computed values).
- *
- * @param items - Questionnaire items to inspect.
- * @returns The number of answerable questions.
- */
-function countQuestions(items?: QuestionnaireItem[]): number {
-  if (!items) return 0;
-  let total = 0;
-  for (const item of items) {
-    const isQuestion =
-      !NON_QUESTION_TYPES.has(item.type) && item.readOnly !== true;
-    total += (isQuestion ? 1 : 0) + countQuestions(item.item);
-  }
-  return total;
 }
 
 /**

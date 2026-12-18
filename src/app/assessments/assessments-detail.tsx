@@ -12,7 +12,9 @@ import { useTodaySessions } from '@/hooks/useTodaySessions';
 import { useTranslations } from '@/i18n';
 import { lazyComponent } from '@/lib/lazy-component';
 import { useQuestionnaire } from '@/services/api/assessment';
+import { countQuestions } from '@/utils/fhir/questionnaire-count';
 import { questionnaireIdLabel } from '@/utils/fhir/questionnaire-url';
+import { getQuestionnaireDuration } from '@/utils/fhir/service-duration';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import AssessmentAboutPanel from './assessment-about-panel';
@@ -39,22 +41,24 @@ export function resolveDetailPageTitle(
 }
 
 /**
- * Read the number of questions from the loaded questionnaire payload.
+ * Build the app bar subtitle from the answerable question count and, when the
+ * questionnaire declares one, its estimated duration.
  *
- * @param data - Questionnaire bundle entries or a bare resource.
- * @returns Question count, or undefined when unavailable.
+ * @param count - Number of answerable questions.
+ * @param minutes - Estimated duration in minutes, or null when unknown.
+ * @param tHeader - page-header translator.
+ * @param t - assessment translator.
+ * @returns The formatted subtitle, e.g. `2 pertanyaan · Sekitar 2 menit`.
  */
-function readQuestionCount(data: unknown): number | undefined {
-  if (Array.isArray(data)) {
-    const first = data[0] as
-      { resource?: { item?: readonly unknown[] } } | undefined;
-    return first?.resource?.item?.length;
-  }
-  if (data && typeof data === 'object' && 'item' in data) {
-    const items = (data as { item?: unknown }).item;
-    return Array.isArray(items) ? items.length : undefined;
-  }
-  return undefined;
+function buildSubtitle(
+  count: number,
+  minutes: number | null,
+  tHeader: (key: string, values?: Record<string, string | number>) => string,
+  t: (key: string, values?: Record<string, string | number>) => string
+): string {
+  const questions = tHeader('subtitle_questions', { count });
+  if (minutes === null) return questions;
+  return `${questions} · ${t('about.minutes', { minutes })}`;
 }
 
 /** Assessment detail page: loads and renders a FHIR Questionnaire via AEHRC forms. */
@@ -98,9 +102,12 @@ export default function AssessmentsDetail() {
     ? questionnaire.length > 0
     : Boolean(questionnaire);
   const subtitle = hasQuestionnaire
-    ? tHeader('subtitle_questions', {
-        count: readQuestionCount(questionnaire) ?? 0
-      })
+    ? buildSubtitle(
+        countQuestions(questionnaireResource?.item),
+        getQuestionnaireDuration(questionnaireResource ?? {}),
+        tHeader,
+        t
+      )
     : undefined;
   const parents = [{ label: assessmentsLabel, href: '/assessments' }];
 

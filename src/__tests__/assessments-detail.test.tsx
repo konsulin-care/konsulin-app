@@ -23,7 +23,8 @@ vi.mock('@/i18n', () => ({
         }
         const translations: Record<string, string> = {
           not_found: 'Questionnaire not found',
-          select_patient: 'Select patient'
+          select_patient: 'Select patient',
+          'about.minutes': `About ${Number(params?.minutes ?? 0)} min`
         };
         return translations[key] ?? key;
       }

@@ -14,6 +14,9 @@ vi.mock('@/i18n', () => ({
           };
           return pageHeader[key] ?? key;
         }
+        if (key === 'about.minutes') {
+          return `About ${Number(params?.minutes ?? 0)} min`;
+        }
         return key;
       }
   )
@@ -78,8 +81,19 @@ const QUESTIONNAIRE_RESOURCE = {
   id: 'phq-9',
   title: 'PHQ-9',
   status: 'active',
-  item: [{ linkId: '1' }, { linkId: '2' }]
+  item: [
+    { linkId: 'instruksi', type: 'display' },
+    {
+      linkId: 'grp',
+      type: 'group',
+      item: [{ linkId: 'q1', type: 'choice' }]
+    },
+    { linkId: 'q2', type: 'choice' }
+  ]
 } as const;
+
+const DURATION_EXTENSION_URL =
+  'http://konsulin.care/fhir/StructureDefinition/questionnaireEstimatedDuration';
 
 describe('resolveDetailPageTitle', () => {
   it('returns the questionnaire title verbatim when present', () => {
@@ -152,5 +166,32 @@ describe('AssessmentsDetail layout', () => {
     expect(JSON.parse(appBar.getAttribute('data-parents') ?? '[]')).toEqual([
       { label: 'Self Checkup', href: '/assessments' }
     ]);
+  });
+
+  it('appends the estimated duration when the questionnaire carries one', async () => {
+    vi.mocked(useQuestionnaire).mockReturnValue({
+      data: [
+        {
+          resource: {
+            ...QUESTIONNAIRE_RESOURCE,
+            extension: [
+              {
+                url: DURATION_EXTENSION_URL,
+                valueDuration: { value: 2 }
+              }
+            ]
+          }
+        }
+      ],
+      isLoading: false
+    } as unknown as ReturnType<typeof useQuestionnaire>);
+
+    render(<AssessmentsDetail />);
+
+    const appBar = await screen.findByTestId('app-bar');
+    expect(appBar).toHaveAttribute(
+      'data-subtitle',
+      '2 questions · About 2 min'
+    );
   });
 });
