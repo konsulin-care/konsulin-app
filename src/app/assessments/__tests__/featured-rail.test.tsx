@@ -30,7 +30,11 @@ describe('FeaturedRail', () => {
         onAssessmentClick={vi.fn()}
       />
     );
-    expect(screen.getByText("Editor's Picks")).toBeInTheDocument();
+    const heading = screen.getByText("Editor's Picks");
+    expect(heading).toBeInTheDocument();
+    expect(heading.className).toContain('text-section-title');
+    expect(heading.className).not.toContain('text-sm');
+    expect(heading.className).not.toContain('font-bold');
   });
 
   it('renders nothing when list is empty', () => {

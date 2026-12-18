@@ -32,9 +32,14 @@ describe('StudyOverview', () => {
 
   it('keeps the title as a level 3 heading in preview mode', () => {
     render(<StudyOverview title='Draft title' headingLevel='h3' />);
-    expect(
-      screen.getByRole('heading', { level: 3, name: 'Draft title' })
-    ).toBeTruthy();
+    const heading = screen.getByRole('heading', {
+      level: 3,
+      name: 'Draft title'
+    });
+    expect(heading).toBeTruthy();
+    expect(heading.className).toContain('text-section-title');
+    expect(heading.className).not.toContain('text-2xl');
+    expect(heading.className).not.toContain('font-extrabold');
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
   });
 

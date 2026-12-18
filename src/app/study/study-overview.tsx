@@ -66,9 +66,7 @@ export default function StudyOverview(props: Readonly<StudyOverviewProps>) {
   if (props.title) {
     titleNode =
       props.headingLevel === 'h3' ? (
-        <Heading className='text-2xl font-extrabold tracking-tight md:text-3xl'>
-          {props.title}
-        </Heading>
+        <Heading className='text-section-title'>{props.title}</Heading>
       ) : (
         <PageHeading>{props.title}</PageHeading>
       );
