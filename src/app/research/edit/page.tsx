@@ -1,6 +1,6 @@
 'use client';
 
-import { AppBar, useNavTitle } from '@/components/app-bar';
+import { AppBar, PageHeading, useNavTitle } from '@/components/app-bar';
 import ContentWraper from '@/components/general/content-wraper';
 import PageLayout from '@/components/page-layout';
 import { Roles } from '@/constants/roles';
@@ -156,12 +156,11 @@ export default function EditPage() {
   if (fetchError) {
     return (
       <PageLayout variant='wide'>
-        <AppBar
-          title={tHeader('title_edit_study')}
-          subtitle={subtitle}
-          parents={parents}
-        />
+        <AppBar subtitle={subtitle} parents={parents} />
         <ContentWraper className='pt-4'>
+          <PageHeading className='px-4'>
+            {tHeader('title_edit_study')}
+          </PageHeading>
           <div className='px-4'>
             <p className='text-foreground text-sm'>{t('result_not_found')}</p>
           </div>
@@ -173,12 +172,11 @@ export default function EditPage() {
   if (isFetching || rolesLoading || !study) {
     return (
       <PageLayout variant='wide'>
-        <AppBar
-          title={tHeader('title_edit_study')}
-          subtitle={subtitle}
-          parents={parents}
-        />
+        <AppBar subtitle={subtitle} parents={parents} />
         <ContentWraper className='pt-4'>
+          <PageHeading className='px-4'>
+            {tHeader('title_edit_study')}
+          </PageHeading>
           <div className='px-4'>
             <p className='text-muted-foreground text-sm'>{t('loading')}</p>
           </div>
@@ -191,12 +189,11 @@ export default function EditPage() {
   if (!isStudyPrincipalInvestigator(study, roleIds, fhirId)) {
     return (
       <PageLayout variant='wide'>
-        <AppBar
-          title={tHeader('title_edit_study')}
-          subtitle={subtitle}
-          parents={parents}
-        />
+        <AppBar subtitle={subtitle} parents={parents} />
         <ContentWraper className='pt-4'>
+          <PageHeading className='px-4'>
+            {tHeader('title_edit_study')}
+          </PageHeading>
           <div className='px-4' data-testid='not-principal-investigator'>
             <p className='text-foreground text-sm'>
               {tResearch('edit.not_principal_investigator')}
@@ -209,12 +206,11 @@ export default function EditPage() {
 
   return (
     <PageLayout variant='wide'>
-      <AppBar
-        title={tHeader('title_edit_study')}
-        subtitle={subtitle}
-        parents={parents}
-      />
+      <AppBar subtitle={subtitle} parents={parents} />
       <ContentWraper className='pt-4'>
+        <PageHeading className='px-4'>
+          {tHeader('title_edit_study')}
+        </PageHeading>
         <div className='px-4'>
           <EditResearchForm study={study} planDefinitions={planDefinitions} />
         </div>

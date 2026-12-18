@@ -61,6 +61,9 @@ vi.mock('@/components/app-bar', async () => {
         data-parents={JSON.stringify(parents ?? [])}
       />
     ),
+    PageHeading: ({ children }: { children: React.ReactNode }) => (
+      <h1>{children}</h1>
+    ),
     useNavTitle
   };
 });
@@ -135,8 +138,11 @@ describe('Edit Page', () => {
 
     await screen.findByTestId('edit-research-form');
 
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Edit study' })
+    ).toBeInTheDocument();
     const appBar = screen.getByTestId('app-bar');
-    expect(appBar).toHaveAttribute('data-title', 'Edit study');
+    expect(appBar).not.toHaveAttribute('data-title');
     expect(appBar).toHaveAttribute('data-subtitle', 'Step 1 of 4');
     expect(JSON.parse(appBar.getAttribute('data-parents') ?? '[]')).toEqual([
       { label: 'Home', href: '/' },

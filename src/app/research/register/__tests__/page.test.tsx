@@ -49,6 +49,9 @@ vi.mock('@/components/app-bar', async () => {
         data-parents={JSON.stringify(parents ?? [])}
       />
     ),
+    PageHeading: ({ children }: { children: React.ReactNode }) => (
+      <h1>{children}</h1>
+    ),
     useNavTitle
   };
 });
@@ -71,11 +74,14 @@ describe('Register Page', () => {
     expect(screen.getByTestId('research-form')).toBeInTheDocument();
   });
 
-  it('titles the app bar with the new study copy, step subtitle and home parent', () => {
+  it('renders a PageHeading h1 with the new study copy, step subtitle and home parent', () => {
     renderWithQuery(<RegisterPage />);
 
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'New study' })
+    ).toBeInTheDocument();
     const appBar = screen.getByTestId('app-bar');
-    expect(appBar).toHaveAttribute('data-title', 'New study');
+    expect(appBar).not.toHaveAttribute('data-title');
     expect(appBar).toHaveAttribute('data-subtitle', 'Step 3 of 4');
     expect(JSON.parse(appBar.getAttribute('data-parents') ?? '[]')).toEqual([
       { label: 'Home', href: '/' }

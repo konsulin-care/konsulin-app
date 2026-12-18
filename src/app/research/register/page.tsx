@@ -1,6 +1,6 @@
 'use client';
 
-import { AppBar, useNavTitle } from '@/components/app-bar';
+import { AppBar, PageHeading, useNavTitle } from '@/components/app-bar';
 import ContentWraper from '@/components/general/content-wraper';
 import PageLayout from '@/components/page-layout';
 import { Roles } from '@/constants/roles';
@@ -37,7 +37,6 @@ export default function RegisterPage() {
   return (
     <PageLayout variant='wide'>
       <AppBar
-        title={t('title_new_study')}
         subtitle={t('subtitle_step', {
           current: FORM_PAGES.indexOf(currentPage) + 1,
           total: FORM_PAGES.length
@@ -45,6 +44,7 @@ export default function RegisterPage() {
         parents={[{ label: homeTitle, href: '/' }]}
       />
       <ContentWraper className='pt-4'>
+        <PageHeading className='px-4'>{t('title_new_study')}</PageHeading>
         <div className='px-4'>
           <ResearchForm />
         </div>
