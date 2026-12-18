@@ -21,13 +21,15 @@ describe('PageHeading', () => {
     expect(headings[0].tagName).toBe('H1');
     expect(headings[0]).toHaveTextContent('Dashboard');
     expect(headings[0]).toHaveClass(
+      'text-page-title',
+      'md:text-page-title-lg',
+      'text-balance'
+    );
+    expect(headings[0]).not.toHaveClass(
       'text-lg',
       'font-semibold',
       'tracking-tight',
       'md:text-xl',
-      'text-balance'
-    );
-    expect(headings[0]).not.toHaveClass(
       'text-2xl',
       'font-extrabold',
       'md:text-3xl'

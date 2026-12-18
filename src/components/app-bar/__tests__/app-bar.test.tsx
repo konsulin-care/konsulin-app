@@ -93,8 +93,13 @@ describe('AppBar', () => {
     const mirror = header.querySelector('[data-app-bar-title]');
     expect(mirror).toHaveAttribute('aria-hidden', 'true');
     expect(mirror).toHaveTextContent('Dashboard');
-    expect(mirror).toHaveClass('text-base', 'font-semibold');
-    expect(mirror).not.toHaveClass('text-lg', 'font-bold');
+    expect(mirror).toHaveClass('text-bar-title');
+    expect(mirror).not.toHaveClass(
+      'text-base',
+      'font-semibold',
+      'text-lg',
+      'font-bold'
+    );
   });
 
   it('renders the collapsed mirror from PageHeading context and one subtitle element', () => {

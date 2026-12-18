@@ -125,7 +125,7 @@ function TitleBlock({
         <span
           data-app-bar-title
           aria-hidden='true'
-          className='text-foreground max-w-full truncate text-base font-semibold'
+          className='text-foreground text-bar-title max-w-full truncate'
           style={{ opacity: titleOpacity(progress) }}
         >
           {heading}
