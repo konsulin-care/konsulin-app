@@ -38,7 +38,7 @@ vi.mock('@/components/app-bar', async () => {
       subtitle,
       parents
     }: {
-      title: string;
+      title?: string;
       subtitle?: string;
       parents?: unknown[];
     }) => (
@@ -49,6 +49,7 @@ vi.mock('@/components/app-bar', async () => {
         data-parents={JSON.stringify(parents ?? [])}
       />
     ),
+    PageHeading: ({ children }: { children: ReactNode }) => <h1>{children}</h1>,
     useNavTitle
   };
 });
@@ -165,7 +166,7 @@ afterEach(() => {
 // ---------------------------------------------------------------------------
 
 describe('ClinicList — renders', () => {
-  it('titles the app bar and subtitles it with the clinic count', async () => {
+  it('renders the title as a PageHeading h1 and keeps the clinic count on AppBar', async () => {
     vi.mocked(useAuth).mockReturnValue({
       state: {
         isAuthenticated: true,
@@ -190,8 +191,11 @@ describe('ClinicList — renders', () => {
 
     render(<ClinicList />, { wrapper: createWrapper() });
 
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Schedule a Session' })
+    ).toBeDefined();
     const bar = screen.getByTestId('app-bar');
-    expect(bar).toHaveAttribute('data-title', 'Schedule a Session');
+    expect(bar).not.toHaveAttribute('data-title');
     expect(bar).toHaveAttribute('data-subtitle', '2 clinics');
     expect(bar).toHaveAttribute('data-parents', '[]');
   });

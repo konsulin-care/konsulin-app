@@ -22,7 +22,7 @@ vi.mock('@/components/app-bar', () => ({
     subtitle,
     parents
   }: {
-    title: string;
+    title?: string;
     subtitle?: string;
     parents?: unknown[];
   }) => (
@@ -32,7 +32,8 @@ vi.mock('@/components/app-bar', () => ({
       data-subtitle={subtitle ?? ''}
       data-parents={JSON.stringify(parents ?? [])}
     />
-  )
+  ),
+  PageHeading: ({ children }: { children: ReactNode }) => <h1>{children}</h1>
 }));
 
 vi.mock('@/components/ui/drawer', () => ({
@@ -148,7 +149,7 @@ describe('ClinicDetail — Patient/Guest/Practitioner', () => {
     });
   });
 
-  it('titles loading app bar with clinic fallback and keeps clinic parent', async () => {
+  it('renders loading title as a PageHeading h1 and keeps clinic parent on AppBar', async () => {
     vi.mocked(useAuth).mockReturnValue({
       state: {
         isAuthenticated: true,
@@ -171,8 +172,14 @@ describe('ClinicDetail — Patient/Guest/Practitioner', () => {
     render(<ClinicDetail />, { wrapper: createWrapper() });
 
     await waitFor(() => {
+      expect(
+        screen.getByRole('heading', {
+          level: 1,
+          name: 'page-header.title_clinic'
+        })
+      ).toBeDefined();
       const bar = screen.getByTestId('app-bar');
-      expect(bar).toHaveAttribute('data-title', 'page-header.title_clinic');
+      expect(bar).not.toHaveAttribute('data-title');
       expect(JSON.parse(bar.getAttribute('data-parents') ?? '[]')).toEqual([
         { label: 'page-header.book_session', href: '/clinic' }
       ]);

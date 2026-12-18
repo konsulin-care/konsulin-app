@@ -1,6 +1,6 @@
 'use client';
 
-import { AppBar } from '@/components/app-bar';
+import { AppBar, PageHeading } from '@/components/app-bar';
 import ClinicPractitionersView from '@/components/clinic/clinic-practitioners-view';
 import EditLocationDrawer from '@/components/clinic/edit-location-drawer';
 import CardLoader from '@/components/general/card-loader';
@@ -30,7 +30,10 @@ export default function ClinicDetail() {
   if (isAdmin && id) {
     return (
       <>
-        <AppBar title={headerT('title_clinic')} parents={parents} />
+        <AppBar parents={parents} />
+        <div className='px-4 pt-4'>
+          <PageHeading>{headerT('title_clinic')}</PageHeading>
+        </div>
         <EditLocationDrawer
           locationId={id}
           onClose={() => router.push('/clinic')}
@@ -42,7 +45,10 @@ export default function ClinicDetail() {
   if (isLoading || isFetching) {
     return (
       <>
-        <AppBar title={headerT('title_clinic')} parents={parents} />
+        <AppBar parents={parents} />
+        <div className='px-4 pt-4'>
+          <PageHeading>{headerT('title_clinic')}</PageHeading>
+        </div>
         <CardLoader />
       </>
     );

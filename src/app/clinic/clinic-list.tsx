@@ -1,6 +1,6 @@
 'use client';
 
-import { AppBar } from '@/components/app-bar';
+import { AppBar, PageHeading } from '@/components/app-bar';
 import CardLoader from '@/components/general/card-loader';
 import ContentWraper from '@/components/general/content-wraper';
 import EmptyState from '@/components/general/empty-state';
@@ -119,13 +119,11 @@ export default function ClinicList() {
 
   return (
     <>
-      <AppBar
-        title={headerT('book_session')}
-        subtitle={headerT('subtitle_clinics', { count: list.length })}
-      />
+      <AppBar subtitle={headerT('subtitle_clinics', { count: list.length })} />
       <ContentWraper>
         <div className='w-full p-4'>
-          <div className='flex gap-4'>
+          <PageHeading>{headerT('book_session')}</PageHeading>
+          <div className='mt-4 flex gap-4'>
             <InputWithIcon
               value={searchTerm}
               onChange={event => setSearchTerm(event.target.value)}
