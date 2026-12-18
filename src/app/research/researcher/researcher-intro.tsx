@@ -37,12 +37,12 @@ export default function ResearcherIntro() {
 
   return (
     <header data-testid='researcher-intro' className='flex flex-col gap-3'>
-      <h2
+      <p
         data-testid='researcher-intro-title'
-        className='text-foreground text-2xl leading-tight font-bold'
+        className='text-muted-foreground max-w-[62ch] text-sm'
       >
         {t('researcher_intro.title')}
-      </h2>
+      </p>
     </header>
   );
 }

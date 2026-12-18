@@ -9,13 +9,15 @@ vi.mock('@/i18n', async () => {
 });
 
 describe('ResearcherIntro', () => {
-  it('renders the editorial headline as an h2 with the exact title', () => {
+  it('renders the intro sentence as muted lead copy, not a heading', () => {
     render(<ResearcherIntro />);
 
     expect(screen.queryAllByRole('heading', { level: 1 })).toHaveLength(0);
-    const headings = screen.getAllByRole('heading', { level: 2 });
-    expect(headings).toHaveLength(1);
-    expect(headings[0]).toHaveTextContent(
+    expect(screen.queryAllByRole('heading', { level: 2 })).toHaveLength(0);
+    const intro = screen.getByTestId('researcher-intro-title');
+    expect(intro.tagName).toBe('P');
+    expect(intro).toHaveClass('text-sm', 'text-muted-foreground');
+    expect(intro).toHaveTextContent(
       'Your studies. People give you their answers. This page keeps track of what you owe them back.'
     );
   });

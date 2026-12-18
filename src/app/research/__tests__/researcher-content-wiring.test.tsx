@@ -120,7 +120,7 @@ describe('ResearcherContent', () => {
     );
 
     expect(screen.queryAllByRole('heading', { level: 1 })).toHaveLength(0);
-    expect(screen.getByTestId('researcher-intro-title').tagName).toBe('H2');
+    expect(screen.getByTestId('researcher-intro-title').tagName).toBe('P');
     expect(screen.getByText('At a glance')).toBeInTheDocument();
     expect(screen.getByText('Your studies · 1')).toBeInTheDocument();
     expect(screen.getByText('What you have given back')).toBeInTheDocument();
