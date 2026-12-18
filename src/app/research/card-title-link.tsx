@@ -10,10 +10,10 @@ export interface CardTitleLinkProps {
 }
 
 const TITLE_ROW_CLASS =
-  'text-foreground flex min-h-11 items-start gap-1 text-base font-semibold';
+  'text-foreground flex min-h-11 items-start gap-1 text-card-title';
 
 /**
- * Card title row: a bold heading wrapping a whole-card link with a clamped
+ * Card title row: a heading wrapping a whole-card link with a clamped
  * title and a trailing chevron.
  *
  * @param props - Link target and card title.

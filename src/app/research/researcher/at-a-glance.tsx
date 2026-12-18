@@ -184,8 +184,8 @@ function Stat({
         data-testid={`${testId}-value`}
         className={
           muted
-            ? 'text-muted-foreground text-2xl leading-tight font-semibold tabular-nums'
-            : 'text-foreground text-2xl leading-tight font-semibold tabular-nums'
+            ? 'text-muted-foreground text-metric tabular-nums'
+            : 'text-foreground text-metric tabular-nums'
         }
       >
         {value}
@@ -317,7 +317,7 @@ export default function AtAGlance({
         <span className='text-muted-foreground text-xs font-bold tracking-wide uppercase'>
           {t('glance.findings_to_write')}
         </span>
-        <span className='text-foreground text-2xl leading-tight font-semibold tabular-nums'>
+        <span className='text-foreground text-metric tabular-nums'>
           {owed.count}
         </span>
         <span className='text-charcoal-600 text-sm'>

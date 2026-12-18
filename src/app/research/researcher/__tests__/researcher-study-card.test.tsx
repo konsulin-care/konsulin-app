@@ -187,8 +187,8 @@ describe('ResearcherStudyCard', () => {
 
     const title = screen.getByRole('heading', { name: 'Sleep and Mood' });
     expect(title).toBeInTheDocument();
-    expect(title).toHaveClass('text-base', 'font-semibold');
-    expect(title).not.toHaveClass('font-bold');
+    expect(title).toHaveClass('text-card-title');
+    expect(title).not.toHaveClass('text-base', 'font-semibold', 'font-bold');
     const link = screen.getByRole('link', { name: /Sleep and Mood/ });
     expect(link).toHaveAttribute('href', '/research/manage?id=study-1');
     expect(link).toHaveClass('after:absolute', 'after:inset-0');

@@ -123,11 +123,11 @@ describe('AtAGlance', () => {
 
     const values = screen
       .getByTestId('at-a-glance')
-      .querySelectorAll('.text-2xl');
+      .querySelectorAll('.text-metric');
     expect(values.length).toBeGreaterThan(0);
     for (const value of values) {
-      expect(value).toHaveClass('text-2xl', 'font-semibold', 'tabular-nums');
-      expect(value).not.toHaveClass('font-bold');
+      expect(value).toHaveClass('text-metric', 'tabular-nums');
+      expect(value).not.toHaveClass('text-2xl', 'font-semibold', 'font-bold');
     }
   });
 });
