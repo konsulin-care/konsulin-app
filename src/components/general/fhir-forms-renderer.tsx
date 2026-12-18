@@ -425,7 +425,7 @@ function FhirFormsRenderer(props: FhirFormsRendererProps) {
   };
 
   const drawerTitleText = (
-    <div className='mb-2 text-2xl font-bold'>{drawerCopy.title}</div>
+    <div className='text-card-title mb-2'>{drawerCopy.title}</div>
   );
 
   const drawerDescriptionText = (

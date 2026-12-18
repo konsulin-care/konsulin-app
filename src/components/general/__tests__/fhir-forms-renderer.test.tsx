@@ -707,6 +707,20 @@ describe('FhirFormsRenderer - Kirim removal and FAB dirty state', () => {
       </FabProvider>
     );
 
+  it('renders the drawer title with text-card-title instead of text-2xl and font-bold', () => {
+    renderWithObserver();
+    fireEvent.change(screen.getByTestId('mock-form-input'), {
+      target: { value: 'a' }
+    });
+    act(() => {
+      lastDirtyState?.onAction?.();
+    });
+    const title = screen.getByTestId('mock-drawer-title').firstElementChild;
+    expect(title).toHaveClass('mb-2', 'text-card-title');
+    expect(title).not.toHaveClass('text-2xl');
+    expect(title).not.toHaveClass('font-bold');
+  });
+
   it('does not render a Kirim button', () => {
     renderWithObserver();
     expect(screen.queryByText('Kirim')).not.toBeInTheDocument();
