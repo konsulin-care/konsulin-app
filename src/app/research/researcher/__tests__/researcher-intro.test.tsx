@@ -9,10 +9,11 @@ vi.mock('@/i18n', async () => {
 });
 
 describe('ResearcherIntro', () => {
-  it('renders one h1 with the exact title', () => {
+  it('renders the editorial headline as an h2 with the exact title', () => {
     render(<ResearcherIntro />);
 
-    const headings = screen.getAllByRole('heading', { level: 1 });
+    expect(screen.queryAllByRole('heading', { level: 1 })).toHaveLength(0);
+    const headings = screen.getAllByRole('heading', { level: 2 });
     expect(headings).toHaveLength(1);
     expect(headings[0]).toHaveTextContent(
       'Your studies. People give you their answers. This page keeps track of what you owe them back.'

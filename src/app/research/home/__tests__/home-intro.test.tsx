@@ -10,10 +10,11 @@ vi.mock('@/i18n', async () => {
 });
 
 describe('HomeIntro', () => {
-  it('renders one h1 with the title and the platform sentence', () => {
+  it('renders the editorial headline as an h2 and the platform sentence', () => {
     render(<HomeIntro />);
 
-    const headings = screen.getAllByRole('heading', { level: 1 });
+    expect(screen.queryAllByRole('heading', { level: 1 })).toHaveLength(0);
+    const headings = screen.getAllByRole('heading', { level: 2 });
     expect(headings).toHaveLength(1);
     expect(headings[0]).toHaveTextContent(
       'Take part in research. See what it finds.'

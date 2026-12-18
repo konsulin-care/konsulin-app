@@ -37,7 +37,7 @@ const SECTIONS: Record<HomeSectionKind, SectionSpec> = {
 };
 
 /**
- * Participant home intro: the page's single h1 title plus the platform
+ * Participant home intro: the editorial headline plus the platform
  * sentence that explains how every study runs on Konsulin.
  *
  * @returns The intro header element.
@@ -47,12 +47,12 @@ export default function HomeIntro() {
 
   return (
     <header data-testid='home-intro' className='flex flex-col gap-3'>
-      <h1
+      <h2
         data-testid='home-intro-title'
         className='text-foreground text-2xl leading-tight font-bold'
       >
         {t('home_intro.title')}
-      </h1>
+      </h2>
       <p className='text-charcoal-700 text-sm leading-relaxed'>
         {t('home_intro.platform')}
       </p>

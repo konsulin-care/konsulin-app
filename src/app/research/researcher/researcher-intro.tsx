@@ -27,7 +27,7 @@ const SECTIONS: Record<
 };
 
 /**
- * Researcher home intro: the page's single h1 title plus the sentence that
+ * Researcher home intro: the editorial headline plus the sentence that
  * explains what the page tracks for the researcher.
  *
  * @returns The intro header element.
@@ -37,12 +37,12 @@ export default function ResearcherIntro() {
 
   return (
     <header data-testid='researcher-intro' className='flex flex-col gap-3'>
-      <h1
+      <h2
         data-testid='researcher-intro-title'
         className='text-foreground text-2xl leading-tight font-bold'
       >
         {t('researcher_intro.title')}
-      </h1>
+      </h2>
     </header>
   );
 }
