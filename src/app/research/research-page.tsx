@@ -1,6 +1,7 @@
 'use client';
 
 import HomeHeader from '@/app/home-header';
+import { PageHeading, useNavTitle } from '@/components/app-bar';
 import ContentWraper from '@/components/general/content-wraper';
 import PageLayout from '@/components/page-layout';
 import { useReferralWrite } from '@/hooks/useReferralWrite';
@@ -70,6 +71,7 @@ function consentProfileOf(
 export default function ResearchPage() {
   const router = useRouter();
   const t = useTranslations('research');
+  const homeTitle = useNavTitle('/');
   useLegacyStudyRedirect();
   const [pendingConsent, setPendingConsent] = useState<PendingConsent | null>(
     null
@@ -132,6 +134,7 @@ export default function ResearchPage() {
         <HomeHeader />
         <ContentWraper className='pt-4'>
           <div className='px-4'>
+            <PageHeading className='pb-4'>{homeTitle}</PageHeading>
             <CarouselFreeResearchContent
               isResearcher={isResearcher}
               researcherLoading={researcherLoading}

@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import HomeContent from '../home-content';
 import HomeHeader from '../home-header';
 
 let pathname = '/';
@@ -30,7 +32,7 @@ vi.mock('@/components/app-bar', async () => {
       subtitle,
       parents
     }: {
-      title: string;
+      title?: string;
       subtitle?: string;
       parents?: unknown[];
     }) => (
@@ -41,9 +43,26 @@ vi.mock('@/components/app-bar', async () => {
         data-parents={JSON.stringify(parents ?? [])}
       />
     ),
+    PageHeading: ({ children }: { children: ReactNode }) => <h1>{children}</h1>,
     useNavTitle
   };
 });
+
+vi.mock('@/app/home-content-guest', () => ({
+  default: () => <div data-testid='guest-content' />
+}));
+vi.mock('@/app/home-content-patient', () => ({
+  default: () => <div data-testid='patient-content' />
+}));
+vi.mock('@/app/practitioner-dashboard', () => ({
+  default: () => <div data-testid='practitioner-content' />
+}));
+vi.mock('@/app/home-content-admin', () => ({
+  default: () => <div data-testid='admin-content' />
+}));
+vi.mock('@/app/researcher-dashboard', () => ({
+  default: () => <div data-testid='researcher-content' />
+}));
 
 describe('HomeHeader', () => {
   beforeEach(() => {
@@ -51,42 +70,50 @@ describe('HomeHeader', () => {
     authState = { isAuthenticated: false, userInfo: {} };
   });
 
-  it("titles the app bar with the sidebar Home label on '/' and the dashboard label on '/dashboard'", () => {
+  it('renders the AppBar with the greeting subtitle only and passes no title', () => {
     pathname = '/';
-    const { unmount } = render(<HomeHeader />);
-    expect(screen.getByTestId('app-bar')).toHaveAttribute('data-title', 'Home');
-    unmount();
-
-    pathname = '/dashboard';
-    render(<HomeHeader />);
-    expect(screen.getByTestId('app-bar')).toHaveAttribute(
-      'data-title',
-      'Welcome to Konsulin'
-    );
-  });
-
-  it("subtitles the app bar with 'Hi, {display name}' for an authenticated user and 'Hi, Guest' for a visitor", () => {
     authState = {
       isAuthenticated: true,
       userInfo: { fullname: 'Budi', role_name: 'Practitioner' }
     };
     const { unmount } = render(<HomeHeader />);
-    expect(screen.getByTestId('app-bar')).toHaveAttribute(
-      'data-subtitle',
-      'Hi, Budi'
-    );
+    const signedInBar = screen.getByTestId('app-bar');
+    expect(signedInBar).toHaveAttribute('data-subtitle', 'Hi, Budi');
+    expect(signedInBar).not.toHaveAttribute('data-title');
+    expect(signedInBar).toHaveAttribute('data-parents', '[]');
     unmount();
 
+    pathname = '/dashboard';
     authState = { isAuthenticated: false, userInfo: {} };
     render(<HomeHeader />);
-    expect(screen.getByTestId('app-bar')).toHaveAttribute(
-      'data-subtitle',
-      'Hi, Guest'
-    );
+    const guestBar = screen.getByTestId('app-bar');
+    expect(guestBar).toHaveAttribute('data-subtitle', 'Hi, Guest');
+    expect(guestBar).not.toHaveAttribute('data-title');
+    expect(guestBar).toHaveAttribute('data-parents', '[]');
+  });
+});
+
+describe('HomeContent heading', () => {
+  beforeEach(() => {
+    pathname = '/';
+    authState = { isAuthenticated: false, userInfo: { role_name: 'Guest' } };
   });
 
-  it('renders the app bar without parents so the hub context cards stay enabled', () => {
-    render(<HomeHeader />);
-    expect(screen.getByTestId('app-bar')).toHaveAttribute('data-parents', '[]');
+  it('renders a PageHeading h1 with the home label on the home body', () => {
+    render(<HomeContent />);
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Home' })
+    ).toBeInTheDocument();
+  });
+
+  it('renders a PageHeading h1 with the dashboard label on the dashboard body', () => {
+    pathname = '/dashboard';
+    render(<HomeContent />);
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'Welcome to Konsulin'
+      })
+    ).toBeInTheDocument();
   });
 });
