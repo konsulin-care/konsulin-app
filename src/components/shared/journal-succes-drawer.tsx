@@ -38,7 +38,7 @@ export default function JournalSuccessDrawer({
               alt={t('journal.success_alt')}
             />
           </div>
-          <div className='mb-2 text-center text-2xl font-bold'>
+          <div className='text-card-title mb-2 text-center'>
             {t('journal.success_title')}
           </div>
         </>

@@ -7,25 +7,25 @@ const { mockLocale } = vi.hoisted(() => ({
   mockLocale: { current: 'en' }
 }));
 
-vi.mock('@/i18n', () => ({
-  useTranslations: vi.fn((namespace: string) => (key: string) => {
-    const translations: Record<string, Record<string, string>> = {
-      en: {
-        'common.journal.success_title': 'Stay Motivated Today!',
-        'common.journal.success_description':
-          'Writing a journal is an important step to understand yourself and maintain your mental health.',
-        'common.journal.back': 'Back'
-      },
-      id: {
-        'common.journal.success_title': 'Tetap Termotivasi Hari Ini!',
-        'common.journal.success_description':
-          'Menulis jurnal adalah langkah penting untuk memahami diri sendiri dan menjaga kesehatan mental Anda.',
-        'common.journal.back': 'Kembali'
+vi.mock('@/i18n', async () => {
+  const { createUseTranslationsMock } =
+    await import('@/i18n/__tests__/test-messages');
+  const base = createUseTranslationsMock();
+  const idTranslations: Record<string, string> = {
+    'journal.success_title': 'Tetap Termotivasi Hari Ini!',
+    'journal.success_description':
+      'Menulis jurnal adalah langkah penting untuk memahami diri sendiri dan menjaga kesehatan mental Anda.',
+    'journal.back': 'Kembali'
+  };
+  return {
+    useTranslations: vi.fn((namespace?: string) => {
+      if (mockLocale.current === 'id') {
+        return (key: string) => idTranslations[key] ?? key;
       }
-    };
-    return translations[mockLocale.current]?.[`${namespace}.${key}`] ?? key;
-  })
-}));
+      return base(namespace);
+    })
+  };
+});
 
 vi.mock('next/navigation', () => ({
   useRouter: vi.fn(() => ({ push: mockPush }))
@@ -106,5 +106,14 @@ describe('JournalSuccessDrawer', () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getByText('Kembali'));
     expect(mockPush).toHaveBeenCalledWith('/record');
+  });
+
+  it('styles the title with text-card-title instead of text-2xl and font-bold', () => {
+    render(<JournalSuccessDrawer isOpen onClose={vi.fn()} />);
+
+    const title = screen.getByText('Stay Motivated Today!');
+    expect(title).toHaveClass('text-card-title');
+    expect(title.className).not.toContain('text-2xl');
+    expect(title.className).not.toContain('font-bold');
   });
 });

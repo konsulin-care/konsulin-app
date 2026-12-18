@@ -16,7 +16,7 @@ function OfflineQueuedNotice() {
       data-testid='offline-queued-notice'
       className='mx-auto flex max-w-md flex-col items-center gap-4 px-6 py-12 text-center'
     >
-      <h2 className='text-2xl font-bold'>{t('pwa.queued_title')}</h2>
+      <h2 className='text-card-title'>{t('pwa.queued_title')}</h2>
       <p className='text-muted-foreground text-sm'>
         {t('pwa.queued_description')}
       </p>
