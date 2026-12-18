@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/i18n';
 import { RotateCw } from 'lucide-react';
 
@@ -91,21 +92,15 @@ export default function AssessmentsError({
 
   return (
     <div className='container flex flex-col items-center px-4 pt-32'>
-      <h2 className='text-center text-2xl font-semibold'>{t('error.title')}</h2>
+      <h2 className='text-page-title text-center'>{t('error.title')}</h2>
       <p className='mt-2 text-center text-sm opacity-50'>
         {chunkError ? t('error.chunk_load') : t('error.page_load')}
       </p>
 
-      <button
-        type='button'
-        onClick={handleRetry}
-        className='mt-8 flex cursor-pointer items-center gap-2'
-      >
-        <span className='text-2xl font-semibold underline'>
-          {t('error.try_again')}
-        </span>
+      <Button type='button' onClick={handleRetry} className='mt-8 gap-2'>
+        {t('error.try_again')}
         <RotateCw width={21} height={21} />
-      </button>
+      </Button>
 
       {chunkError && (
         <button

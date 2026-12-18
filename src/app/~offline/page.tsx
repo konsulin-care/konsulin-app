@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/i18n';
 import { RotateCw } from 'lucide-react';
 import Image from 'next/image';
@@ -21,22 +22,16 @@ export default function Offline() {
         alt={t('media.offline_alt')}
         src='/images/Loading-Time.svg'
       />
-      <h2 className='mt-2 text-center font-mono text-2xl font-semibold'>
-        {t('offline.title')}
-      </h2>
+      <h2 className='text-page-title mt-2 text-center'>{t('offline.title')}</h2>
 
-      <button
-        className='mt-8 cursor-pointer'
+      <Button
+        className='mt-8 gap-2'
         type='button'
         onClick={() => router.back()}
       >
-        <div className='flex items-center'>
-          <span className='font-mono text-2xl font-semibold underline'>
-            {t('offline.retry')}
-          </span>
-          <RotateCw className='ml-2' width={21} height={21} />
-        </div>
-      </button>
+        {t('offline.retry')}
+        <RotateCw width={21} height={21} />
+      </Button>
     </div>
   );
 }
