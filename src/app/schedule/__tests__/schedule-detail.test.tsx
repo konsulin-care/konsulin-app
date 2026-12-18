@@ -1,5 +1,6 @@
 import type { MergedAppointment } from '@/types/appointment';
 import { render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/i18n', async () => {
@@ -28,7 +29,7 @@ vi.mock('@/components/app-bar', async () => {
       subtitle,
       parents
     }: {
-      title: string;
+      title?: string;
       subtitle?: string;
       parents?: unknown[];
     }) => (
@@ -39,6 +40,7 @@ vi.mock('@/components/app-bar', async () => {
         data-parents={JSON.stringify(parents ?? [])}
       />
     ),
+    PageHeading: ({ children }: { children: ReactNode }) => <h1>{children}</h1>,
     useNavTitle
   };
 });
@@ -100,10 +102,13 @@ describe('ScheduleDetail', () => {
     } as unknown as ReturnType<typeof useAuth>);
   });
 
-  it('titles the app bar with the counterpart name and subtitles it with the appointment date and time', () => {
+  it('renders the title as a PageHeading and keeps subtitle and parents on the app bar', () => {
     renderDetail(pendingAppointment);
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'John Doe' })
+    ).toBeInTheDocument();
     const bar = screen.getByTestId('app-bar');
-    expect(bar).toHaveAttribute('data-title', 'John Doe');
+    expect(bar).not.toHaveAttribute('data-title');
     expect(bar).toHaveAttribute('data-subtitle', '15/07/2026, 03:00');
   });
 

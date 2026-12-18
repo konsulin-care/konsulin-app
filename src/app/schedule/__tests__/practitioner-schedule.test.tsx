@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/i18n', async () => {
@@ -15,7 +16,7 @@ vi.mock('@/components/app-bar', async () => {
       subtitle,
       parents
     }: {
-      title: string;
+      title?: string;
       subtitle?: string;
       parents?: unknown[];
     }) => (
@@ -26,6 +27,7 @@ vi.mock('@/components/app-bar', async () => {
         data-parents={JSON.stringify(parents ?? [])}
       />
     ),
+    PageHeading: ({ children }: { children: ReactNode }) => <h1>{children}</h1>,
     useNavTitle
   };
 });
@@ -87,11 +89,14 @@ describe('PractitionerSchedule header', () => {
     } as unknown as ReturnType<typeof useScheduleFilter>);
   });
 
-  it('titles the app bar with the sidebar schedule label and subtitles it with upcoming and past counts', () => {
+  it('renders the title as a PageHeading and passes no title to the app bar', () => {
     render(<PractitionerSchedule fhirId='practitioner-1' />);
 
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'View Schedule' })
+    ).toBeInTheDocument();
     const bar = screen.getByTestId('app-bar');
-    expect(bar).toHaveAttribute('data-title', 'View Schedule');
+    expect(bar).not.toHaveAttribute('data-title');
     expect(bar).toHaveAttribute('data-subtitle', '1 upcoming · 2 past');
     expect(bar).toHaveAttribute('data-parents', '[]');
   });

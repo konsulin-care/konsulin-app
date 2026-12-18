@@ -1,7 +1,12 @@
 /* reason: session detail renders conditional sub-sections for avatar, status, and action buttons */
 'use client';
 
-import { AppBar, useNavTitle, type Crumb } from '@/components/app-bar';
+import {
+  AppBar,
+  PageHeading,
+  useNavTitle,
+  type Crumb
+} from '@/components/app-bar';
 import Avatar from '@/components/general/avatar';
 import ContentWraper from '@/components/general/content-wraper';
 import EmptyState from '@/components/general/empty-state';
@@ -205,9 +210,10 @@ export default function ScheduleDetail() {
 
   return (
     <>
-      <AppBar title={title} subtitle={subtitle} parents={parents} />
+      <AppBar subtitle={subtitle} parents={parents} />
 
       <ContentWraper className='flex grow flex-col p-4'>
+        <PageHeading>{title}</PageHeading>
         {renderContent()}
       </ContentWraper>
     </>
