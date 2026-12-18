@@ -18,7 +18,8 @@ interface ReportAppBarProps {
  *
  * Mirrors no title, shows a subtitle combining the report title with the
  * batch count when batches exist, and provides hierarchical navigation back
- * to the studies list and the study page.
+ * to the studies list and the study page. The back control always links up to
+ * the study so it never returns to the last questionnaire.
  *
  * @param props - Study id, study title and batch count.
  * @returns The report app bar.
@@ -45,5 +46,5 @@ export function ReportAppBar({
       ? `${commonT('report.title')} · ${headerT('subtitle_batches', { count: batchCount })}`
       : undefined;
 
-  return <AppBar subtitle={subtitle} parents={parents} />;
+  return <AppBar subtitle={subtitle} parents={parents} backBehavior='up' />;
 }
