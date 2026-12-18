@@ -97,7 +97,7 @@ vi.mock('@/components/app-bar', async () => {
       subtitle,
       parents
     }: {
-      title: string;
+      title?: string;
       subtitle?: string;
       parents?: unknown[];
     }) => (
@@ -107,6 +107,9 @@ vi.mock('@/components/app-bar', async () => {
         data-subtitle={subtitle ?? ''}
         data-parents={JSON.stringify(parents ?? [])}
       />
+    ),
+    PageHeading: ({ children }: { children: React.ReactNode }) => (
+      <h1>{children}</h1>
     ),
     useNavTitle
   };
@@ -296,6 +299,10 @@ describe('Practitioner page - listing mode (no id)', () => {
 
     // Verify location-based query was used from persisted filter
     expect(usePractitionerListing).toHaveBeenCalledWith('org-1', 'loc-1');
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Manage practitioners' })
+    ).toBeDefined();
+    expect(screen.getByTestId('app-bar')).not.toHaveAttribute('data-title');
   });
 
   it('renders empty state when no practitioners found', async () => {

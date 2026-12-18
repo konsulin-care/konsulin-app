@@ -1,6 +1,11 @@
 'use client';
 
-import { AppBar, useNavTitle, type Crumb } from '@/components/app-bar';
+import {
+  AppBar,
+  PageHeading,
+  useNavTitle,
+  type Crumb
+} from '@/components/app-bar';
 import ContentWraper from '@/components/general/content-wraper';
 import { LoadingSpinnerIcon } from '@/components/icons';
 import { Roles } from '@/constants/roles';
@@ -169,8 +174,9 @@ export default function Practitioner() {
 
   return (
     <>
-      <AppBar title={title} subtitle={subtitle} parents={parents} />
+      <AppBar subtitle={subtitle} parents={parents} />
       <ContentWraper className='flex grow flex-col p-4'>
+        <PageHeading>{title}</PageHeading>
         {id ? renderDetail() : renderListing()}
       </ContentWraper>
     </>

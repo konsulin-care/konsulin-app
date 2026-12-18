@@ -82,7 +82,7 @@ vi.mock('@/components/app-bar', async () => {
       subtitle,
       parents
     }: {
-      title: string;
+      title?: string;
       subtitle?: string;
       parents?: unknown[];
     }) => (
@@ -92,6 +92,9 @@ vi.mock('@/components/app-bar', async () => {
         data-subtitle={subtitle ?? ''}
         data-parents={JSON.stringify(parents ?? [])}
       />
+    ),
+    PageHeading: ({ children }: { children: React.ReactNode }) => (
+      <h1>{children}</h1>
     ),
     useNavTitle
   };
@@ -253,7 +256,7 @@ describe('Practitioner page — filters', () => {
     });
   });
 
-  it('titles the app bar with the sidebar availability label, subtitles with the working location count and has no parents for a practitioner', () => {
+  it('renders the availability title as a PageHeading, subtitles the app bar with the working location count and has no parents for a practitioner', () => {
     mockUseAuth.mockReturnValue({
       isLoading: false,
       state: {
@@ -282,8 +285,11 @@ describe('Practitioner page — filters', () => {
 
     render(<PractitionerPage />, { wrapper: Wrapper });
 
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Set Availability' })
+    ).toBeDefined();
     const appBar = screen.getByTestId('app-bar');
-    expect(appBar).toHaveAttribute('data-title', 'Set Availability');
+    expect(appBar).not.toHaveAttribute('data-title');
     expect(appBar).toHaveAttribute('data-subtitle', '2 locations');
     expect(appBar).toHaveAttribute('data-parents', '[]');
   });
@@ -295,10 +301,10 @@ describe('Practitioner page — filters', () => {
 
     render(<PractitionerPage />, { wrapper: Wrapper });
 
-    expect(screen.getByTestId('app-bar')).toHaveAttribute(
-      'data-title',
-      'Manage Practitioner'
-    );
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Manage Practitioner' })
+    ).toBeDefined();
+    expect(screen.getByTestId('app-bar')).not.toHaveAttribute('data-title');
     expect(screen.getByTestId('role-management-shell')).toBeDefined();
   });
 
@@ -317,8 +323,14 @@ describe('Practitioner page — filters', () => {
 
     render(<PractitionerPage />, { wrapper: Wrapper });
 
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'View Provided Services'
+      })
+    ).toBeDefined();
     const appBar = screen.getByTestId('app-bar');
-    expect(appBar).toHaveAttribute('data-title', 'View Provided Services');
+    expect(appBar).not.toHaveAttribute('data-title');
     expect(JSON.parse(appBar.getAttribute('data-parents') ?? '[]')).toEqual([
       { label: 'Schedule a Session', href: '/clinic' }
     ]);

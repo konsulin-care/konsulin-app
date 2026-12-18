@@ -101,7 +101,7 @@ vi.mock('@/components/app-bar', async () => {
       subtitle,
       parents
     }: {
-      title: string;
+      title?: string;
       subtitle?: string;
       parents?: unknown[];
     }) => (
@@ -111,6 +111,9 @@ vi.mock('@/components/app-bar', async () => {
         data-subtitle={subtitle ?? ''}
         data-parents={JSON.stringify(parents ?? [])}
       />
+    ),
+    PageHeading: ({ children }: { children: React.ReactNode }) => (
+      <h1>{children}</h1>
     ),
     useNavTitle
   };
@@ -173,13 +176,13 @@ describe('Practitioner page – detail (admin) mode', () => {
     );
   });
 
-  it('titles the app bar for detail mode', () => {
+  it('renders the title as a PageHeading and passes no title to the app bar', () => {
     render(<Practitioner />);
 
-    expect(screen.getByTestId('app-bar')).toHaveAttribute(
-      'data-title',
-      'Manage Practitioner'
-    );
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Manage Practitioner' })
+    ).toBeDefined();
+    expect(screen.getByTestId('app-bar')).not.toHaveAttribute('data-title');
   });
 });
 
@@ -199,8 +202,14 @@ describe('Practitioner page – detail (patient) mode', () => {
     mockSearchParams.set('id', 'role-123');
     render(<Practitioner />);
 
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'View Provided Services'
+      })
+    ).toBeDefined();
     const appBar = screen.getByTestId('app-bar');
-    expect(appBar).toHaveAttribute('data-title', 'View Provided Services');
+    expect(appBar).not.toHaveAttribute('data-title');
     expect(JSON.parse(appBar.getAttribute('data-parents') ?? '[]')).toEqual([
       { label: 'Schedule a Session', href: '/clinic' }
     ]);
