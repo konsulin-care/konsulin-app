@@ -1,7 +1,7 @@
 'use client';
 /* eslint-disable @typescript-eslint/no-unnecessary-type-conversion */
 
-import { AppBar, useNavTitle } from '@/components/app-bar';
+import { AppBar, PageHeading, useNavTitle } from '@/components/app-bar';
 import Avatar from '@/components/general/avatar';
 import { useScheduleFilter } from '@/components/shared/hooks/useScheduleFilter';
 import SchedulePageShell from '@/components/shared/schedule-page-shell';
@@ -180,12 +180,14 @@ export default function PatientSchedule({ fhirId }: Props) {
   return (
     <>
       <AppBar
-        title={title}
         subtitle={t('subtitle_sessions', {
           upcoming: upcoming.length,
           past: past.length
         })}
       />
+      <div className='px-4 pt-4'>
+        <PageHeading>{title}</PageHeading>
+      </div>
       <SchedulePageShell
         keyword={keyword}
         onKeywordChange={setKeyword}

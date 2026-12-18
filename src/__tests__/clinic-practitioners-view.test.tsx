@@ -16,7 +16,7 @@ vi.mock('@/components/app-bar', () => ({
     subtitle,
     parents
   }: {
-    title: string;
+    title?: string;
     subtitle?: string;
     parents?: unknown[];
   }) => (
@@ -26,6 +26,9 @@ vi.mock('@/components/app-bar', () => ({
       data-subtitle={subtitle ?? ''}
       data-parents={JSON.stringify(parents ?? [])}
     />
+  ),
+  PageHeading: ({ children }: { children: React.ReactNode }) => (
+    <h1>{children}</h1>
   )
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -186,10 +189,13 @@ function renderView(entries: BundleEntry[] = baseEntries, loading = false) {
   );
 }
 describe('ClinicPractitionersView', () => {
-  it('titles the app bar with clinic name, address and clinic parent', () => {
+  it('renders the clinic name as a PageHeading and keeps the address subtitle and clinic parent on the app bar', () => {
     renderView();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Konsulin Test Clinic' })
+    ).toBeDefined();
     const bar = screen.getByTestId('app-bar');
-    expect(bar).toHaveAttribute('data-title', 'Konsulin Test Clinic');
+    expect(bar).not.toHaveAttribute('data-title');
     expect(bar).toHaveAttribute(
       'data-subtitle',
       'Jl. Sudirman No. 123, Jakarta, DKI Jakarta 12940'
@@ -239,7 +245,9 @@ describe('ClinicPractitionersView', () => {
 
   it('shows clinic name, address and managed-by org in overlay', () => {
     renderView();
-    expect(screen.getByText('Konsulin Test Clinic')).toBeDefined();
+    expect(screen.getAllByText('Konsulin Test Clinic').length).toBeGreaterThan(
+      0
+    );
     expect(
       screen.getByText('Jl. Sudirman No. 123, Jakarta, DKI Jakarta 12940')
     ).toBeDefined();
@@ -351,14 +359,16 @@ describe('ClinicPractitionersView', () => {
 
   it('prefers location name over organization name', () => {
     renderView([locEntry({ name: 'Location Name' }), orgEntry()]);
-    expect(screen.getByText('Location Name')).toBeDefined();
+    expect(screen.getAllByText('Location Name').length).toBeGreaterThan(0);
     expect(screen.queryByText('Konsulin Test Clinic')).toBeNull();
   });
 
   it('handles location without hours', () => {
     renderView([locEntry({ hoursOfOperation: undefined })]);
     expect(screen.queryByText(/Mon:/)).toBeNull();
-    expect(screen.getByText('Konsulin Test Clinic')).toBeDefined();
+    expect(screen.getAllByText('Konsulin Test Clinic').length).toBeGreaterThan(
+      0
+    );
   });
 
   it('has padding on overlay edges', () => {

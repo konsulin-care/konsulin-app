@@ -1,6 +1,6 @@
 'use client';
 
-import { AppBar } from '@/components/app-bar';
+import { AppBar, PageHeading } from '@/components/app-bar';
 import CardLoader from '@/components/general/card-loader';
 import ContentWraper from '@/components/general/content-wraper';
 import EmptyState from '@/components/general/empty-state';
@@ -180,7 +180,10 @@ export default function ClinicPractitionersView({
 
   return (
     <>
-      <AppBar title={clinicName} subtitle={fullAddress} parents={parents} />
+      <AppBar subtitle={fullAddress} parents={parents} />
+      <div className='px-4 pt-4'>
+        <PageHeading>{clinicName}</PageHeading>
+      </div>
       {isLoading || isFetching ? (
         <CardLoader />
       ) : (
