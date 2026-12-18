@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { searchParamsRef } = vi.hoisted(
@@ -23,7 +24,7 @@ vi.mock('@/components/app-bar', () => ({
     subtitle,
     parents
   }: {
-    title: string;
+    title?: string;
     subtitle?: string;
     parents?: readonly { label?: string; href: string }[];
   }) => (
@@ -33,7 +34,8 @@ vi.mock('@/components/app-bar', () => ({
       data-subtitle={subtitle ?? ''}
       data-parents={JSON.stringify(parents ?? [])}
     />
-  )
+  ),
+  PageHeading: ({ children }: { children: ReactNode }) => <h1>{children}</h1>
 }));
 
 vi.mock('@/app/assessments/soap/edit-soap', () => ({
@@ -58,26 +60,33 @@ describe('EditRecordDetail', () => {
     searchParamsRef.current = new URLSearchParams('id=rec-1&category=3');
   });
 
-  it('titles the app bar with the SOAP report title for category 3', () => {
+  it('headings the page with the SOAP report title for category 3', () => {
     render(<EditRecordDetail />);
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'SOAP report' })
+    ).toBeInTheDocument();
     const header = screen.getByTestId('app-bar');
-    expect(header.dataset.title).toBe('SOAP report');
+    expect(header).not.toHaveAttribute('data-title');
     expect(JSON.parse(header.dataset.parents ?? '[]')).toEqual(RECORDS_PARENT);
   });
 
-  it('titles the app bar with the journaling title for category 4', () => {
+  it('headings the page with the journaling title for category 4', () => {
     searchParamsRef.current = new URLSearchParams('id=rec-1&category=4');
     render(<EditRecordDetail />);
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Journaling' })
+    ).toBeInTheDocument();
     const header = screen.getByTestId('app-bar');
-    expect(header.dataset.title).toBe('Journaling');
+    expect(header).not.toHaveAttribute('data-title');
     expect(JSON.parse(header.dataset.parents ?? '[]')).toEqual(RECORDS_PARENT);
   });
 
   it('uses the generic edit record title for other valid categories', () => {
     searchParamsRef.current = new URLSearchParams('id=rec-1&category=1');
     render(<EditRecordDetail />);
-    const header = screen.getByTestId('app-bar');
-    expect(header.dataset.title).toBe('Edit record');
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Edit record' })
+    ).toBeInTheDocument();
   });
 
   it('renders the matching edit form for each category', () => {

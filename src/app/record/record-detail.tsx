@@ -1,7 +1,7 @@
 'use client';
 
 import Notfound from '@/app/not-found';
-import { AppBar, type Crumb } from '@/components/app-bar';
+import { AppBar, PageHeading, type Crumb } from '@/components/app-bar';
 import ContentWraper from '@/components/general/content-wraper';
 import ModalQr from '@/components/general/modal-qr';
 import { LoadingSpinnerIcon } from '@/components/icons';
@@ -256,8 +256,9 @@ export default function RecordDetail({
 
   return (
     <>
-      <AppBar title={title} subtitle={subtitle} parents={parents} />
-      <ContentWraper className='flex grow flex-col p-4'>
+      <AppBar subtitle={subtitle} parents={parents} />
+      <ContentWraper className='flex grow flex-col space-y-4 p-4'>
+        <PageHeading>{title}</PageHeading>
         <PatientIdentityBar authState={authState} />
         {renderContent()}
       </ContentWraper>

@@ -35,13 +35,14 @@ vi.mock('@/context/auth/authContext', () => ({
 
 vi.mock('@/components/app-bar', async () => {
   const { useNavTitle } = await import('@/components/app-bar/nav-title');
+  const { PageHeading } = await import('@/components/app-bar/page-heading');
   return {
     AppBar: ({
       title,
       subtitle,
       parents
     }: {
-      title: string;
+      title?: string;
       subtitle?: string;
       parents?: readonly { label?: string; href: string }[];
     }) => (
@@ -52,6 +53,7 @@ vi.mock('@/components/app-bar', async () => {
         data-parents={JSON.stringify(parents ?? [])}
       />
     ),
+    PageHeading,
     useNavTitle
   };
 });
@@ -263,7 +265,36 @@ describe('Record page — integration scenarios', () => {
     expect(soap).toBeInTheDocument();
   });
 
-  it('6. pagination: no next page when Bundle has no link[rel=next]', async () => {
+  it('6. detail renders its title as a PageHeading without an AppBar title prop', async () => {
+    vi.mocked(useSearchParams).mockReturnValue(
+      new URLSearchParams(
+        'id=pat-1&view=QuestionnaireResponse/qr-1&title=PHQ-9'
+      ) as unknown as ReadonlyURLSearchParams
+    );
+
+    vi.mocked(getAPI).mockResolvedValue({
+      get: vi.fn().mockResolvedValue({
+        data: {
+          resourceType: 'QuestionnaireResponse',
+          id: 'qr-1',
+          questionnaire: 'Questionnaire/phq9'
+        }
+      })
+    } as never);
+
+    render(
+      <Wrapper>
+        <RecordPage />
+      </Wrapper>
+    );
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Record detail' })
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('app-bar')).not.toHaveAttribute('data-title');
+  });
+
+  it('7. pagination: no next page when Bundle has no link[rel=next]', async () => {
     vi.mocked(useSearchParams).mockReturnValue(
       new URLSearchParams('id=pat-1') as unknown as ReadonlyURLSearchParams
     );
@@ -300,7 +331,7 @@ describe('Record page — integration scenarios', () => {
     expect(cards).toHaveLength(12);
   });
 
-  it('7. practitioner timeline includes SOAP notes', async () => {
+  it('8. practitioner timeline includes SOAP notes', async () => {
     vi.mocked(useSearchParams).mockReturnValue(
       new URLSearchParams('id=pat-1') as unknown as ReadonlyURLSearchParams
     );

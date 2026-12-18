@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/navigation', () => ({
@@ -37,7 +38,7 @@ vi.mock('@/components/app-bar', () => ({
     subtitle,
     parents
   }: {
-    title: string;
+    title?: string;
     subtitle?: string;
     parents?: readonly { label?: string; href: string }[];
   }) => (
@@ -47,7 +48,8 @@ vi.mock('@/components/app-bar', () => ({
       data-subtitle={subtitle ?? ''}
       data-parents={JSON.stringify(parents ?? [])}
     />
-  )
+  ),
+  PageHeading: ({ children }: { children: ReactNode }) => <h1>{children}</h1>
 }));
 vi.mock('@/context/fabContext', () => ({
   useFab: vi.fn()
@@ -83,7 +85,7 @@ describe('RecordDetail - parents prop', () => {
     } as unknown as never);
   });
 
-  it('renders the app bar with parents and translated title', () => {
+  it('renders the heading and app bar with parents', () => {
     const parents = [
       { label: 'Personal Health Records', href: '/record?id=pat-2' }
     ];
@@ -95,9 +97,12 @@ describe('RecordDetail - parents prop', () => {
       />
     );
 
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Record detail' })
+    ).toBeInTheDocument();
     const header = screen.getByTestId('app-bar');
     expect(header.dataset.parents).toBe(JSON.stringify(parents));
-    expect(header.dataset.title).toBe('Record detail');
+    expect(header).not.toHaveAttribute('data-title');
   });
 
   it('renders the app bar with empty parents when not provided', () => {

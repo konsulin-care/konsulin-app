@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unsafe-argument */
 import { render, screen, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** Fee reported by the mocked RecordAssessment, controlled per test. */
@@ -63,7 +64,7 @@ vi.mock('@/components/app-bar', () => ({
     subtitle,
     parents
   }: {
-    title: string;
+    title?: string;
     subtitle?: string;
     parents?: readonly { label?: string; href: string }[];
   }) => (
@@ -73,7 +74,8 @@ vi.mock('@/components/app-bar', () => ({
       data-subtitle={subtitle ?? ''}
       data-parents={JSON.stringify(parents ?? [])}
     />
-  )
+  ),
+  PageHeading: ({ children }: { children: ReactNode }) => <h1>{children}</h1>
 }));
 vi.mock('@/context/fabContext', () => ({ useFab: vi.fn() }));
 vi.mock('@/components/general/modal-qr', () => ({
@@ -328,6 +330,18 @@ describe('RecordDetail - dispatches by resourceType + content', () => {
   it('renders Notfound when resourceId is empty', () => {
     render(<RecordDetail resourceType='Observation' resourceId='' />);
     expect(screen.getByTestId('mock-notfound')).toBeInTheDocument();
+  });
+
+  it('renders the title as a PageHeading and passes only subtitle and parents to AppBar', () => {
+    mockDetail(QR_ASSESSMENT);
+    render(
+      <RecordDetail resourceType='QuestionnaireResponse' resourceId='qr-1' />
+    );
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Record detail' })
+    ).toBeInTheDocument();
+    const header = screen.getByTestId('app-bar');
+    expect(header).not.toHaveAttribute('data-title');
   });
 
   it('renders patient display name from auth context', () => {
