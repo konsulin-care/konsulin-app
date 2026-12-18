@@ -89,24 +89,42 @@ vi.mock('@/components/icons', () => ({
   )
 }));
 
+vi.mock('next/link', () => ({
+  default: ({
+    children,
+    href,
+    ...props
+  }: {
+    children: React.ReactNode;
+    href: string;
+  }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  )
+}));
+
 vi.mock('@/components/app-bar', async () => {
   const { useNavTitle } = await import('@/components/app-bar/nav-title');
+  const { BackControl } = await import('@/components/app-bar/parent-link');
   return {
     AppBar: ({
-      title,
       subtitle,
       parents
     }: {
-      title: string;
       subtitle?: string;
-      parents?: unknown[];
+      parents?: { label: string; href: string }[];
     }) => (
       <header
         data-testid='app-bar'
-        data-title={title}
         data-subtitle={subtitle ?? ''}
         data-parents={JSON.stringify(parents ?? [])}
-      />
+      >
+        <BackControl parents={parents} />
+      </header>
+    ),
+    PageHeading: ({ children }: { children: React.ReactNode }) => (
+      <h1>{children}</h1>
     ),
     useNavTitle
   };
@@ -149,6 +167,7 @@ function createWrapper() {
 describe('Practitioner page - app bar parents', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    sessionStorage.clear();
 
     vi.mocked(useAuth).mockReturnValue({
       isLoading: false,
@@ -180,7 +199,8 @@ describe('Practitioner page - app bar parents', () => {
     });
   });
 
-  it('has no parents in detail mode (with id) for an admin', async () => {
+  it('shows the in-app back control in detail mode when history is available', async () => {
+    sessionStorage.setItem('konsulin_route_history_marker', '/practitioner');
     vi.mocked(useSearchParams).mockReturnValue(
       new URLSearchParams('id=role-123') as unknown as ReturnType<
         typeof useSearchParams
@@ -194,11 +214,12 @@ describe('Practitioner page - app bar parents', () => {
     });
 
     const appBar = screen.getByTestId('app-bar');
-    expect(appBar).toHaveAttribute('data-title', 'Manage Practitioner');
+    expect(appBar).not.toHaveAttribute('data-title');
+    expect(screen.getByRole('button', { name: 'Go back' })).toBeInTheDocument();
     expect(appBar).toHaveAttribute('data-parents', '[]');
   });
 
-  it('has no parents in listing mode (without id)', async () => {
+  it('falls back to a parent link on a cold entry in listing mode', async () => {
     vi.mocked(useSearchParams).mockReturnValue(
       new URLSearchParams('') as unknown as ReturnType<typeof useSearchParams>
     );
@@ -210,7 +231,9 @@ describe('Practitioner page - app bar parents', () => {
     });
 
     const appBar = screen.getByTestId('app-bar');
-    expect(appBar).toHaveAttribute('data-title', 'Manage practitioners');
+    expect(appBar).not.toHaveAttribute('data-title');
+    const link = screen.getByRole('link', { name: 'Go back' });
+    expect(link).toHaveAttribute('href', '/');
     expect(appBar).toHaveAttribute('data-parents', '[]');
   });
 });

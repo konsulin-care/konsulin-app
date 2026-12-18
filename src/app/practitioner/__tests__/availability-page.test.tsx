@@ -29,7 +29,7 @@ vi.mock('@/components/app-bar', async () => {
       subtitle,
       parents
     }: {
-      title: string;
+      title?: string;
       subtitle?: string;
       parents?: unknown[];
     }) => (
@@ -39,6 +39,9 @@ vi.mock('@/components/app-bar', async () => {
         data-subtitle={subtitle ?? ''}
         data-parents={JSON.stringify(parents ?? [])}
       />
+    ),
+    PageHeading: ({ children }: { children: React.ReactNode }) => (
+      <h1>{children}</h1>
     ),
     useNavTitle
   };
@@ -290,6 +293,34 @@ describe('AvailabilityPage', () => {
       'data-subtitle',
       'Cardiology'
     );
+  });
+
+  it('renders the title as a PageHeading and passes no title to the app bar', () => {
+    mockUseAuth.mockReturnValue({
+      isLoading: false,
+      ...adminAuthState,
+      dispatch: vi.fn()
+    });
+
+    render(<AvailabilityPage />, { wrapper: createWrapper() });
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Manage Availability' })
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('app-bar')).not.toHaveAttribute('data-title');
+  });
+
+  it('renders the page title as a PageHeading for the patient view', () => {
+    mockUseAuth.mockReturnValue({
+      isLoading: false,
+      ...patientAuthState,
+      dispatch: vi.fn()
+    });
+
+    render(<AvailabilityPage />, { wrapper: createWrapper() });
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Availability' })
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('app-bar')).not.toHaveAttribute('data-title');
   });
 
   it('sets a single parent linking to /practitioner', () => {
