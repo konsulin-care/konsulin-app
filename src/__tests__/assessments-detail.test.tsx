@@ -96,7 +96,7 @@ vi.mock('@/components/app-bar', async () => {
       subtitle,
       parents
     }: {
-      title: string;
+      title?: string;
       subtitle?: string;
       parents?: unknown[];
     }) => (
@@ -106,6 +106,9 @@ vi.mock('@/components/app-bar', async () => {
         data-subtitle={subtitle ?? ''}
         data-parents={JSON.stringify(parents ?? [])}
       />
+    ),
+    PageHeading: ({ children }: { children: React.ReactNode }) => (
+      <h1>{children}</h1>
     ),
     useNavTitle
   };
@@ -240,7 +243,7 @@ describe('AssessmentsDetail', () => {
     expect(screen.getByText('Questionnaire not found')).toBeDefined();
   });
 
-  it('titles the app bar with the questionnaire title and question count', async () => {
+  it('renders the title as a PageHeading h1 and keeps the question count subtitle on AppBar', async () => {
     vi.mocked(useQuestionnaire).mockReturnValue({
       data: [
         {
@@ -258,8 +261,11 @@ describe('AssessmentsDetail', () => {
     render(<AssessmentsDetail />, { wrapper });
     await waitForLoad();
 
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Anxiety Test' })
+    ).toBeInTheDocument();
     const appBar = screen.getByTestId('app-bar');
-    expect(appBar).toHaveAttribute('data-title', 'Anxiety Test');
+    expect(appBar).not.toHaveAttribute('data-title');
     expect(appBar).toHaveAttribute('data-subtitle', '3 questions');
   });
 

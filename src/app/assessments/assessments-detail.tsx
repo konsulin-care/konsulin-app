@@ -1,7 +1,7 @@
 /* eslint-disable complexity */
 'use client';
 
-import { AppBar, useNavTitle } from '@/components/app-bar';
+import { AppBar, PageHeading, useNavTitle } from '@/components/app-bar';
 import ContentWraper from '@/components/general/content-wraper';
 import EmptyState from '@/components/general/empty-state';
 import { LoadingSpinnerIcon } from '@/components/icons';
@@ -156,8 +156,9 @@ export default function AssessmentsDetail() {
 
   return (
     <PageLayout variant='wide'>
-      <AppBar title={title} subtitle={subtitle} parents={parents} />
+      <AppBar subtitle={subtitle} parents={parents} />
       <ContentWraper className='pt-4'>
+        <PageHeading className='px-4 pt-4'>{title}</PageHeading>
         <div className='grid gap-6 p-4 lg:grid-cols-3'>
           <div
             data-testid='assessment-form-column'

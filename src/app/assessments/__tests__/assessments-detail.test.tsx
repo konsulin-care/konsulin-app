@@ -43,7 +43,7 @@ vi.mock('@/components/app-bar', async () => {
       subtitle,
       parents
     }: {
-      title: string;
+      title?: string;
       subtitle?: string;
       parents?: unknown[];
     }) => (
@@ -53,6 +53,9 @@ vi.mock('@/components/app-bar', async () => {
         data-subtitle={subtitle ?? ''}
         data-parents={JSON.stringify(parents ?? [])}
       />
+    ),
+    PageHeading: ({ children }: { children: React.ReactNode }) => (
+      <h1>{children}</h1>
     ),
     useNavTitle
   };
@@ -137,11 +140,14 @@ describe('AssessmentsDetail layout', () => {
     );
   });
 
-  it('renders title, question-count subtitle and assessments parent', async () => {
+  it('renders title as a PageHeading h1 with question-count subtitle and assessments parent', async () => {
     render(<AssessmentsDetail />);
 
-    const appBar = await screen.findByTestId('app-bar');
-    expect(appBar).toHaveAttribute('data-title', 'PHQ-9');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'PHQ-9' })
+    ).toBeInTheDocument();
+    const appBar = screen.getByTestId('app-bar');
+    expect(appBar).not.toHaveAttribute('data-title');
     expect(appBar).toHaveAttribute('data-subtitle', '2 questions');
     expect(JSON.parse(appBar.getAttribute('data-parents') ?? '[]')).toEqual([
       { label: 'Self Checkup', href: '/assessments' }
