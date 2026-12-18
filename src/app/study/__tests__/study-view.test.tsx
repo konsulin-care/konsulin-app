@@ -354,7 +354,7 @@ describe('StudyView', () => {
     render(<StudyRoute />);
 
     const bar = screen.getByTestId('app-bar');
-    expect(bar).toHaveAttribute('data-subtitle', 'Alpha Lab');
+    expect(bar).toHaveAttribute('data-subtitle', 'By Alpha Lab');
     expect(bar).toHaveAttribute(
       'data-parents',
       JSON.stringify([{ label: 'Browse studies', href: '/studies' }])
@@ -385,6 +385,13 @@ describe('StudyView', () => {
       )
     ).toBeInTheDocument();
     expect(screen.getByTestId('collective-goal')).toBeInTheDocument();
+  });
+
+  it('falls back to the Konsulin group name when the study has no sponsor', () => {
+    setStudyData(makeProgress({ study: makeStudy() }));
+    render(<StudyRoute />);
+    const bar = screen.getByTestId('app-bar');
+    expect(bar).toHaveAttribute('data-subtitle', 'By Konsulin');
   });
 
   it('renders the app bar directly under PageLayout outside the body wrapper', () => {
