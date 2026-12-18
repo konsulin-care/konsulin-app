@@ -10,20 +10,24 @@ vi.mock('@/i18n', async () => {
 });
 
 describe('HomeIntro', () => {
-  it('renders the editorial headline as an h2 and the platform sentence', () => {
+  it('renders the headline as a paragraph and no heading', () => {
     render(<HomeIntro />);
 
-    expect(screen.queryAllByRole('heading', { level: 1 })).toHaveLength(0);
-    const headings = screen.getAllByRole('heading', { level: 2 });
-    expect(headings).toHaveLength(1);
-    expect(headings[0]).toHaveTextContent(
+    expect(screen.queryAllByRole('heading')).toHaveLength(0);
+    const title = screen.getByTestId('home-intro-title');
+    expect(title.tagName).toBe('P');
+    expect(title).toHaveTextContent(
       'Take part in research. See what it finds.'
     );
-    expect(
-      screen.getByText(
-        'Every study here runs on Konsulin under the same rules: your answers travel under a random ID, never your name, and you can stop at any time.'
-      )
-    ).toBeInTheDocument();
+    expect(title.className).toContain('text-lead-copy');
+    expect(title.className).toContain('text-foreground');
+
+    const platform = screen.getByText(
+      'Every study here runs on Konsulin under the same rules: your answers travel under a random ID, never your name, and you can stop at any time.'
+    );
+    expect(platform.tagName).toBe('P');
+    expect(platform.className).toContain('text-lead-copy');
+    expect(platform.className).toContain('text-muted-foreground');
   });
 });
 

@@ -47,13 +47,13 @@ export default function HomeIntro() {
 
   return (
     <header data-testid='home-intro' className='flex flex-col gap-3'>
-      <h2
+      <p
         data-testid='home-intro-title'
-        className='text-foreground text-2xl leading-tight font-bold'
+        className='text-foreground text-lead-copy'
       >
         {t('home_intro.title')}
-      </h2>
-      <p className='text-charcoal-700 text-sm leading-relaxed'>
+      </p>
+      <p className='text-muted-foreground text-lead-copy'>
         {t('home_intro.platform')}
       </p>
     </header>

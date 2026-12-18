@@ -86,7 +86,7 @@ export default function TrustStrip({ number }: Readonly<TrustStripProps>) {
       className='flex flex-col gap-4'
     >
       <SectionHeader number={number} label={t('trust_strip.kicker')} />
-      <h2 className='text-foreground text-xl leading-tight font-semibold md:text-2xl'>
+      <h2 className='text-foreground text-section-title md:text-section-title-lg'>
         {t('trust_strip.heading')}
       </h2>
       <dl className='grid gap-6 md:grid-cols-2'>

@@ -26,9 +26,14 @@ describe('TrustStrip', () => {
   it('renders the heading and four trust points with icons', () => {
     const { container } = render(<TrustStrip number={4} />);
 
-    expect(
-      screen.getByRole('heading', { name: 'True for every study on Konsulin' })
-    ).toBeInTheDocument();
+    const heading = screen.getByRole('heading', {
+      name: 'True for every study on Konsulin'
+    });
+    expect(heading).toBeInTheDocument();
+    expect(heading.className).toContain('text-section-title');
+    expect(heading.className).toContain('md:text-section-title-lg');
+    expect(heading.className).not.toContain('text-xl');
+    expect(heading.className).not.toContain('md:text-2xl');
     expect(screen.getAllByRole('term').map(term => term.textContent)).toEqual(
       TITLES
     );
