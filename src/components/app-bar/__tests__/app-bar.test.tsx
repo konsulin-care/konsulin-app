@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppBar } from '../app-bar';
 import { PageHeading, PageHeadingProvider } from '../page-heading';
@@ -51,6 +51,19 @@ function renderWithHeading(ui: React.ReactNode, heading = 'Dashboard') {
       <PageHeading>{heading}</PageHeading>
     </PageHeadingProvider>
   );
+}
+
+function transformParts(element: HTMLElement): {
+  translateY: number;
+  scale: number;
+} {
+  const value = element.style.transform;
+  const translate = /translateY\(([-\d.]+)px\)/.exec(value);
+  const scale = /scale\(([-\d.]+)\)/.exec(value);
+  return {
+    translateY: translate === null ? 0 : Number(translate[1]),
+    scale: scale === null ? 1 : Number(scale[1])
+  };
 }
 
 describe('AppBar', () => {
@@ -119,6 +132,51 @@ describe('AppBar', () => {
       '[data-app-bar-expanded-subtitle]'
     ) as HTMLElement;
     expect(expanded).toHaveClass('max-w-full', 'truncate', 'overflow-hidden');
+  });
+
+  it('shows only the expanded subtitle at the top and morphs it into the compact row on scroll', () => {
+    Object.defineProperty(window, 'scrollY', {
+      writable: true,
+      configurable: true,
+      value: 0
+    });
+    renderWithHeading(<AppBar subtitle='Halo, Tamu' />, 'Beranda');
+
+    const header = screen.getByRole('banner');
+    const expanded = header.querySelector(
+      '[data-app-bar-expanded-subtitle]'
+    ) as HTMLElement;
+    const compact = header.querySelector(
+      '[data-app-bar-subtitle]'
+    ) as HTMLElement;
+    const mirror = header.querySelector('[data-app-bar-title]') as HTMLElement;
+
+    expect(expanded.style.opacity).toBe('1');
+    expect(compact.style.opacity).toBe('0');
+    expect(mirror.style.opacity).toBe('0');
+
+    const atTop = transformParts(expanded);
+
+    act(() => {
+      window.scrollY = 32;
+      window.dispatchEvent(new Event('scroll'));
+    });
+    const midway = transformParts(expanded);
+
+    act(() => {
+      window.scrollY = 64;
+      window.dispatchEvent(new Event('scroll'));
+    });
+    const collapsed = transformParts(expanded);
+
+    expect(expanded.style.opacity).toBe('0');
+    expect(compact.style.opacity).toBe('1');
+    expect(mirror.style.opacity).toBe('1');
+
+    expect(midway.translateY).toBeGreaterThan(atTop.translateY);
+    expect(collapsed.translateY).toBeGreaterThan(midway.translateY);
+    expect(midway.scale).toBeLessThan(atTop.scale);
+    expect(collapsed.scale).toBeLessThan(midway.scale);
   });
 
   it('renders one mobile row with inline back control and centered avatar', () => {

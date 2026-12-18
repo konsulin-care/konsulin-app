@@ -24,6 +24,7 @@ interface AppBarProps {
 }
 
 const COLLAPSE_DISTANCE = 64;
+const SUBTITLE_SHIFT_PX = 14;
 
 /**
  * Tracks how far the page has scrolled toward the collapsed app-bar state.
@@ -87,7 +88,7 @@ function TitleBlock({
               className='text-foreground pointer-events-none absolute inset-0 flex max-w-full items-center justify-start truncate overflow-hidden text-2xl font-extrabold tracking-tight text-balance whitespace-nowrap md:text-3xl'
               style={{
                 opacity: 1 - progress,
-                transform: `scale(${1 - progress * 0.35})`
+                transform: `translateY(${progress * SUBTITLE_SHIFT_PX}px) scale(${1 - progress * 0.5})`
               }}
             >
               {subtitle}
@@ -95,6 +96,7 @@ function TitleBlock({
             <p
               data-app-bar-subtitle
               className='text-muted-foreground max-w-full truncate text-xs'
+              style={{ opacity: progress }}
             >
               {subtitle}
             </p>
