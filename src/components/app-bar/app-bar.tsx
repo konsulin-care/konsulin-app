@@ -13,7 +13,7 @@ import { getDisplayName } from '@/components/page-header-utils';
 import { useAuth } from '@/context/auth/authContext';
 import { generateGuestSeed } from '@/utils/guest-seed';
 import { generateAvatarPlaceholder } from '@/utils/helper';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 
 interface AppBarProps {
   /**
@@ -30,6 +30,24 @@ interface AppBarProps {
 
 const COLLAPSE_DISTANCE = 64;
 const SUBTITLE_SHIFT_PX = 14;
+const EXPANDED_SCALE_BOOST = 1.5;
+
+interface SubtitleStyleProps {
+  progress: number;
+}
+
+/**
+ * Builds the inline morph style for the single subtitle element.
+ *
+ * @param props.progress Collapse progress from 0 to 1.
+ * @returns The inline style moving and scaling the subtitle into its slot.
+ */
+function subtitleStyle({ progress }: SubtitleStyleProps): CSSProperties {
+  const remaining = 1 - progress;
+  return {
+    transform: `translateY(${(progress - 1) * SUBTITLE_SHIFT_PX}px) scale(${1 + remaining * EXPANDED_SCALE_BOOST})`
+  };
+}
 
 /**
  * Tracks how far the page has scrolled toward the collapsed app-bar state.
@@ -76,7 +94,7 @@ function TitleBlock({
       data-app-bar-title-block
       className='flex min-w-0 flex-1 flex-col items-start justify-center text-left'
     >
-      <div className='relative flex max-w-full min-w-0 flex-col items-start'>
+      <div className='relative flex w-full max-w-full min-w-0 flex-col items-start overflow-hidden'>
         <span
           data-app-bar-title
           aria-hidden='true'
@@ -86,26 +104,13 @@ function TitleBlock({
           {heading}
         </span>
         {subtitle ? (
-          <>
-            <span
-              data-app-bar-expanded-subtitle
-              aria-hidden='true'
-              className='text-foreground pointer-events-none absolute inset-0 flex max-w-full items-center justify-start truncate overflow-hidden text-2xl font-extrabold tracking-tight text-balance whitespace-nowrap md:text-3xl'
-              style={{
-                opacity: 1 - progress,
-                transform: `translateY(${progress * SUBTITLE_SHIFT_PX}px) scale(${1 - progress * 0.5})`
-              }}
-            >
-              {subtitle}
-            </span>
-            <p
-              data-app-bar-subtitle
-              className='text-muted-foreground max-w-full truncate text-xs'
-              style={{ opacity: progress }}
-            >
-              {subtitle}
-            </p>
-          </>
+          <p
+            data-app-bar-subtitle
+            className='text-muted-foreground max-w-full origin-left truncate text-xs'
+            style={subtitleStyle({ progress })}
+          >
+            {subtitle}
+          </p>
         ) : null}
       </div>
     </div>

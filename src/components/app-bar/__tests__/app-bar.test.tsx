@@ -95,7 +95,7 @@ describe('AppBar', () => {
     expect(mirror).toHaveTextContent('Dashboard');
   });
 
-  it('renders the collapsed mirror from PageHeading context and splits subtitle layers', () => {
+  it('renders the collapsed mirror from PageHeading context and one subtitle element', () => {
     renderWithHeading(<AppBar subtitle='Welcome back' />, 'Patient Records');
 
     const header = screen.getByRole('banner');
@@ -103,16 +103,14 @@ describe('AppBar', () => {
     expect(mirror).toHaveAttribute('aria-hidden', 'true');
     expect(mirror).toHaveTextContent('Patient Records');
 
-    const expanded = header.querySelector('[data-app-bar-expanded-subtitle]');
-    expect(expanded).toHaveAttribute('aria-hidden', 'true');
-    expect(expanded).toHaveTextContent('Welcome back');
+    expect(header.querySelector('[data-app-bar-expanded-subtitle]')).toBeNull();
 
-    const compact = header.querySelector('[data-app-bar-subtitle]');
-    expect(compact).not.toHaveAttribute('aria-hidden');
-    expect(compact).toHaveTextContent('Welcome back');
+    const subtitles = header.querySelectorAll('[data-app-bar-subtitle]');
+    expect(subtitles).toHaveLength(1);
+    expect(subtitles[0]).toHaveTextContent('Welcome back');
   });
 
-  it('left aligns the title block and clips the heading and expanded subtitle', () => {
+  it('left aligns the title block with a full width clipping stack', () => {
     renderWithHeading(
       <AppBar subtitle='Laporan Penelitian · 6 batch' />,
       'Konsulin Mental Health Survey'
@@ -128,13 +126,13 @@ describe('AppBar', () => {
     const mirror = header.querySelector('[data-app-bar-title]') as HTMLElement;
     expect(mirror).toHaveClass('max-w-full', 'truncate');
 
-    const expanded = header.querySelector(
-      '[data-app-bar-expanded-subtitle]'
+    const subtitle = header.querySelector(
+      '[data-app-bar-subtitle]'
     ) as HTMLElement;
-    expect(expanded).toHaveClass('max-w-full', 'truncate', 'overflow-hidden');
+    expect(subtitle.parentElement).toHaveClass('w-full', 'overflow-hidden');
   });
 
-  it('shows only the expanded subtitle at the top and morphs it into the compact row on scroll', () => {
+  it('morphs the single subtitle from the expanded top state into its compact slot on scroll', () => {
     Object.defineProperty(window, 'scrollY', {
       writable: true,
       configurable: true,
@@ -143,40 +141,36 @@ describe('AppBar', () => {
     renderWithHeading(<AppBar subtitle='Halo, Tamu' />, 'Beranda');
 
     const header = screen.getByRole('banner');
-    const expanded = header.querySelector(
-      '[data-app-bar-expanded-subtitle]'
-    ) as HTMLElement;
-    const compact = header.querySelector(
+    const subtitle = header.querySelector(
       '[data-app-bar-subtitle]'
     ) as HTMLElement;
     const mirror = header.querySelector('[data-app-bar-title]') as HTMLElement;
 
-    expect(expanded.style.opacity).toBe('1');
-    expect(compact.style.opacity).toBe('0');
     expect(mirror.style.opacity).toBe('0');
 
-    const atTop = transformParts(expanded);
+    const atTop = transformParts(subtitle);
+    expect(atTop.translateY).toBe(-14);
+    expect(atTop.scale).toBeGreaterThan(1);
 
     act(() => {
       window.scrollY = 32;
       window.dispatchEvent(new Event('scroll'));
     });
-    const midway = transformParts(expanded);
+    const midway = transformParts(subtitle);
 
     act(() => {
       window.scrollY = 64;
       window.dispatchEvent(new Event('scroll'));
     });
-    const collapsed = transformParts(expanded);
-
-    expect(expanded.style.opacity).toBe('0');
-    expect(compact.style.opacity).toBe('1');
-    expect(mirror.style.opacity).toBe('1');
+    const collapsed = transformParts(subtitle);
 
     expect(midway.translateY).toBeGreaterThan(atTop.translateY);
     expect(collapsed.translateY).toBeGreaterThan(midway.translateY);
     expect(midway.scale).toBeLessThan(atTop.scale);
     expect(collapsed.scale).toBeLessThan(midway.scale);
+
+    expect(collapsed.translateY).toBe(0);
+    expect(collapsed.scale).toBe(1);
   });
 
   it('omits the back control when showBack is false', () => {
