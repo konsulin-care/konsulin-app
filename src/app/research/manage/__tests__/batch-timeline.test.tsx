@@ -270,6 +270,20 @@ describe('BatchTimeline', () => {
     );
   });
 
+  it('renders the section heading with the section title token and the legacy heading with the small card title token', () => {
+    render(<BatchTimeline study={makeStudy()} today={TODAY} />);
+
+    const heading = screen.getByRole('heading', { level: 2 });
+    expect(heading).toHaveClass('text-section-title');
+    expect(heading).not.toHaveClass('text-base', 'font-bold');
+
+    const legacyHeading = within(
+      screen.getByTestId('timeline-general')
+    ).getByRole('heading', { level: 3 });
+    expect(legacyHeading).toHaveClass('text-card-title-sm');
+    expect(legacyHeading).not.toHaveClass('text-sm', 'font-bold');
+  });
+
   it('formats the batch period for the active locale', () => {
     mockLocale.current = 'id';
     render(<BatchTimeline study={makeStudy()} today={TODAY} />);

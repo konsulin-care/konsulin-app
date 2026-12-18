@@ -136,7 +136,7 @@ export default function BatchTimeline({
       data-testid='batch-timeline'
       className='border-border bg-card flex flex-col gap-4 rounded-lg border p-4'
     >
-      <h2 className='text-foreground text-base font-bold'>
+      <h2 className='text-foreground text-section-title'>
         {t('manage.batches_heading')}
       </h2>
       <TimelineSummary
@@ -165,7 +165,7 @@ export default function BatchTimeline({
       </ol>
       {legacy.length > 0 ? (
         <div data-testid='timeline-general' className='flex flex-col gap-2'>
-          <h3 className='text-foreground text-sm font-bold'>
+          <h3 className='text-foreground text-card-title-sm'>
             {t('manage.general')}
           </h3>
           <ul className='flex flex-col gap-2'>

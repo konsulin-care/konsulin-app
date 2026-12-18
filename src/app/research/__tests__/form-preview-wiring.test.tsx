@@ -150,6 +150,25 @@ describe('research form preview wiring', () => {
     }
   });
 
+  it('renders the step title with the section title token on register and edit forms', () => {
+    seedRegisterDraft('page=title');
+    render(<ResearchForm />, { wrapper });
+    const registerTitle = screen.getByRole('heading', {
+      name: 'Register New Research'
+    });
+    expect(registerTitle).toHaveClass('text-section-title');
+    expect(registerTitle).not.toHaveClass('text-lg', 'font-bold');
+    cleanup();
+
+    nav.search = 'id=study-1&page=title';
+    render(<EditResearchForm study={STUDY} planDefinitions={[PLAN]} />, {
+      wrapper
+    });
+    const editTitle = screen.getByRole('heading', { name: 'Edit Research' });
+    expect(editTitle).toHaveClass('text-section-title');
+    expect(editTitle).not.toHaveClass('text-lg', 'font-bold');
+  });
+
   it('renders the review checklist and preview on the register review page', () => {
     seedRegisterDraft('page=review');
 

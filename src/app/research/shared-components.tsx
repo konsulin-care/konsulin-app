@@ -257,7 +257,7 @@ export function RenderStep(
       preview={preview}
       showPreview={effectivePage !== 'review'}
     >
-      <h2 className='text-lg font-bold'>{title}</h2>
+      <h2 className='text-section-title'>{title}</h2>
       {effectivePage === 'title' && (
         <Step1 register={register} errors={errors} />
       )}
