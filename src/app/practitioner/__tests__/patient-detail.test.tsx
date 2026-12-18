@@ -2,8 +2,15 @@
 
 import { FhirExtensionUrls } from '@/utils/fhir/extensions';
 import { fireEvent, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PatientDetail from '../patient-detail';
+
+vi.mock('@/components/app-bar', () => ({
+  PageHeading: ({ children }: { children: ReactNode }) => (
+    <h1 data-testid='page-heading'>{children}</h1>
+  )
+}));
 
 vi.mock('@/i18n', async () => {
   const { createUseTranslationsMock } =
@@ -134,10 +141,12 @@ describe('PatientDetail', () => {
     >);
   });
 
-  it('renders practitioner name as the primary heading', () => {
+  it('renders the patient name as a PageHeading h1, leaving one h1 on the page', () => {
     render(<PatientDetail practitionerRoleId='role-123' />);
-    const heading = screen.getByRole('heading', { level: 1 });
-    expect(heading).toHaveTextContent('Dr. Sarah Chen');
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByTestId('page-heading')).toHaveTextContent(
+      'Dr. Sarah Chen'
+    );
   });
 
   it('renders practitioner name from included practitioner resource', () => {

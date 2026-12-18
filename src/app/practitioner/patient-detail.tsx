@@ -1,5 +1,6 @@
 'use client';
 
+import { PageHeading } from '@/components/app-bar';
 import { LoadingSpinnerIcon } from '@/components/icons';
 import ServiceCard from '@/components/practitioner/service-card';
 import { Badge } from '@/components/ui/badge';
@@ -107,7 +108,7 @@ function PractitionerIdentity({
         {avatar}
       </div>
       <div className='min-w-0 flex-1'>
-        <h1 className='text-foreground text-xl font-bold'>{name}</h1>
+        <PageHeading>{name}</PageHeading>
         {specialties.length > 0 && (
           <div className='mt-1 flex flex-wrap items-center gap-1'>
             {visibleBadges.map(s => (
