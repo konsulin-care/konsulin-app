@@ -72,4 +72,20 @@ describe('useBackNavigation', () => {
 
     expect(result.current).toEqual({ kind: 'link', href: '/' });
   });
+
+  it('returns an up link to the last parent href when alwaysUp is set despite a marker', () => {
+    sessionStorage.setItem(ROUTE_HISTORY_MARKER_KEY, '/records');
+
+    const { result } = renderHook(() =>
+      useBackNavigation(
+        [
+          { label: 'Home', href: '/' },
+          { label: 'Records', href: '/records' }
+        ],
+        { alwaysUp: true }
+      )
+    );
+
+    expect(result.current).toEqual({ kind: 'link', href: '/records' });
+  });
 });

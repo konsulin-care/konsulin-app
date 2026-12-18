@@ -158,4 +158,20 @@ describe('ParentLink', () => {
     await user.click(button);
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
+
+  it('renders an up link instead of a history button when backBehavior is up', () => {
+    sessionStorage.setItem('konsulin_route_history_marker', '/assessments');
+    render(
+      <BackControl
+        parents={[{ label: 'Study', href: '/study?id=research' }]}
+        backBehavior='up'
+      />
+    );
+
+    const link = screen.getByRole('link', { name: 'Back to Study' });
+    expect(link).toHaveAttribute('href', '/study?id=research');
+    expect(
+      screen.queryByRole('button', { name: 'Go back' })
+    ).not.toBeInTheDocument();
+  });
 });

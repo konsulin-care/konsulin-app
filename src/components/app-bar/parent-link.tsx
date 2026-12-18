@@ -1,14 +1,21 @@
 'use client';
 
 import type { Crumb } from '@/components/app-bar/types';
-import { useBackNavigation } from '@/components/app-bar/use-back-navigation';
+import {
+  useBackNavigation,
+  type BackNavigationOptions
+} from '@/components/app-bar/use-back-navigation';
 import { useTranslations } from '@/i18n';
 import { ChevronLeftIcon } from 'lucide-react';
 import Link from 'next/link';
 
+/** How the back control resolves its target. */
+export type BackBehavior = 'history' | 'up';
+
 interface ParentLinkProps {
   parent?: Crumb;
   parents?: readonly Crumb[];
+  backBehavior?: BackBehavior;
 }
 
 const BACK_CONTROL_CLASSNAME =
@@ -35,13 +42,22 @@ function resolveCrumbs(
  *
  * @param props.parent Optional single parent crumb.
  * @param props.parents Optional ordered parent crumbs, root first.
+ * @param props.backBehavior 'history' pops in-app history; 'up' always links
+ * to the last parent.
  * @returns The back button or up link with a chevron icon.
  */
-export function ParentLink({ parent, parents }: Readonly<ParentLinkProps>) {
+export function ParentLink({
+  parent,
+  parents,
+  backBehavior = 'history'
+}: Readonly<ParentLinkProps>) {
   const t = useTranslations('page-header');
   const crumbs = resolveCrumbs(parent, parents);
   const lastParent = crumbs.at(-1);
-  const navigation = useBackNavigation(crumbs);
+  const options: BackNavigationOptions = {
+    alwaysUp: backBehavior === 'up'
+  };
+  const navigation = useBackNavigation(crumbs, options);
 
   if (navigation.kind === 'back') {
     return (

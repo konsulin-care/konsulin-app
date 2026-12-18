@@ -2,7 +2,10 @@
 
 import { AppBarTrail } from '@/components/app-bar/app-bar-trail';
 import { usePageHeading } from '@/components/app-bar/page-heading';
-import { BackControl } from '@/components/app-bar/parent-link';
+import {
+  BackControl,
+  type BackBehavior
+} from '@/components/app-bar/parent-link';
 import type { Crumb } from '@/components/app-bar/types';
 import { PageContextCards } from '@/components/page-context-cards';
 import { AuthArea, type GuestAvatar } from '@/components/page-header-sections';
@@ -22,6 +25,7 @@ interface AppBarProps {
   parents?: readonly Crumb[];
   contextCards?: boolean;
   showBack?: boolean;
+  backBehavior?: BackBehavior;
 }
 
 const COLLAPSE_DISTANCE = 64;
@@ -119,13 +123,16 @@ function TitleBlock({
  * true when the page has no parents.
  * @param props.showBack Whether to render the phone back control; defaults to
  * true.
+ * @param props.backBehavior 'history' pops in-app history; 'up' always links
+ * to the last parent; defaults to 'history'.
  * @returns The app bar followed by context cards when enabled.
  */
 export function AppBar({
   subtitle,
   parents,
   contextCards,
-  showBack = true
+  showBack = true,
+  backBehavior = 'history'
 }: Readonly<AppBarProps>) {
   const { state: authState, isLoading: isLoadingAuth } = useAuth();
   const [isScrolled, setIsScrolled] = useState(false);
@@ -171,7 +178,9 @@ export function AppBar({
           </div>
         )}
         <div data-app-bar-row className='flex h-14 items-center gap-2'>
-          {showBack ? <BackControl parents={parentCrumbs} /> : null}
+          {showBack ? (
+            <BackControl parents={parentCrumbs} backBehavior={backBehavior} />
+          ) : null}
           <TitleBlock
             heading={heading}
             subtitle={subtitle}

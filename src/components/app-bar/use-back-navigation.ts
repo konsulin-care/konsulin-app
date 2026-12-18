@@ -45,6 +45,12 @@ function resolveUpHref(parents?: readonly Crumb[]): string {
 export type BackNavigation =
   { kind: 'back'; onClick: () => void } | { kind: 'link'; href: string };
 
+/** Options controlling how the back control resolves its target. */
+export interface BackNavigationOptions {
+  /** Always link up to the last parent, even when in-app history exists. */
+  alwaysUp?: boolean;
+}
+
 /**
  * Record the previous pathname in sessionStorage on every route change.
  *
@@ -73,10 +79,14 @@ export function useRouteHistoryMarker(): void {
  * Choose between popping in-app history and linking up to the last parent.
  *
  * @param parents Ordered ancestor crumbs, root first.
+ * @param options Back navigation options; `alwaysUp` skips history popping.
  * @returns A back action when the current session came from another in-app
  * route, otherwise an up link to the last parent href or '/'.
  */
-export function useBackNavigation(parents?: readonly Crumb[]): BackNavigation {
+export function useBackNavigation(
+  parents?: readonly Crumb[],
+  options?: BackNavigationOptions
+): BackNavigation {
   const router = useRouter();
   const pathname = usePathname();
   const [markerExists, setMarkerExists] = useState(hasHistoryMarker);
@@ -89,7 +99,7 @@ export function useBackNavigation(parents?: readonly Crumb[]): BackNavigation {
     router.back();
   }, [router]);
 
-  if (markerExists) {
+  if (markerExists && options?.alwaysUp !== true) {
     return { kind: 'back', onClick: onBack };
   }
   return { kind: 'link', href: resolveUpHref(parents) };
