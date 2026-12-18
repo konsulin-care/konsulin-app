@@ -1,3 +1,5 @@
+import enResearch from '@/messages/en/research.json';
+import idResearch from '@/messages/id/research.json';
 import type { StudyProgress } from '@/utils/fhir/research';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -63,10 +65,8 @@ describe('StudiesView', () => {
       )
     ).toBeInTheDocument();
     expect(screen.getAllByTestId('studies-row')).toHaveLength(12);
-    expect(
-      screen.getByRole('heading', { level: 2, name: 'All studies' })
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+    expect(screen.queryByRole('heading')).toBeNull();
+    expect(screen.getByTestId('studies-count')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Show more' }));
 
@@ -105,6 +105,14 @@ describe('StudiesView', () => {
       'href',
       '/study?id=study-1'
     );
+  });
+
+  it('removes studies.title from both catalogs while keeping studies.count', () => {
+    for (const catalog of [enResearch, idResearch]) {
+      const studies = catalog.studies as Record<string, unknown>;
+      expect('title' in studies).toBe(false);
+      expect(typeof studies.count).toBe('string');
+    }
   });
 
   it('shows the exact no-match text for a search without a match', async () => {

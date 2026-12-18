@@ -244,7 +244,6 @@
     "link": "Lihat studi yang dibuka"
   },
   "studies": {
-    "title": "Semua studi",
     "count": "{shown} dari {total} studi. Studi Konsulin ditampilkan lebih dulu, lalu yang paling cepat ditutup.",
     "search_placeholder": "Cari berdasarkan judul, pertanyaan, atau kelompok",
     "run_by": "Penyelenggara",

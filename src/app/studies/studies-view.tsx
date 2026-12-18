@@ -128,7 +128,7 @@ function StudiesLoading() {
 }
 
 /**
- * All-studies catalogue: title, count line, search and two filter groups,
+ * All-studies catalogue: count line, search and two filter groups,
  * twelve rows then Show more, the no-match state, and loading and error
  * states.
  *
@@ -174,10 +174,10 @@ export default function StudiesView({
   return (
     <div data-testid='studies-view' className='flex flex-col gap-6'>
       <header className='flex flex-col gap-2'>
-        <h2 className='text-foreground text-2xl leading-tight font-bold'>
-          {t('studies.title')}
-        </h2>
-        <p data-testid='studies-count' className='text-charcoal-700 text-sm'>
+        <p
+          data-testid='studies-count'
+          className='text-muted-foreground text-lead-copy'
+        >
           {t('studies.count', {
             shown: visible.length,
             total: studies.length

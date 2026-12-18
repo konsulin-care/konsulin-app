@@ -244,7 +244,6 @@
     "link": "See open studies"
   },
   "studies": {
-    "title": "All studies",
     "count": "{shown} of {total} studies. Konsulin studies come first, then the ones closing soonest.",
     "search_placeholder": "Search by title, question or group",
     "run_by": "Run by",
