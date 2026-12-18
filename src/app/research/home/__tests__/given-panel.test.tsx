@@ -53,6 +53,16 @@ describe('GivenPanel', () => {
     expect(screen.getByText('3')).toBeInTheDocument();
   });
 
+  it('renders stat values with the metric and tabular numerals classes', () => {
+    renderPanel();
+
+    for (const value of ['4', '2', '3']) {
+      const stat = screen.getByText(value);
+      expect(stat).toHaveClass('text-metric', 'tabular-nums');
+      expect(stat).not.toHaveClass('text-2xl', 'leading-tight', 'font-bold');
+    }
+  });
+
   it('shows the collective count for the up-next study to patients', () => {
     renderPanel();
 

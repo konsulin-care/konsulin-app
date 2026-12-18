@@ -134,6 +134,18 @@ describe('OpenToJoin', () => {
     expect(screen.queryByText('Other study 4')).toBeNull();
   });
 
+  it('renders shelf headings with the section title class', () => {
+    renderSection({
+      studies: [KONSULIN_STUDY(1), OTHER_STUDY(1)]
+    });
+
+    for (const name of ['By Konsulin', 'From other research groups']) {
+      const heading = screen.getByRole('heading', { name });
+      expect(heading).toHaveClass('text-section-title');
+      expect(heading).not.toHaveClass('text-base', 'font-bold');
+    }
+  });
+
   it('skips studies the participant has already joined', () => {
     renderSection({
       studies: [

@@ -37,9 +37,7 @@ function Stat({ value, label }: Readonly<{ value: number; label: string }>) {
       <span className='text-muted-foreground text-xs font-bold tracking-wide uppercase'>
         {label}
       </span>
-      <span className='text-foreground text-2xl leading-tight font-bold'>
-        {value}
-      </span>
+      <span className='text-foreground text-metric tabular-nums'>{value}</span>
     </div>
   );
 }
