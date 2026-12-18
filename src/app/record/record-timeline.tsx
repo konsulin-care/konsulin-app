@@ -1,6 +1,6 @@
 'use client';
 
-import { AppBar, type Crumb } from '@/components/app-bar';
+import { AppBar, PageHeading, type Crumb } from '@/components/app-bar';
 import ContentWraper from '@/components/general/content-wraper';
 import RecordCard from '@/components/shared/record-card';
 import { Badge } from '@/components/ui/badge';
@@ -91,10 +91,7 @@ function TimelineAppBar({
   subtitle,
   parents
 }: Readonly<{ subtitle?: string; parents?: readonly Crumb[] }>) {
-  const t = useTranslations('common');
-  return (
-    <AppBar title={t('record.title')} subtitle={subtitle} parents={parents} />
-  );
+  return <AppBar subtitle={subtitle} parents={parents} />;
 }
 
 /**
@@ -215,6 +212,7 @@ export default function RecordTimeline({ patientId, parents }: Props) {
       <>
         <TimelineAppBar parents={parents} />
         <ContentWraper className='overflow-x-hidden pb-20'>
+          <PageHeading className='px-4 pt-4'>{t('record.title')}</PageHeading>
           <div
             data-testid='timeline-skeleton'
             className='flex flex-col gap-2 p-4'
@@ -234,6 +232,7 @@ export default function RecordTimeline({ patientId, parents }: Props) {
       <>
         <TimelineAppBar subtitle={subtitle} parents={parents} />
         <ContentWraper className='overflow-x-hidden pb-20'>
+          <PageHeading className='px-4 pt-4'>{t('record.title')}</PageHeading>
           <div className='flex flex-col items-center justify-center py-16'>
             <p className='text-muted-foreground'>{t('record.no_records')}</p>
           </div>
@@ -248,6 +247,7 @@ export default function RecordTimeline({ patientId, parents }: Props) {
       <TimelineAppBar subtitle={subtitle} parents={parents} />
 
       <ContentWraper className='overflow-x-hidden pb-20'>
+        <PageHeading className='px-4 pt-4'>{t('record.title')}</PageHeading>
         <div className='w-full p-4'>
           {/* Search + Filter row */}
           <div className='flex gap-4'>

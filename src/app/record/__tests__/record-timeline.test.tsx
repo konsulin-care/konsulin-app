@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/i18n', async () => {
@@ -52,7 +52,7 @@ vi.mock('@/components/app-bar', () => ({
     subtitle,
     parents
   }: {
-    title: string;
+    title?: string;
     subtitle?: string;
     parents?: readonly { label?: string; href: string }[];
   }) => (
@@ -62,7 +62,8 @@ vi.mock('@/components/app-bar', () => ({
       data-subtitle={subtitle ?? ''}
       data-parents={JSON.stringify(parents ?? [])}
     />
-  )
+  ),
+  PageHeading: ({ children }: { children: ReactNode }) => <h1>{children}</h1>
 }));
 
 import { useAuth } from '@/context/auth/authContext';
@@ -214,7 +215,7 @@ describe('RecordTimeline', () => {
     expect(cards).toHaveLength(2);
   });
 
-  it('titles the app bar with the records label and loaded count subtitle', () => {
+  it('renders the records title as a PageHeading and passes only subtitle and parents to AppBar', () => {
     vi.mocked(useAuth).mockReturnValue({
       state: { isAuthenticated: true, userInfo: { role_name: 'Patient' } },
       isLoading: false,
@@ -236,8 +237,11 @@ describe('RecordTimeline', () => {
 
     render(<RecordTimeline patientId='pat-1' />);
 
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Personal Health Records' })
+    ).toBeInTheDocument();
     const bar = screen.getByTestId('app-bar');
-    expect(bar).toHaveAttribute('data-title', 'Personal Health Records');
+    expect(bar).not.toHaveAttribute('data-title');
     expect(bar).toHaveAttribute('data-subtitle', '2 records');
   });
 

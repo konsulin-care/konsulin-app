@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/i18n', async () => {
@@ -13,7 +14,7 @@ vi.mock('@/components/app-bar', () => ({
     subtitle,
     parents
   }: {
-    title: string;
+    title?: string;
     subtitle?: string;
     parents?: readonly { label?: string; href: string }[];
   }) => (
@@ -23,7 +24,8 @@ vi.mock('@/components/app-bar', () => ({
       data-subtitle={subtitle ?? ''}
       data-parents={JSON.stringify(parents ?? [])}
     />
-  )
+  ),
+  PageHeading: ({ children }: { children: ReactNode }) => <h1>{children}</h1>
 }));
 
 vi.mock('@/components/journal/edit', () => ({
@@ -61,10 +63,13 @@ describe('RecordEdit', () => {
     expect(screen.getByTestId('mock-notfound')).toBeInTheDocument();
   });
 
-  it('titles the app bar Edit record', () => {
+  it('renders the edit title as a PageHeading and passes only parents to AppBar', () => {
     render(<RecordEdit resourceType='Observation' resourceId='obs-123' />);
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Edit record' })
+    ).toBeInTheDocument();
     const header = screen.getByTestId('app-bar');
-    expect(header.dataset.title).toBe('Edit record');
+    expect(header).not.toHaveAttribute('data-title');
   });
 
   it('links parents to Records then Record detail view', () => {

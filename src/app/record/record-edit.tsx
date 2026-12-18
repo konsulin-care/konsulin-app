@@ -1,7 +1,7 @@
 'use client';
 
 import Notfound from '@/app/not-found';
-import { AppBar, type Crumb } from '@/components/app-bar';
+import { AppBar, PageHeading, type Crumb } from '@/components/app-bar';
 import ContentWraper from '@/components/general/content-wraper';
 import EditJournal from '@/components/journal/edit';
 import { useTranslations } from '@/i18n';
@@ -44,8 +44,9 @@ export default function RecordEdit({ resourceType, resourceId }: Props) {
 
   return (
     <>
-      <AppBar title={headerT('title_edit_record')} parents={parents} />
+      <AppBar parents={parents} />
       <ContentWraper className='flex grow flex-col space-y-4 p-4'>
+        <PageHeading>{headerT('title_edit_record')}</PageHeading>
         {renderEdit()}
       </ContentWraper>
     </>

@@ -2,7 +2,7 @@
 
 import EditSoap from '@/app/assessments/soap/edit-soap';
 import Notfound from '@/app/not-found';
-import { AppBar, type Crumb } from '@/components/app-bar';
+import { AppBar, PageHeading, type Crumb } from '@/components/app-bar';
 import ContentWraper from '@/components/general/content-wraper';
 import EditJournal from '@/components/journal/edit';
 import { useTranslations } from '@/i18n';
@@ -64,8 +64,9 @@ export default function EditRecordDetail() {
 
   return (
     <>
-      <AppBar title={pageTitle(category)} parents={parents} />
+      <AppBar parents={parents} />
       <ContentWraper className='flex grow flex-col space-y-4 p-4'>
+        <PageHeading>{pageTitle(category)}</PageHeading>
         {renderContent(category)}
       </ContentWraper>
     </>
