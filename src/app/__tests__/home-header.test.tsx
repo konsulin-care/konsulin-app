@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderToString } from 'react-dom/server';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import HomeContent from '../home-content';
 import HomeHeader from '../home-header';
 
@@ -17,7 +18,28 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/i18n', async () => {
   const { createUseTranslationsMock } =
     await import('@/i18n/__tests__/test-messages');
-  return { useTranslations: createUseTranslationsMock() };
+  const pageHeader = await import('@/messages/en/page-header.json');
+  const base = createUseTranslationsMock();
+
+  /**
+   * Resolves a dotted message path to its raw value for quote pool lookups.
+   *
+   * @param key - Dotted key inside the page-header namespace.
+   * @returns The raw value, or undefined when the path misses.
+   */
+  const resolveRaw = (key: string): unknown =>
+    key.split('.').reduce<unknown>((node, part) => {
+      if (node === null || typeof node !== 'object') return undefined;
+      const record = node as Record<string, unknown>;
+      return Object.hasOwn(record, part) ? record[part] : undefined;
+    }, pageHeader.default);
+
+  return {
+    useTranslations: (namespace?: string) => {
+      const t = base(namespace);
+      return Object.assign(t, { raw: resolveRaw });
+    }
+  };
 });
 
 vi.mock('@/context/auth/authContext', () => ({
@@ -67,34 +89,120 @@ vi.mock('@/app/researcher-dashboard', () => ({
   default: () => <div data-testid='researcher-content' />
 }));
 
+/**
+ * Stubs window.matchMedia with a fixed matches value.
+ *
+ * @param wide - Whether the md-and-up media query matches.
+ */
+function setWideViewport(wide: boolean): void {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((query: string) => ({
+      matches: wide,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn()
+    }))
+  );
+}
+
 describe('HomeHeader', () => {
   beforeEach(() => {
     pathname = '/';
     authState = { isAuthenticated: false, userInfo: {} };
+    setWideViewport(false);
   });
 
-  it('renders the AppBar with the greeting subtitle only and passes no title', () => {
-    pathname = '/';
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('draws the quote from the role pool and never the display name', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+
     authState = {
       isAuthenticated: true,
-      userInfo: { fullname: 'Budi', role_name: 'Practitioner' }
+      userInfo: { fullname: 'Budi', role_name: 'Researcher' }
     };
-    const { unmount } = render(<HomeHeader />);
-    const signedInBar = screen.getByTestId('app-bar');
-    expect(signedInBar).toHaveAttribute('data-subtitle', 'Hi, Budi');
-    expect(signedInBar).not.toHaveAttribute('data-title');
-    expect(signedInBar).toHaveAttribute('data-parents', '[]');
-    expect(signedInBar).toHaveAttribute('data-show-back', 'false');
-    unmount();
+    const researcher = render(<HomeHeader />);
+    const researcherBar = screen.getByTestId('app-bar');
+    expect(researcherBar).toHaveAttribute('data-subtitle', 'Consent first.');
+    expect(researcherBar).toHaveAttribute('data-show-back', 'false');
+    expect(researcherBar).toHaveAttribute('data-parents', '[]');
+    expect(screen.queryByText(/Budi/)).not.toBeInTheDocument();
+    researcher.unmount();
 
-    pathname = '/dashboard';
-    authState = { isAuthenticated: false, userInfo: {} };
+    const participants: { roleName?: string; isAuthenticated: boolean }[] = [
+      { roleName: 'Patient', isAuthenticated: true },
+      { roleName: 'Practitioner', isAuthenticated: true },
+      { roleName: 'Clinic Admin', isAuthenticated: true },
+      { roleName: 'Guest', isAuthenticated: true },
+      { isAuthenticated: false }
+    ];
+    for (const participant of participants) {
+      authState = {
+        isAuthenticated: participant.isAuthenticated,
+        userInfo: { fullname: 'Budi', role_name: participant.roleName }
+      };
+      const view = render(<HomeHeader />);
+      expect(screen.getByTestId('app-bar')).toHaveAttribute(
+        'data-subtitle',
+        'Small answers, big map.'
+      );
+      view.unmount();
+    }
+  });
+
+  it('adds the long pool from the md breakpoint up', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    setWideViewport(true);
+
+    authState = {
+      isAuthenticated: true,
+      userInfo: { role_name: 'Researcher' }
+    };
+    const researcher = render(<HomeHeader />);
+    expect(screen.getByTestId('app-bar')).toHaveAttribute(
+      'data-subtitle',
+      'Every row is a person who showed up.'
+    );
+    researcher.unmount();
+
+    authState = { isAuthenticated: true, userInfo: { role_name: 'Patient' } };
     render(<HomeHeader />);
-    const guestBar = screen.getByTestId('app-bar');
-    expect(guestBar).toHaveAttribute('data-subtitle', 'Hi, Guest');
-    expect(guestBar).not.toHaveAttribute('data-title');
-    expect(guestBar).toHaveAttribute('data-parents', '[]');
-    expect(guestBar).toHaveAttribute('data-show-back', 'false');
+    expect(screen.getByTestId('app-bar')).toHaveAttribute(
+      'data-subtitle',
+      'Every answer is a small favour.'
+    );
+  });
+
+  it('leaves the server-rendered subtitle empty and re-draws on every mount', () => {
+    authState = {
+      isAuthenticated: true,
+      userInfo: { role_name: 'Researcher' }
+    };
+
+    expect(renderToString(<HomeHeader />)).toContain('data-subtitle=""');
+
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const first = render(<HomeHeader />);
+    expect(screen.getByTestId('app-bar')).toHaveAttribute(
+      'data-subtitle',
+      'Ask better questions.'
+    );
+    first.unmount();
+
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    render(<HomeHeader />);
+    expect(screen.getByTestId('app-bar')).toHaveAttribute(
+      'data-subtitle',
+      'Consent first.'
+    );
   });
 });
 

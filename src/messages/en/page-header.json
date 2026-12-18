@@ -53,7 +53,44 @@
   "title_new_study": "New study",
   "title_edit_study": "Edit study",
   "title_session": "Session",
-  "subtitle_greeting": "Hi, {name}",
+  "home_quotes": {
+    "researcher": [
+      "Ask better questions.",
+      "Sample size is respect.",
+      "Findings take time.",
+      "Half of this is noise.",
+      "p < 0.05, probably.",
+      "Batches come and go.",
+      "Numbers take time.",
+      "Trust your participants.",
+      "Consent first."
+    ],
+    "researcher_long": [
+      "Replication is a love language.",
+      "Measure twice, publish once.",
+      "A good question outlives its answer.",
+      "Consent first, curiosity second.",
+      "Write the finding, free the data.",
+      "Every row is a person who showed up."
+    ],
+    "participant": [
+      "Two minutes count.",
+      "Curiosity is a gift.",
+      "Add one more voice.",
+      "Your experience helps.",
+      "Nobody has your view.",
+      "Curious? Start here.",
+      "Others wondered too.",
+      "One voice changes things.",
+      "Small answers, big map."
+    ],
+    "participant_long": [
+      "Someone is counting on your answer.",
+      "Your experience is evidence too.",
+      "Sharing what you feel helps others.",
+      "Every answer is a small favour."
+    ]
+  },
   "subtitle_by": "By {org}",
   "subtitle_studies": "{count, plural, =0 {No studies} one {# study} other {# studies}}",
   "subtitle_sessions": "{upcoming} upcoming · {past} past",

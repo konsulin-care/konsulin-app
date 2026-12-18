@@ -30,7 +30,6 @@ const HEADER_KEYS = [
   'title_new_study',
   'title_edit_study',
   'title_session',
-  'subtitle_greeting',
   'subtitle_studies',
   'subtitle_sessions',
   'subtitle_records',
@@ -41,6 +40,13 @@ const HEADER_KEYS = [
   'subtitle_sessions_today',
   'subtitle_batches',
   'subtitle_step'
+] as const;
+
+const HOME_QUOTE_POOLS = [
+  'researcher',
+  'researcher_long',
+  'participant',
+  'participant_long'
 ] as const;
 
 describe('page-header messages', () => {
@@ -82,5 +88,19 @@ describe('page-header messages', () => {
     expect(id('page-header.subtitle_step', { current: 2, total: 4 })).toBe(
       'Langkah 2 dari 4'
     );
+  });
+
+  it('replaces the greeting with home_quotes pools of equal length per locale', () => {
+    expect(enPageHeader).not.toHaveProperty('subtitle_greeting');
+    expect(idPageHeader).not.toHaveProperty('subtitle_greeting');
+
+    for (const pool of HOME_QUOTE_POOLS) {
+      const enQuotes = enPageHeader.home_quotes[pool];
+      const idQuotes = idPageHeader.home_quotes[pool];
+      expect(enQuotes.length).toBeGreaterThan(0);
+      expect(idQuotes).toHaveLength(enQuotes.length);
+      expect(enQuotes.every(quote => quote.trim() !== '')).toBe(true);
+      expect(idQuotes.every(quote => quote.trim() !== '')).toBe(true);
+    }
   });
 });
