@@ -95,6 +95,36 @@
       width: var(--fill);
     }
   }
+
+  --text-page-title: 1.125rem;
+  --text-page-title--line-height: 1.4;
+  --text-page-title--font-weight: 600;
+  --text-page-title--letter-spacing: -0.01em;
+  --text-page-title-lg: 1.25rem;
+  --text-page-title-lg--line-height: 1.4;
+  --text-page-title-lg--font-weight: 600;
+  --text-page-title-lg--letter-spacing: -0.01em;
+  --text-bar-title: 1rem;
+  --text-bar-title--line-height: 1.4;
+  --text-bar-title--font-weight: 600;
+  --text-lead-copy: 0.875rem;
+  --text-lead-copy--line-height: 1.6;
+  --text-lead-copy--font-weight: 400;
+  --text-section-title: 1rem;
+  --text-section-title--line-height: 1.4;
+  --text-section-title--font-weight: 600;
+  --text-section-title-lg: 1.125rem;
+  --text-section-title-lg--line-height: 1.4;
+  --text-section-title-lg--font-weight: 600;
+  --text-card-title: 1rem;
+  --text-card-title--line-height: 1.4;
+  --text-card-title--font-weight: 600;
+  --text-card-title-sm: 0.875rem;
+  --text-card-title-sm--line-height: 1.4;
+  --text-card-title-sm--font-weight: 600;
+  --text-metric: 1.5rem;
+  --text-metric--line-height: 1.25;
+  --text-metric--font-weight: 600;
 }
 
 /* Responsive app shell offset.

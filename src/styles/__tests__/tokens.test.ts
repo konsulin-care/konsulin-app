@@ -81,3 +81,64 @@ describe('TOKENS', () => {
     }
   });
 });
+
+interface TypographyRole {
+  size: string;
+  lineHeight: string;
+  fontWeight: string;
+}
+
+/**
+ * Read the typography role tokens declared inside the `@theme` block of globals.css.
+ *
+ * @returns A map from role name to its size and Tailwind v4 modifiers.
+ */
+function readTypographyRoles(): Record<string, TypographyRole> {
+  const css = readFileSync(resolve(__dirname, '../globals.css'), 'utf8');
+  const start = css.indexOf('@theme');
+  const end = css.indexOf('@layer base');
+  const block = css.slice(start, end === -1 ? undefined : end);
+  const roles: Record<string, TypographyRole> = {};
+  const sizePattern = /--text-([a-z0-9-]+):\s*([0-9.]+rem)\s*;/g;
+  for (const match of block.matchAll(sizePattern)) {
+    const name = match[1];
+    const lineHeight = new RegExp(
+      `--text-${name}--line-height:\\s*([0-9.]+)\\s*;`
+    ).exec(block)?.[1];
+    const fontWeight = new RegExp(
+      `--text-${name}--font-weight:\\s*([0-9]+)\\s*;`
+    ).exec(block)?.[1];
+    roles[name] = {
+      size: match[2],
+      lineHeight: lineHeight ?? '',
+      fontWeight: fontWeight ?? ''
+    };
+  }
+  return roles;
+}
+
+describe('typography role tokens', () => {
+  const roles = readTypographyRoles();
+
+  const expected: Record<string, TypographyRole> = {
+    'page-title': { size: '1.125rem', lineHeight: '1.4', fontWeight: '600' },
+    'page-title-lg': { size: '1.25rem', lineHeight: '1.4', fontWeight: '600' },
+    'bar-title': { size: '1rem', lineHeight: '1.4', fontWeight: '600' },
+    'lead-copy': { size: '0.875rem', lineHeight: '1.6', fontWeight: '400' },
+    'section-title': { size: '1rem', lineHeight: '1.4', fontWeight: '600' },
+    'section-title-lg': {
+      size: '1.125rem',
+      lineHeight: '1.4',
+      fontWeight: '600'
+    },
+    'card-title': { size: '1rem', lineHeight: '1.4', fontWeight: '600' },
+    'card-title-sm': { size: '0.875rem', lineHeight: '1.4', fontWeight: '600' },
+    metric: { size: '1.5rem', lineHeight: '1.25', fontWeight: '600' }
+  };
+
+  it('declares the nine typography role tokens with size and modifiers', () => {
+    for (const [name, role] of Object.entries(expected)) {
+      expect(roles[name], `--text-${name} is missing`).toEqual(role);
+    }
+  });
+});
