@@ -93,6 +93,14 @@ vi.mock('@/components/app-bar', async () => {
   };
 });
 
+vi.mock('@/components/research-quote', () => ({
+  ResearchQuote: ({ className }: { className?: string }) => (
+    <p data-testid='research-quote' className={className}>
+      Research quote
+    </p>
+  )
+}));
+
 vi.mock('@/components/ui/input-with-icon', () => ({
   InputWithIcon: ({
     value,
@@ -221,6 +229,48 @@ describe('AssessmentsList', () => {
     expect(grid?.className).toContain('md:grid-cols-2');
     expect(grid?.className).toContain('lg:grid-cols-3');
     expect(grid?.className).toContain('2xl:grid-cols-4');
+  });
+
+  it('renders the shared research-quote lead line below its PageHeading', () => {
+    mockUseCuratedAssessments.mockReturnValue({
+      data: MOCK_CURATED,
+      isLoading: false
+    });
+    mockUseFeaturedAssessments.mockReturnValue({
+      data: MOCK_FEATURED,
+      isLoading: false
+    });
+    renderPage();
+    const heading = screen.getByRole('heading', {
+      level: 1,
+      name: 'Self Checkup'
+    });
+    const quote = screen.getByTestId('research-quote');
+    expect(quote.className).toContain('px-4');
+    expect(
+      heading.compareDocumentPosition(quote) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
+  it('styles the instruments results label with text-card-title-sm neither text-sm nor font-bold', () => {
+    mockUseCuratedAssessments.mockReturnValue({
+      data: MOCK_CURATED,
+      isLoading: false
+    });
+    mockUseFeaturedAssessments.mockReturnValue({
+      data: MOCK_FEATURED,
+      isLoading: false
+    });
+    renderPage();
+    const results = screen.getByRole('heading', {
+      level: 2,
+      name: 'All Instruments (2)'
+    });
+    expect(results.className).toContain('text-card-title-sm');
+    expect(results.className).toContain('text-charcoal-700');
+    expect(results.className).toContain('mb-2');
+    expect(results.className).not.toContain('text-sm');
+    expect(results.className).not.toContain('font-bold');
   });
 
   it('renders the all instruments count', () => {

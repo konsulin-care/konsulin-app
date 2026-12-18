@@ -4,6 +4,7 @@ import { AppBar, PageHeading, useNavTitle } from '@/components/app-bar';
 import ContentWraper from '@/components/general/content-wraper';
 import EmptyState from '@/components/general/empty-state';
 import PageLayout from '@/components/page-layout';
+import { ResearchQuote } from '@/components/research-quote';
 import { InputWithIcon } from '@/components/ui/input-with-icon';
 import { useAuth } from '@/context/auth/authContext';
 import { useTranslations } from '@/i18n';
@@ -244,6 +245,7 @@ export default function AssessmentsList() {
 
       <ContentWraper className='pt-4'>
         <PageHeading className='px-4'>{title}</PageHeading>
+        <ResearchQuote className='px-4' />
 
         {/* Search + Filter */}
         <div className='flex items-center gap-2 px-4'>
@@ -316,7 +318,7 @@ export default function AssessmentsList() {
 
         {/* Instruments Grid */}
         <div className='px-4 pt-4'>
-          <h2 className='text-charcoal-700 mb-2 text-sm font-bold'>
+          <h2 className='text-charcoal-700 text-card-title-sm mb-2'>
             {searchTerm || filters.categories.length > 0
               ? withCount(
                   t('results_n', { n: filtered.length }),
