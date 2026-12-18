@@ -45,7 +45,7 @@ function SessionAvatarSection({
           className='text-2xl'
         />
       </div>
-      <h3 className='mt-2 text-center text-[20px] font-bold'>{displayName}</h3>
+      <h3 className='text-page-title mt-2 text-center'>{displayName}</h3>
     </div>
   );
 }

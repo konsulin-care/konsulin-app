@@ -159,8 +159,20 @@ describe('ResultCard', () => {
     const score = screen.getByTestId('report-result-score');
     expect(score).toHaveTextContent('5/27');
     expect(score).not.toHaveTextContent(/of/);
-    expect(within(score).getByText('5')).toHaveClass('text-3xl');
+    expect(within(score).getByText('5')).toHaveClass(
+      'text-metric',
+      'tabular-nums'
+    );
+    expect(within(score).getByText('5')).not.toHaveClass('text-3xl');
+    expect(within(score).getByText('5')).not.toHaveClass('font-bold');
     expect(within(score).getByText('/27')).toHaveClass('text-sm');
+    const titleHeading = screen.getByRole('heading', {
+      level: 3,
+      name: 'PHQ-9'
+    });
+    expect(titleHeading).toHaveClass('text-card-title-sm');
+    expect(titleHeading).not.toHaveClass('text-sm');
+    expect(titleHeading).not.toHaveClass('font-bold');
   });
 
   it('reveals the band body only after toggling "What this means"', () => {

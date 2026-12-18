@@ -73,7 +73,7 @@ function DimensionBlock({
         {scale ? tI(scale.labelKey) : dimension.name}
       </span>
       <p data-testid='report-result-score'>
-        <span className='text-3xl font-bold'>{dimension.raw}</span>
+        <span className='text-metric tabular-nums'>{dimension.raw}</span>
         <span className='text-muted-foreground text-sm'>/{reference}</span>
       </p>
       <ScoreGauge
@@ -211,7 +211,7 @@ export function ResultCard({
       className='border-border bg-card scroll-mt-24 rounded-xl border p-4'
     >
       <div className='mb-3 flex flex-wrap items-center gap-2'>
-        <h3 className='text-foreground text-sm font-bold'>{title}</h3>
+        <h3 className='text-foreground text-card-title-sm'>{title}</h3>
         {trend.kind === 'baseline' && (
           <span
             data-testid='report-baseline-chip'

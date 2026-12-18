@@ -107,6 +107,13 @@ describe('ScheduleDetail', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'John Doe' })
     ).toBeInTheDocument();
+    const nameHeading = screen.getByRole('heading', {
+      level: 3,
+      name: 'John Doe'
+    });
+    expect(nameHeading).toHaveClass('text-page-title');
+    expect(nameHeading).not.toHaveClass('text-[20px]');
+    expect(nameHeading).not.toHaveClass('font-bold');
     const bar = screen.getByTestId('app-bar');
     expect(bar).not.toHaveAttribute('data-title');
     expect(bar).toHaveAttribute('data-subtitle', '15/07/2026, 03:00');
