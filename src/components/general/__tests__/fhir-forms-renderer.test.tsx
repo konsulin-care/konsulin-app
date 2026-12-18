@@ -243,6 +243,18 @@ describe('FhirFormsRenderer - loading state', () => {
     expect(cfg?.itemResponsive?.fieldBreakpoints).toEqual({ xs: 12, md: 12 });
   });
 
+  it('hides the built-in questionnaire title because the page renders it', () => {
+    render(
+      <FhirFormsRenderer
+        questionnaire={mockQuestionnaire}
+        isAuthenticated
+        patientId='pat-1'
+      />
+    );
+    const cfg = vi.mocked(useBuildForm).mock.calls[0][0].rendererConfigOptions;
+    expect(cfg?.hideQuestionnaireTitle).toBe(true);
+  });
+
   it('passes terminologyServerUrl from runtime config', () => {
     render(
       <FhirFormsRenderer

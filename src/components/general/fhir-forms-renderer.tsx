@@ -111,7 +111,9 @@ function FhirFormsRenderer(props: FhirFormsRendererProps) {
         columnGapPixels: 24,
         rowGapPixels: 4
       },
-      rendererStrings: buildRendererStrings(key => qd(key))
+      rendererStrings: buildRendererStrings(key => qd(key)),
+      // The assessment page already prints the questionnaire title as its h1.
+      hideQuestionnaireTitle: true
     }),
     [qd]
   );
