@@ -93,6 +93,8 @@ describe('AppBar', () => {
     const mirror = header.querySelector('[data-app-bar-title]');
     expect(mirror).toHaveAttribute('aria-hidden', 'true');
     expect(mirror).toHaveTextContent('Dashboard');
+    expect(mirror).toHaveClass('text-base', 'font-semibold');
+    expect(mirror).not.toHaveClass('text-lg', 'font-bold');
   });
 
   it('renders the collapsed mirror from PageHeading context and one subtitle element', () => {
@@ -147,12 +149,12 @@ describe('AppBar', () => {
     const mirror = header.querySelector('[data-app-bar-title]') as HTMLElement;
 
     expect(mirror.style.opacity).toBe('0');
-    expect(subtitle.style.fontWeight).toBe('800');
+    expect(subtitle.style.fontWeight).toBe('600');
     expect(subtitle.getAttribute('style')).toContain('var(--foreground)');
 
     const atTop = transformParts(subtitle);
-    expect(atTop.translateY).toBe(-14);
-    expect(atTop.scale).toBeGreaterThan(1);
+    expect(atTop.translateY).toBe(-12);
+    expect(atTop.scale).toBe(1.5);
 
     act(() => {
       window.scrollY = 32;

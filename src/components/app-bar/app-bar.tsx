@@ -29,8 +29,8 @@ interface AppBarProps {
 }
 
 const COLLAPSE_DISTANCE = 64;
-const SUBTITLE_SHIFT_PX = 14;
-const EXPANDED_SCALE_BOOST = 1.5;
+const SUBTITLE_SHIFT_PX = 12;
+const EXPANDED_SCALE_BOOST = 0.5;
 const TITLE_FADE_START = 0.6;
 
 interface SubtitleStyleProps {
@@ -47,7 +47,7 @@ function subtitleStyle({ progress }: SubtitleStyleProps): CSSProperties {
   const remaining = 1 - progress;
   return {
     transform: `translateY(${(progress - 1) * SUBTITLE_SHIFT_PX}px) scale(${1 + remaining * EXPANDED_SCALE_BOOST})`,
-    fontWeight: Math.round(400 + remaining * 400),
+    fontWeight: Math.round(400 + remaining * 200),
     color: subtitleColor(progress)
   };
 }
@@ -125,7 +125,7 @@ function TitleBlock({
         <span
           data-app-bar-title
           aria-hidden='true'
-          className='text-foreground max-w-full truncate text-lg font-bold'
+          className='text-foreground max-w-full truncate text-base font-semibold'
           style={{ opacity: titleOpacity(progress) }}
         >
           {heading}
