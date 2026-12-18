@@ -10,7 +10,7 @@ export interface CardTitleLinkProps {
 }
 
 const TITLE_ROW_CLASS =
-  'text-foreground flex min-h-11 items-start gap-1 text-base font-bold';
+  'text-foreground flex min-h-11 items-start gap-1 text-base font-semibold';
 
 /**
  * Card title row: a bold heading wrapping a whole-card link with a clamped

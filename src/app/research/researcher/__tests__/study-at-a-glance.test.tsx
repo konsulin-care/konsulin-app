@@ -1,15 +1,26 @@
+import type { ResearchStudyWithBatches } from '@/services/api/researcher';
 import type { ResearchBatch } from '@/utils/fhir/research';
 import { formatBatchDate } from '@/utils/format-batch-date';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import AtAGlance from '../at-a-glance';
 import { BatchSegments } from '../batch-segments';
 import { StudyStatusChip } from '../study-status-chip';
+
+const { mockUseResponseTrend } = vi.hoisted(() => ({
+  mockUseResponseTrend: vi.fn()
+}));
 
 vi.mock('@/i18n', async () => {
   const { createUseTranslationsMock } =
     await import('@/i18n/__tests__/test-messages');
   return { useTranslations: createUseTranslationsMock() };
 });
+
+vi.mock('@/services/api/research-counts', () => ({
+  useResponseTrend: (studyIds: string[], today: string) =>
+    mockUseResponseTrend(studyIds, today)
+}));
 
 /**
  * Builds a batch fixture.
@@ -21,6 +32,30 @@ vi.mock('@/i18n', async () => {
  */
 function makeBatch(id: string, start: string, end: string): ResearchBatch {
   return { id, start, end, questionnaireIds: ['phq2'] };
+}
+
+/**
+ * Builds a researcher study fixture.
+ *
+ * @param id - Study id.
+ * @param batches - Batches of the study.
+ * @returns The researcher study fixture.
+ */
+function makeStudy(
+  id: string,
+  batches: ResearchBatch[]
+): ResearchStudyWithBatches {
+  return {
+    study: {
+      resourceType: 'ResearchStudy',
+      id,
+      status: 'active',
+      title: `Study ${id}`
+    },
+    batches,
+    currentBatch: null,
+    daysRemaining: 0
+  };
 }
 
 describe('StudyStatusChip', () => {
@@ -64,6 +99,36 @@ describe('StudyStatusChip', () => {
     expect(screen.getByTestId('study-status-chip')).toHaveTextContent(
       'Finished'
     );
+  });
+});
+
+describe('AtAGlance', () => {
+  it('renders metric values at 24px semibold with tabular numerals', () => {
+    mockUseResponseTrend.mockReturnValue({
+      thisWeek: 11,
+      lastWeek: 1,
+      isPending: false,
+      weekly: [11, 6, 4, 11, 1, 2, 0, 0]
+    });
+    render(
+      <AtAGlance
+        studies={[
+          makeStudy('study-1', [
+            makeBatch('closed', '2026-01-01', '2026-01-31')
+          ])
+        ]}
+        today='2026-08-01'
+      />
+    );
+
+    const values = screen
+      .getByTestId('at-a-glance')
+      .querySelectorAll('.text-2xl');
+    expect(values.length).toBeGreaterThan(0);
+    for (const value of values) {
+      expect(value).toHaveClass('text-2xl', 'font-semibold', 'tabular-nums');
+      expect(value).not.toHaveClass('font-bold');
+    }
   });
 });
 

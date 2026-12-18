@@ -185,12 +185,14 @@ describe('ResearcherStudyCard', () => {
   it('links the title to the manage page and renders no Manage study button', () => {
     render(<ResearcherStudyCard study={makeStudy()} today='2026-02-10' />);
 
-    expect(
-      screen.getByRole('heading', { name: 'Sleep and Mood' })
-    ).toBeInTheDocument();
+    const title = screen.getByRole('heading', { name: 'Sleep and Mood' });
+    expect(title).toBeInTheDocument();
+    expect(title).toHaveClass('text-base', 'font-semibold');
+    expect(title).not.toHaveClass('font-bold');
     const link = screen.getByRole('link', { name: /Sleep and Mood/ });
     expect(link).toHaveAttribute('href', '/research/manage?id=study-1');
     expect(link).toHaveClass('after:absolute', 'after:inset-0');
+    expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
 
     expect(
       screen.queryByRole('button', { name: 'Manage study' })
