@@ -7,6 +7,7 @@ import { RECRUITMENT_STORAGE_PREFIX } from '@/utils/research-recruitment';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ResearchStudy } from 'fhir/r4';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import StudyRoute from '../page';
 import StudyView from '../study-view';
 
 const push = vi.fn();
@@ -26,17 +27,14 @@ vi.mock('@/components/app-bar', async () => {
   const { useNavTitle } = await import('@/components/app-bar/nav-title');
   return {
     AppBar: ({
-      title,
       subtitle,
       parents
     }: {
-      title: string;
       subtitle?: string;
       parents?: unknown[];
     }) => (
       <header
         data-testid='app-bar'
-        data-title={title}
         data-subtitle={subtitle ?? ''}
         data-parents={JSON.stringify(parents ?? [])}
       />
@@ -351,11 +349,10 @@ describe('StudyView', () => {
         totalCount: 1
       })
     );
-    render(<StudyView />);
+    render(<StudyRoute />);
 
     const bar = screen.getByTestId('app-bar');
-    expect(bar).toHaveAttribute('data-title', 'Sleep and mood');
-    expect(bar).toHaveAttribute('data-subtitle', 'Dr Sari');
+    expect(bar).toHaveAttribute('data-subtitle', 'Alpha Lab');
     expect(bar).toHaveAttribute(
       'data-parents',
       JSON.stringify([{ label: 'Browse studies', href: '/studies' }])
@@ -381,6 +378,22 @@ describe('StudyView', () => {
       )
     ).toBeInTheDocument();
     expect(screen.getByTestId('collective-goal')).toBeInTheDocument();
+  });
+
+  it('renders the app bar directly under PageLayout outside the body wrapper', () => {
+    render(<StudyRoute />);
+    const bar = screen.getByTestId('app-bar');
+    const layout = bar.parentElement;
+    expect(layout).toHaveAttribute('data-layout', 'wide');
+  });
+
+  it('wraps the study body in the padded scroll-safe container inside ContentWraper', () => {
+    render(<StudyRoute />);
+    const body = screen.getByTestId('collective-goal');
+    const wrapper = body.closest('.px-4');
+    expect(wrapper).toHaveClass('px-4', 'pb-28', 'md:pb-8');
+    expect(wrapper?.parentElement).toHaveClass('min-h-screen');
+    expect(wrapper?.contains(screen.getByTestId('app-bar'))).toBe(false);
   });
 
   it('shows the collective goal to a guest', () => {

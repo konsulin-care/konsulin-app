@@ -1,7 +1,6 @@
 'use client';
 
 import { CollectiveGoal } from '@/app/research/collective-goal';
-import { AppBar, useNavTitle } from '@/components/app-bar';
 import { useRuntimeConfig } from '@/components/general/runtime-config-provider';
 import ReferralNotice from '@/components/research/referral-notice';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -54,23 +53,8 @@ function StudySkeleton() {
  * @returns the study view
  */
 export default function StudyView() {
-  const headerT = useTranslations('page-header');
   const s = useStudyState();
-  const study = s.data?.study;
-  const parents = [
-    { label: useNavTitle('/studies', 'studies_title'), href: '/studies' }
-  ];
-
-  return (
-    <>
-      <AppBar
-        title={study?.title ?? headerT('study_title')}
-        subtitle={study?.principalInvestigator?.display}
-        parents={parents}
-      />
-      <StudyStateView state={s} />
-    </>
-  );
+  return <StudyStateView state={s} />;
 }
 
 /**
