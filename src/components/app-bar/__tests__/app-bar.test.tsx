@@ -99,6 +99,28 @@ describe('AppBar', () => {
     expect(compact).toHaveTextContent('Welcome back');
   });
 
+  it('left aligns the title block and clips the heading and expanded subtitle', () => {
+    renderWithHeading(
+      <AppBar subtitle='Laporan Penelitian · 6 batch' />,
+      'Konsulin Mental Health Survey'
+    );
+
+    const header = screen.getByRole('banner');
+    const block = header.querySelector(
+      '[data-app-bar-title-block]'
+    ) as HTMLElement;
+    expect(block).toHaveClass('items-start', 'text-left');
+    expect(block).not.toHaveClass('text-center');
+
+    const mirror = header.querySelector('[data-app-bar-title]') as HTMLElement;
+    expect(mirror).toHaveClass('max-w-full', 'truncate');
+
+    const expanded = header.querySelector(
+      '[data-app-bar-expanded-subtitle]'
+    ) as HTMLElement;
+    expect(expanded).toHaveClass('max-w-full', 'truncate', 'overflow-hidden');
+  });
+
   it('renders one mobile row with inline back control and centered avatar', () => {
     renderWithHeading(<AppBar subtitle='Welcome back' />);
 

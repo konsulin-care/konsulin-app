@@ -66,12 +66,15 @@ function TitleBlock({
   progress
 }: Readonly<TitleBlockProps>) {
   return (
-    <div className='flex min-w-0 flex-1 flex-col items-center justify-center text-center'>
-      <div className='relative flex max-w-full min-w-0 flex-col items-center'>
+    <div
+      data-app-bar-title-block
+      className='flex min-w-0 flex-1 flex-col items-start justify-center text-left'
+    >
+      <div className='relative flex max-w-full min-w-0 flex-col items-start'>
         <span
           data-app-bar-title
           aria-hidden='true'
-          className='text-foreground truncate text-lg font-bold'
+          className='text-foreground max-w-full truncate text-lg font-bold'
           style={{ opacity: progress }}
         >
           {heading}
@@ -81,7 +84,7 @@ function TitleBlock({
             <span
               data-app-bar-expanded-subtitle
               aria-hidden='true'
-              className='text-foreground pointer-events-none absolute inset-0 flex items-center justify-center text-2xl font-extrabold tracking-tight text-balance whitespace-nowrap md:text-3xl'
+              className='text-foreground pointer-events-none absolute inset-0 flex max-w-full items-center justify-start truncate overflow-hidden text-2xl font-extrabold tracking-tight text-balance whitespace-nowrap md:text-3xl'
               style={{
                 opacity: 1 - progress,
                 transform: `scale(${1 - progress * 0.35})`
