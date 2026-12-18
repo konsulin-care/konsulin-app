@@ -68,7 +68,7 @@ vi.mock('@/components/app-bar', async () => {
       subtitle,
       parents
     }: {
-      title: string;
+      title?: string;
       subtitle?: string;
       parents?: readonly { label?: string; href: string }[];
     }) => (
@@ -237,13 +237,13 @@ describe('Manage Page', () => {
     expect(view).toHaveAttribute('data-recruitment-org', 'org-4');
   });
 
-  it('titles the loading app bar with the study fallback and home parent', async () => {
+  it('passes no title to the loading fallback bar and keeps the home parent', async () => {
     mockDashboard.current = { data: undefined, isLoading: true };
 
     renderWithQuery(<ManagePage />);
 
     const bar = await screen.findByTestId('app-bar');
-    expect(bar).toHaveAttribute('data-title', 'Study');
+    expect(bar).not.toHaveAttribute('data-title');
     expect(bar).toHaveAttribute(
       'data-parents',
       JSON.stringify([{ label: 'Home', href: '/' }])

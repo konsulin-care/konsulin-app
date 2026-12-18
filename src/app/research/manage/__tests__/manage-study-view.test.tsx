@@ -48,7 +48,7 @@ vi.mock('@/components/app-bar', async () => {
       subtitle,
       parents
     }: {
-      title: string;
+      title?: string;
       subtitle?: string;
       parents?: readonly { label?: string; href: string }[];
     }) => (
@@ -58,6 +58,9 @@ vi.mock('@/components/app-bar', async () => {
         data-subtitle={subtitle ?? ''}
         data-parents={JSON.stringify(parents ?? [])}
       />
+    ),
+    PageHeading: ({ children }: { children: React.ReactNode }) => (
+      <h1>{children}</h1>
     ),
     useNavTitle
   };
@@ -165,11 +168,15 @@ describe('ManageStudyView', () => {
     mockUseStudyResponseCount.mockReturnValue({ data: 10 });
   });
 
-  it('titles the app bar with the study title, sponsor subtitle and Home parent', () => {
+  it('renders the study title as a PageHeading h1 and keeps the sponsor subtitle on AppBar', () => {
     render(<ManageStudyView study={makeStudy()} today={TODAY} />);
 
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Sleep and Mood' })
+    ).toBeInTheDocument();
+
     const appBar = screen.getByTestId('app-bar');
-    expect(appBar).toHaveAttribute('data-title', 'Sleep and Mood');
+    expect(appBar).not.toHaveAttribute('data-title');
     expect(appBar).toHaveAttribute('data-subtitle', 'Konsulin Lab');
     expect(JSON.parse(appBar.getAttribute('data-parents') ?? '[]')).toEqual([
       { label: 'Home', href: '/' }

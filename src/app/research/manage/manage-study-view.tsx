@@ -1,6 +1,6 @@
 'use client';
 
-import { AppBar, useNavTitle } from '@/components/app-bar';
+import { AppBar, PageHeading, useNavTitle } from '@/components/app-bar';
 import { useTranslations } from '@/i18n';
 import type { ResearchStudyWithBatches } from '@/services/api/researcher';
 import { researcherStudyStatus } from '@/utils/fhir/researcher-study-status';
@@ -51,12 +51,12 @@ export default function ManageStudyView({
   return (
     <div className='flex flex-col gap-6'>
       <AppBar
-        title={study.study.title ?? ''}
         subtitle={
           study.study.sponsor?.display ?? t('side_facts.run_by_fallback')
         }
         parents={[{ label: homeLabel, href: '/' }]}
       />
+      <PageHeading>{study.study.title ?? ''}</PageHeading>
       <ManageHeader
         study={study}
         status={status}

@@ -99,7 +99,6 @@ function ManageContent({
  * @returns The manage page, or null while auth is loading.
  */
 export default function ManagePage() {
-  const pageT = useTranslations('page-header');
   const homeLabel = useNavTitle('/');
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -142,10 +141,7 @@ export default function ManagePage() {
   return (
     <>
       {showFallbackBar ? (
-        <AppBar
-          title={pageT('study_title')}
-          parents={[{ label: homeLabel, href: '/' }]}
-        />
+        <AppBar parents={[{ label: homeLabel, href: '/' }]} />
       ) : null}
       <ContentWraper className='pt-4'>
         <div className='px-4'>
