@@ -48,7 +48,7 @@ function CardHeader({ item }: Readonly<{ item: FindingsFeedItem }>) {
   return (
     <header className='flex flex-col gap-1'>
       <div className='flex items-start justify-between gap-2'>
-        <h3 className='text-foreground text-base font-bold'>
+        <h3 className='text-foreground text-card-title'>
           <Link
             data-testid='finding-card-title'
             href={studyHref(item.studyId)}

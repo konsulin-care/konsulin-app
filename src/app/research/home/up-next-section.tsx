@@ -126,7 +126,7 @@ function LeadCard({
       className='border-border bg-card flex flex-col gap-2 rounded-lg border p-4'
     >
       <p className='text-muted-foreground text-xs'>{groupLabel}</p>
-      <h3 className='text-foreground text-base font-bold'>
+      <h3 className='text-foreground text-card-title'>
         {titleOf(titleMap, item.questionnaireId)}
       </h3>
       <p className='text-charcoal-700 text-xs'>
@@ -165,7 +165,7 @@ function QueueRow({
       className='border-border flex items-center justify-between gap-3 border-b py-2 last:border-b-0'
     >
       <div className='flex min-w-0 flex-col gap-0.5'>
-        <span className='text-foreground truncate text-sm font-bold'>
+        <span className='text-foreground text-card-title-sm truncate'>
           {titleOf(titleMap, item.questionnaireId)}
         </span>
         <span className='text-muted-foreground text-xs'>{groupLabel}</span>
@@ -287,7 +287,7 @@ export default function UpNextSection({
       <LeadCard item={lead} titleMap={titleMap} groupLabel={groupLabel(lead)} />
       {rows.length === 0 ? null : (
         <>
-          <h3 className='text-foreground text-sm font-bold'>
+          <h3 className='text-foreground text-card-title'>
             {t('up_next.then')}
           </h3>
           <ul className='flex flex-col'>

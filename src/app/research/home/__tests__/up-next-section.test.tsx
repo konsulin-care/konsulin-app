@@ -108,6 +108,10 @@ describe('UpNextSection', () => {
       )
     ).toBeInTheDocument();
     expect(screen.getByText('PHQ-2')).toBeInTheDocument();
+    const leadHeading = screen.getByText('PHQ-2').closest('h3');
+    expect(leadHeading?.className).toContain('text-card-title');
+    expect(leadHeading?.className).not.toContain('text-base');
+    expect(leadHeading?.className).not.toContain('font-bold');
     expect(screen.getByText(/closes /).textContent).toContain(
       formatBatchDate('2026-08-31', 'id')
     );
@@ -150,6 +154,16 @@ describe('UpNextSection', () => {
       '2 questionnaires'
     );
     expect(screen.getByText('Then')).toBeInTheDocument();
+    const thenHeading = screen.getByText('Then');
+    expect(thenHeading.className).toContain('text-card-title');
+    expect(thenHeading.className).not.toContain('text-sm');
+    expect(thenHeading.className).not.toContain('font-bold');
+    const rowTitle = screen
+      .getAllByTestId('up-next-row')[0]
+      .querySelector('span.truncate');
+    expect(rowTitle?.className).toContain('text-card-title-sm');
+    expect(rowTitle?.className).not.toContain('text-sm');
+    expect(rowTitle?.className).not.toContain('font-bold');
   });
 
   it('thanks a joined participant with nothing waiting and links to studies', () => {

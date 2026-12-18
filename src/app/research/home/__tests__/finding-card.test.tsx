@@ -46,6 +46,10 @@ describe('FindingCard', () => {
     const title = screen.getByTestId('finding-card-title');
     expect(title).toHaveTextContent('Sleep and Mood');
     expect(title).toHaveAttribute('href', '/study?id=study-1');
+    const heading = title.closest('h3');
+    expect(heading?.className).toContain('text-card-title');
+    expect(heading?.className).not.toContain('text-base');
+    expect(heading?.className).not.toContain('font-bold');
     expect(screen.getByTestId('finding-card-sponsor')).toHaveTextContent(
       'Konsulin Research'
     );
