@@ -21,7 +21,7 @@ vi.mock('@/components/app-bar', async () => {
       subtitle,
       parents
     }: {
-      title: string;
+      title?: string;
       subtitle?: string;
       parents?: readonly { label?: string; href: string }[];
     }) => (
@@ -31,6 +31,9 @@ vi.mock('@/components/app-bar', async () => {
         data-subtitle={subtitle ?? ''}
         data-parents={JSON.stringify(parents ?? [])}
       />
+    ),
+    PageHeading: ({ children }: { children: React.ReactNode }) => (
+      <h1>{children}</h1>
     ),
     useNavTitle
   };
@@ -88,19 +91,21 @@ describe('RecommendationPage', () => {
     vi.clearAllMocks();
   });
 
-  it('titles the app bar with the recommendations title and specialty subtitle', async () => {
+  it('renders the title as a PageHeading h1 and keeps the specialty subtitle on AppBar', async () => {
     render(<RecommendationPage />);
     const appBar = await screen.findByTestId('app-bar');
-    expect(appBar).toHaveAttribute('data-title', 'Recommendations for You');
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Recommendations for You' })
+    ).toBeInTheDocument();
     expect(appBar).toHaveAttribute('data-subtitle', 'Psychologist');
+    expect(appBar).not.toHaveAttribute('data-title');
   });
 
-  it('sets a single Home parent linking to / and renders no second h1', async () => {
+  it('sets a single Home parent linking to /', async () => {
     render(<RecommendationPage />);
     const appBar = await screen.findByTestId('app-bar');
     expect(JSON.parse(appBar.getAttribute('data-parents') ?? '[]')).toEqual([
       { label: 'Home', href: '/' }
     ]);
-    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
   });
 });

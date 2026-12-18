@@ -1,6 +1,11 @@
 'use client';
 
-import { AppBar, useNavTitle, type Crumb } from '@/components/app-bar';
+import {
+  AppBar,
+  PageHeading,
+  useNavTitle,
+  type Crumb
+} from '@/components/app-bar';
 import ContentWraper from '@/components/general/content-wraper';
 import { LoadingSpinnerIcon } from '@/components/icons';
 import { PractitionerCard } from '@/components/practitioner/practitioner-card';
@@ -136,8 +141,9 @@ export default function RecommendationPage() {
   if (loading) {
     return (
       <>
-        <AppBar title={title} subtitle={specialtyLabel} parents={parents} />
+        <AppBar subtitle={specialtyLabel} parents={parents} />
         <ContentWraper className='flex grow flex-col p-4'>
+          <PageHeading>{title}</PageHeading>
           <Skeleton className='mb-4 h-6 w-40' />
           <Skeleton className='h-[200px] w-full rounded-xl' />
         </ContentWraper>
@@ -147,9 +153,10 @@ export default function RecommendationPage() {
 
   return (
     <>
-      <AppBar title={title} subtitle={specialtyLabel} parents={parents} />
+      <AppBar subtitle={specialtyLabel} parents={parents} />
 
       <ContentWraper className='flex grow flex-col p-4'>
+        <PageHeading>{title}</PageHeading>
         {!savedResult && (
           <NoRecommendationsPrompt onOpenDrawer={() => setDrawerOpen(true)} />
         )}

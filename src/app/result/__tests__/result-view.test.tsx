@@ -85,7 +85,7 @@ vi.mock('@/components/app-bar', async () => {
       subtitle,
       parents
     }: {
-      title: string;
+      title?: string;
       subtitle?: string;
       parents?: unknown[];
     }) => (
@@ -95,6 +95,9 @@ vi.mock('@/components/app-bar', async () => {
         data-subtitle={subtitle ?? ''}
         data-parents={JSON.stringify(parents ?? [])}
       />
+    ),
+    PageHeading: ({ children }: { children: React.ReactNode }) => (
+      <h1>{children}</h1>
     ),
     useNavTitle
   };
@@ -241,7 +244,7 @@ describe('ResultView', () => {
     expect(scoreDisplay.textContent).toContain('title:PSS-10');
   });
 
-  it('renders AppBar with translated title, questionnaire subtitle, and assessments parent', async () => {
+  it('renders the title as a PageHeading h1 and keeps subtitle and parents on AppBar', async () => {
     vi.mocked(dbGetAll).mockResolvedValue(sampleDraft());
     vi.mocked(useQuestionnaireTitle).mockReturnValue({
       data: 'PSS-10'
@@ -250,8 +253,11 @@ describe('ResultView', () => {
     render(<ResultView />);
 
     await screen.findByTestId('score-display');
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Assessment result' })
+    ).toBeInTheDocument();
     const header = screen.getByTestId('app-bar');
-    expect(header).toHaveAttribute('data-title', 'Assessment result');
+    expect(header).not.toHaveAttribute('data-title');
     expect(header).toHaveAttribute('data-subtitle', 'PSS-10');
     expect(JSON.parse(header.getAttribute('data-parents') ?? '[]')).toEqual([
       { label: 'Self Checkup', href: '/assessments' }

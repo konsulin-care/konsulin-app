@@ -1,6 +1,6 @@
 'use client';
 
-import { AppBar, useNavTitle } from '@/components/app-bar';
+import { AppBar, PageHeading, useNavTitle } from '@/components/app-bar';
 import ClaimReportFab from '@/components/assessment/claim-report-fab';
 import ScoreDisplay from '@/components/assessment/score-display';
 import ContentWraper from '@/components/general/content-wraper';
@@ -87,12 +87,9 @@ export default function ResultView() {
   if (!qrId || !qrData) {
     return (
       <>
-        <AppBar
-          title={headerT('title_assessment_result')}
-          subtitle={questionnaireTitle}
-          parents={parents}
-        />
+        <AppBar subtitle={questionnaireTitle} parents={parents} />
         <ContentWraper className='flex grow flex-col p-4'>
+          <PageHeading>{headerT('title_assessment_result')}</PageHeading>
           <div className='flex min-h-[300px] items-center justify-center'>
             <p className='text-muted-foreground text-sm'>
               {t('result_not_found')}
@@ -105,12 +102,9 @@ export default function ResultView() {
 
   return (
     <>
-      <AppBar
-        title={headerT('title_assessment_result')}
-        subtitle={questionnaireTitle}
-        parents={parents}
-      />
+      <AppBar subtitle={questionnaireTitle} parents={parents} />
       <ContentWraper className='flex grow flex-col p-4'>
+        <PageHeading>{headerT('title_assessment_result')}</PageHeading>
         <ScoreDisplay
           questionnaireResponse={qrData}
           isLoading={false}
