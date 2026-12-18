@@ -16,8 +16,9 @@ interface ReportAppBarProps {
 /**
  * App bar for the research report page.
  *
- * Shows the report title, a batch-count subtitle when batches exist and
- * hierarchical navigation back to the studies list and the study page.
+ * Mirrors no title, shows a subtitle combining the report title with the
+ * batch count when batches exist, and provides hierarchical navigation back
+ * to the studies list and the study page.
  *
  * @param props - Study id, study title and batch count.
  * @returns The report app bar.
@@ -40,13 +41,9 @@ export function ReportAppBar({
   }
 
   const subtitle =
-    batchCount > 0 ? headerT('subtitle_batches', { count: batchCount }) : '';
+    batchCount > 0
+      ? `${commonT('report.title')} · ${headerT('subtitle_batches', { count: batchCount })}`
+      : undefined;
 
-  return (
-    <AppBar
-      title={commonT('report.title')}
-      subtitle={subtitle}
-      parents={parents}
-    />
-  );
+  return <AppBar subtitle={subtitle} parents={parents} />;
 }

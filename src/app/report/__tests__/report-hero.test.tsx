@@ -75,9 +75,9 @@ function makeProps(overrides: Partial<ReportHeroProps> = {}): ReportHeroProps {
 }
 
 describe('ReportHero', () => {
-  it('shows the full study title linked to the study page', () => {
+  it('shows the full study title as the PageHeading h1 linked to the study page', () => {
     render(<ReportHero {...makeProps()} />);
-    const title = screen.getByTestId('report-study-title');
+    const title = screen.getByRole('heading', { level: 1 });
     expect(title).toHaveTextContent('Mental Health Survey');
     expect(title).toHaveClass('line-clamp-2');
     expect(screen.getByRole('link')).toHaveAttribute(

@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import type { QuestionnaireResponse } from 'fhir/r4';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/i18n', async () => {
@@ -71,7 +72,7 @@ vi.mock('@/components/app-bar', async () => {
       subtitle,
       parents
     }: {
-      title: string;
+      title?: string;
       subtitle?: string;
       parents?: unknown[];
     }) => (
@@ -82,6 +83,13 @@ vi.mock('@/components/app-bar', async () => {
         data-parents={JSON.stringify(parents ?? [])}
       />
     ),
+    PageHeading: ({
+      children,
+      className
+    }: {
+      children: ReactNode;
+      className?: string;
+    }) => <h1 className={className}>{children}</h1>,
     useNavTitle
   };
 });
@@ -200,6 +208,9 @@ describe('ReportView loading and empty states', () => {
     expect(screen.getByTestId('report-empty-not-found')).toBeInTheDocument();
     expect(screen.getByText('Report not found')).toBeInTheDocument();
     expect(screen.queryByTestId('report-skeleton')).not.toBeInTheDocument();
+    const appBar = screen.getByTestId('app-bar');
+    expect(appBar).not.toHaveAttribute('data-title');
+    expect(appBar).toHaveAttribute('data-subtitle', '');
   });
 
   it('renders the no-assessments empty state for a study without responses', () => {

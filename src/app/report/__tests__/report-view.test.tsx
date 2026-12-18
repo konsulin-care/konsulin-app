@@ -1,7 +1,7 @@
 /* eslint-disable max-lines */
 import { render, screen, within } from '@testing-library/react';
 import type { QuestionnaireResponse } from 'fhir/r4';
-import type { Dispatch } from 'react';
+import type { Dispatch, ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/i18n', async () => {
@@ -106,7 +106,7 @@ vi.mock('@/components/app-bar', async () => {
       subtitle,
       parents
     }: {
-      title: string;
+      title?: string;
       subtitle?: string;
       parents?: unknown[];
     }) => (
@@ -117,6 +117,13 @@ vi.mock('@/components/app-bar', async () => {
         data-parents={JSON.stringify(parents ?? [])}
       />
     ),
+    PageHeading: ({
+      children,
+      className
+    }: {
+      children: ReactNode;
+      className?: string;
+    }) => <h1 className={className}>{children}</h1>,
     useNavTitle
   };
 });
@@ -334,10 +341,10 @@ describe('ReportView', () => {
     expect(within(chips).getAllByRole('link')).toHaveLength(2);
   });
 
-  it('shows the report title with studies and study parents', () => {
+  it('passes no app bar title and shows studies and study parents', () => {
     render(<ReportView />);
     const appBar = screen.getByTestId('app-bar');
-    expect(appBar).toHaveAttribute('data-title', 'Research Report');
+    expect(appBar).not.toHaveAttribute('data-title');
     expect(JSON.parse(appBar.getAttribute('data-parents') ?? '[]')).toEqual([
       { label: 'Browse studies', href: '/studies' },
       { label: 'Mental Health Survey', href: '/study?id=research' }
@@ -353,12 +360,26 @@ describe('ReportView', () => {
     ]);
   });
 
-  it('subtitles itself with the batch count when batches are loaded', () => {
+  it('subtitles itself with the report title and batch count when batches are loaded', () => {
     render(<ReportView />);
     expect(screen.getByTestId('app-bar')).toHaveAttribute(
       'data-subtitle',
-      '2 batches'
+      'Research Report · 2 batches'
     );
+  });
+
+  it('omits the subtitle when the study has no batches', () => {
+    mockUseResearchProgress.mockReturnValue({
+      data: {
+        studies: [makeStudy({ batches: [], history: [] })],
+        cumulativeResponses: 3,
+        completedQuestionnaireIds: [],
+        consentedStudyIds: []
+      },
+      isLoading: false
+    });
+    render(<ReportView />);
+    expect(screen.getByTestId('app-bar')).toHaveAttribute('data-subtitle', '');
   });
 
   it('labels a single-response repeated instrument with its comparison batch', () => {
@@ -494,10 +515,13 @@ describe('ReportView', () => {
     expect(screen.getByTestId('report-thanks')).toBeInTheDocument();
   });
 
-  it('keeps the study title and never redirects without the flag', () => {
+  it('renders the study title as the PageHeading h1 linking to the study and never redirects without the flag', () => {
     render(<ReportView />);
-    expect(screen.getByTestId('report-study-title')).toHaveTextContent(
-      'Mental Health Survey'
+    const heading = screen.getByRole('heading', { level: 1 });
+    expect(heading).toHaveTextContent('Mental Health Survey');
+    expect(within(heading).getByRole('link')).toHaveAttribute(
+      'href',
+      '/study?id=research'
     );
     expect(mockReplace).not.toHaveBeenCalled();
   });

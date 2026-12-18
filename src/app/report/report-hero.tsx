@@ -1,5 +1,6 @@
 'use client';
 
+import { PageHeading } from '@/components/app-bar';
 import { useTranslations } from '@/i18n';
 import { sortBatches, type ResearchBatch } from '@/utils/fhir/research';
 import type { QuestionnaireResponse } from 'fhir/r4';
@@ -86,16 +87,13 @@ export function ReportHero({
 
   return (
     <section data-testid='report-hero' className='mb-4'>
-      <h1
-        data-testid='report-study-title'
-        className='text-foreground line-clamp-2 text-lg font-bold text-balance md:text-xl'
-      >
+      <PageHeading className='line-clamp-2'>
         {studyId ? (
           <Link href={`/study?id=${studyId}`}>{studyTitle}</Link>
         ) : (
           studyTitle
         )}
-      </h1>
+      </PageHeading>
 
       {summary && date && (
         <p
