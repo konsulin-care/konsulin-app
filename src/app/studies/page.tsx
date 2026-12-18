@@ -4,6 +4,7 @@ import { AppBar, PageHeading, useNavTitle } from '@/components/app-bar';
 import ContentWraper from '@/components/general/content-wraper';
 import { useRuntimeConfig } from '@/components/general/runtime-config-provider';
 import PageLayout from '@/components/page-layout';
+import { ResearchQuote } from '@/components/research-quote';
 import { useTranslations } from '@/i18n';
 import { useResearchProgress } from '@/services/api/research';
 import type { StudyProgress } from '@/utils/fhir/research';
@@ -38,6 +39,7 @@ export default function StudiesPage() {
       <AppBar subtitle={subtitle} />
       <ContentWraper className='pt-4'>
         <PageHeading className='px-4'>{title}</PageHeading>
+        <ResearchQuote className='px-4' />
         <div className='px-4'>
           <StudiesView
             studies={catalogue}

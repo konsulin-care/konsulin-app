@@ -92,4 +92,10 @@ describe('StudiesPage', () => {
     render(<StudiesPage />);
     expect(screen.getByTestId('app-bar')).toHaveAttribute('data-subtitle', '');
   });
+
+  it('renders the research quote lead line below the heading', async () => {
+    render(<StudiesPage />);
+    const quote = await screen.findByTestId('research-quote');
+    expect(quote).toHaveClass('text-lead-copy');
+  });
 });
