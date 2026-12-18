@@ -25,6 +25,7 @@ vi.mock('@/i18n', async () => {
 });
 vi.mock('@/components/app-bar', async () => {
   const { useNavTitle } = await import('@/components/app-bar/nav-title');
+  const { PageHeading } = await import('@/components/app-bar/page-heading');
   return {
     AppBar: ({
       subtitle,
@@ -39,6 +40,7 @@ vi.mock('@/components/app-bar', async () => {
         data-parents={JSON.stringify(parents ?? [])}
       />
     ),
+    PageHeading,
     useNavTitle
   };
 });
@@ -357,9 +359,14 @@ describe('StudyView', () => {
       'data-parents',
       JSON.stringify([{ label: 'Browse studies', href: '/studies' }])
     );
+    const titles = screen.getAllByRole('heading', {
+      level: 1,
+      name: 'Sleep and mood'
+    });
+    expect(titles).toHaveLength(1);
     expect(
-      screen.getByRole('heading', { level: 2, name: 'Sleep and mood' })
-    ).toBeInTheDocument();
+      screen.queryByRole('heading', { level: 2, name: 'Sleep and mood' })
+    ).toBeNull();
     expect(screen.getByText('About 5 minutes')).toBeInTheDocument();
     expect(screen.getByText('PHQ-2')).toBeInTheDocument();
     const row = screen.getByTestId('schedule-row-0');

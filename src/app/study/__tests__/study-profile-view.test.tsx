@@ -48,8 +48,11 @@ describe('StudyProfileView', () => {
     );
 
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Sleep and mood' })
-    ).toBeInTheDocument();
+      screen.getAllByRole('heading', { level: 1, name: 'Sleep and mood' })
+    ).toHaveLength(1);
+    expect(
+      screen.queryByRole('heading', { level: 2, name: 'Sleep and mood' })
+    ).toBeNull();
     expect(screen.getByText('Does sleep change mood?')).toBeInTheDocument();
     expect(screen.getByText('A short study about sleep.')).toBeInTheDocument();
     expect(screen.getByText('About 10 minutes')).toBeInTheDocument();
@@ -109,7 +112,9 @@ describe('StudyProfileView', () => {
     const { container, rerender } = render(
       <StudyProfileView profile={empty} mode='preview' />
     );
-    expect(screen.getByText('Your study title')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'Your study title' })
+    ).toBeInTheDocument();
     expect(
       screen.getByText('Your research question appears here.')
     ).toBeInTheDocument();

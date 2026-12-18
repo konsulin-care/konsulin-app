@@ -1,3 +1,6 @@
+import type { ReactNode } from 'react';
+
+import { PageHeading } from '@/components/app-bar';
 import { useTranslations } from '@/i18n';
 import { Check } from 'lucide-react';
 import StudyBenefits from './study-benefits';
@@ -59,6 +62,17 @@ export default function StudyOverview(props: Readonly<StudyOverviewProps>) {
       ? t('overview.kicker', { group: props.group, name: props.lead })
       : props.group;
   const answerHeading = t('overview.answer_heading');
+  let titleNode: ReactNode = null;
+  if (props.title) {
+    titleNode =
+      props.headingLevel === 'h3' ? (
+        <Heading className='text-2xl font-extrabold tracking-tight md:text-3xl'>
+          {props.title}
+        </Heading>
+      ) : (
+        <PageHeading>{props.title}</PageHeading>
+      );
+  }
   return (
     <section className='flex flex-col gap-4'>
       {kicker ? (
@@ -69,11 +83,7 @@ export default function StudyOverview(props: Readonly<StudyOverviewProps>) {
           {t(`overview.status_${props.status}`)}
         </span>
       ) : null}
-      {props.title ? (
-        <Heading className='text-2xl font-extrabold tracking-tight md:text-3xl'>
-          {props.title}
-        </Heading>
-      ) : null}
+      {titleNode}
       <StudyQuestions questions={questions} />
       {props.description ? (
         <StudyDescription description={props.description} />

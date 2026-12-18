@@ -22,11 +22,20 @@ describe('StudyOverview', () => {
     );
     expect(screen.getByText('Lab · led by Dr A')).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Sleep');
+    expect(screen.getAllByRole('heading', { name: 'Sleep' })).toHaveLength(1);
     expect(screen.getByText('Why?')).toBeTruthy();
     expect(screen.getByText('Desc')).toBeTruthy();
     rerender(<StudyOverview title='Sleep' />);
     expect(screen.queryByText('Why?')).toBeNull();
     expect(screen.queryByText(/led by/)).toBeNull();
+  });
+
+  it('keeps the title as a level 3 heading in preview mode', () => {
+    render(<StudyOverview title='Draft title' headingLevel='h3' />);
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'Draft title' })
+    ).toBeTruthy();
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
   });
 
   it('each fact chip hides when its value is unknown', () => {

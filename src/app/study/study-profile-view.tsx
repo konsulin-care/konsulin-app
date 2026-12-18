@@ -104,7 +104,7 @@ export default function StudyProfileView(
       <div className='grid gap-6 @3xl:grid-cols-3'>
         <div className='order-1 flex flex-col gap-6 @3xl:col-span-2'>
           <StudyOverview
-            headingLevel={props.headingLevel}
+            headingLevel={isPreview ? 'h3' : 'h1'}
             title={fieldText(
               profile.title,
               'preview.title_placeholder',
