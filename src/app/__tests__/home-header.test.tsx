@@ -18,28 +18,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/i18n', async () => {
   const { createUseTranslationsMock } =
     await import('@/i18n/__tests__/test-messages');
-  const pageHeader = await import('@/messages/en/page-header.json');
-  const base = createUseTranslationsMock();
-
-  /**
-   * Resolves a dotted message path to its raw value for quote pool lookups.
-   *
-   * @param key - Dotted key inside the page-header namespace.
-   * @returns The raw value, or undefined when the path misses.
-   */
-  const resolveRaw = (key: string): unknown =>
-    key.split('.').reduce<unknown>((node, part) => {
-      if (node === null || typeof node !== 'object') return undefined;
-      const record = node as Record<string, unknown>;
-      return Object.hasOwn(record, part) ? record[part] : undefined;
-    }, pageHeader.default);
-
-  return {
-    useTranslations: (namespace?: string) => {
-      const t = base(namespace);
-      return Object.assign(t, { raw: resolveRaw });
-    }
-  };
+  return { useTranslations: createUseTranslationsMock() };
 });
 
 vi.mock('@/context/auth/authContext', () => ({
@@ -112,6 +91,7 @@ function setWideViewport(wide: boolean): void {
 
 describe('HomeHeader', () => {
   beforeEach(() => {
+    document.cookie = 'NEXT_LOCALE=en; path=/';
     pathname = '/';
     authState = { isAuthenticated: false, userInfo: {} };
     setWideViewport(false);
@@ -208,6 +188,7 @@ describe('HomeHeader', () => {
 
 describe('HomeContent heading', () => {
   beforeEach(() => {
+    document.cookie = 'NEXT_LOCALE=en; path=/';
     pathname = '/';
     authState = { isAuthenticated: false, userInfo: { role_name: 'Guest' } };
   });
