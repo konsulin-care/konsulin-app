@@ -3,6 +3,7 @@
 
 import { AppBar, PageHeading, useNavTitle } from '@/components/app-bar';
 import Avatar from '@/components/general/avatar';
+import { ResearchQuote } from '@/components/research-quote';
 import { useScheduleFilter } from '@/components/shared/hooks/useScheduleFilter';
 import SchedulePageShell from '@/components/shared/schedule-page-shell';
 import { useAuth } from '@/context/auth/authContext';
@@ -188,6 +189,7 @@ export default function PatientSchedule({ fhirId }: Props) {
       <div className='px-4 pt-4'>
         <PageHeading>{title}</PageHeading>
       </div>
+      <ResearchQuote className='px-4' />
       <SchedulePageShell
         keyword={keyword}
         onKeywordChange={setKeyword}

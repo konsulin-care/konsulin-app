@@ -58,6 +58,14 @@ vi.mock('@/components/shared/schedule-page-shell', () => ({
   default: () => null
 }));
 
+vi.mock('@/components/research-quote', () => ({
+  ResearchQuote: ({ className }: { className?: string }) => (
+    <p data-testid='research-quote' className={className}>
+      Research quote
+    </p>
+  )
+}));
+
 vi.mock('next/link', () => ({
   default: ({
     href,
@@ -159,6 +167,11 @@ describe('PatientSchedule header', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'View Schedule' })
     ).toBeDefined();
+    expect(screen.getByTestId('research-quote')).toBeDefined();
+    expect(screen.getByTestId('research-quote')).toHaveAttribute(
+      'class',
+      'px-4'
+    );
     const bar = screen.getByTestId('app-bar');
     expect(bar).not.toHaveAttribute('data-title');
     expect(bar).toHaveAttribute('data-subtitle', '1 upcoming · 2 past');

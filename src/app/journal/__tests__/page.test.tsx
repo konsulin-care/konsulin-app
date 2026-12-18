@@ -54,6 +54,14 @@ vi.mock('@/components/journal/create', () => ({
   default: () => <div data-testid='create-journal' />
 }));
 
+vi.mock('@/components/research-quote', () => ({
+  ResearchQuote: ({ className }: { className?: string }) => (
+    <p data-testid='research-quote' className={className}>
+      Research quote
+    </p>
+  )
+}));
+
 vi.mock('@/i18n', async () => {
   const { createUseTranslationsMock } =
     await import('@/i18n/__tests__/test-messages');
@@ -121,6 +129,11 @@ describe('Journal page role guard', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Write Journal' })
     ).toBeDefined();
+    expect(screen.getByTestId('research-quote')).toBeDefined();
+    expect(screen.getByTestId('research-quote')).toHaveAttribute(
+      'class',
+      'px-4'
+    );
     const appBar = screen.getByTestId('app-bar');
     expect(appBar).not.toHaveAttribute('data-title');
     expect(appBar).toHaveAttribute('data-parents', '[]');

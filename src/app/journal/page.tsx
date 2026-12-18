@@ -3,6 +3,7 @@
 import { AppBar, PageHeading, useNavTitle } from '@/components/app-bar';
 import { LoadingSpinnerIcon } from '@/components/icons';
 import CreateJournal from '@/components/journal/create';
+import { ResearchQuote } from '@/components/research-quote';
 import { Roles } from '@/constants/roles';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo } from 'react';
@@ -52,6 +53,7 @@ export default function Journal() {
     <>
       <AppBar />
       <PageHeading className='px-4 pt-4'>{title}</PageHeading>
+      <ResearchQuote className='px-4' />
       <CreateJournal />
     </>
   );
