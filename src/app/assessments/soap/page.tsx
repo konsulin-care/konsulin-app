@@ -1,6 +1,6 @@
 'use client';
 
-import { AppBar, useNavTitle } from '@/components/app-bar';
+import { AppBar, PageHeading, useNavTitle } from '@/components/app-bar';
 import { PractitionerRoute } from '@/components/auth/practitioner-route';
 import ContentWraper from '@/components/general/content-wraper';
 import { LoadingSpinnerIcon } from '@/components/icons';
@@ -20,6 +20,7 @@ import Participant from './participant';
 export default function Soap() {
   const t = useTranslations('assessment');
   const tHeader = useTranslations('page-header');
+  const title = useNavTitle('/assessments/soap', 'title_soap_report');
   const { state: authState } = useAuth();
   const [participantId, setParticipantId] = useState('');
   const [patientsListToday, setPatientListToday] = useState([]);
@@ -38,13 +39,13 @@ export default function Soap() {
     <PractitionerRoute>
       <>
         <AppBar
-          title={useNavTitle('/assessments/soap', 'title_soap_report')}
           subtitle={tHeader('subtitle_sessions_today', {
             count: todaySessions?.length ?? 0
           })}
         />
 
         <ContentWraper>
+          <PageHeading className='px-4 pt-4'>{title}</PageHeading>
           {isQuestionnaireLoading || isPatientListLoading ? (
             <div className='flex min-h-screen min-w-full items-center justify-center'>
               <LoadingSpinnerIcon

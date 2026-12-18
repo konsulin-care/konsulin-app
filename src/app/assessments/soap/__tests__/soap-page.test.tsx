@@ -56,7 +56,7 @@ vi.mock('@/components/app-bar', async () => {
       subtitle,
       parents
     }: {
-      title: string;
+      title?: string;
       subtitle?: string;
       parents?: unknown[];
     }) => (
@@ -66,6 +66,9 @@ vi.mock('@/components/app-bar', async () => {
         data-subtitle={subtitle ?? ''}
         data-parents={JSON.stringify(parents ?? [])}
       />
+    ),
+    PageHeading: ({ children }: { children: React.ReactNode }) => (
+      <h1>{children}</h1>
     ),
     useNavTitle
   };
@@ -180,12 +183,15 @@ describe('SoapPage', () => {
     expect(screen.getByTestId('soap-form')).toBeDefined();
   });
 
-  it('titles the app bar with the sidebar SOAP label and today session count', () => {
+  it('renders the title as a PageHeading h1 and keeps subtitle and parents on AppBar', () => {
     const { wrapper } = createWrapper();
     render(<Soap />, { wrapper });
 
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'S.O.A.P.' })
+    ).toBeInTheDocument();
     const appBar = screen.getByTestId('app-bar');
-    expect(appBar.getAttribute('data-title')).toBe('S.O.A.P.');
+    expect(appBar).not.toHaveAttribute('data-title');
     expect(appBar.getAttribute('data-subtitle')).toBe('1 session today');
     expect(JSON.parse(appBar.getAttribute('data-parents') ?? '[]')).toEqual([]);
   });

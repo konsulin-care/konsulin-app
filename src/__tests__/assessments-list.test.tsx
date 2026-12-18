@@ -158,7 +158,7 @@ vi.mock('@/components/app-bar', async () => {
       subtitle,
       parents
     }: {
-      title: string;
+      title?: string;
       subtitle?: string;
       parents?: unknown[];
     }) => (
@@ -168,6 +168,9 @@ vi.mock('@/components/app-bar', async () => {
         data-subtitle={subtitle ?? ''}
         data-parents={JSON.stringify(parents ?? [])}
       />
+    ),
+    PageHeading: ({ children }: { children: React.ReactNode }) => (
+      <h1>{children}</h1>
     ),
     useNavTitle
   };
@@ -306,7 +309,7 @@ describe('AssessmentsList', () => {
     ).toBeInTheDocument();
   });
 
-  it('titles the app bar with the role sidebar assessments label and filtered count subtitle', async () => {
+  it('renders the title as a PageHeading h1 and keeps the filtered count subtitle on AppBar', async () => {
     vi.mocked(useCuratedAssessments).mockReturnValue({
       data: [
         createQuestionnaire('cur-1', 'Instrument A'),
@@ -318,23 +321,18 @@ describe('AssessmentsList', () => {
     render(<AssessmentsList />, { wrapper });
     await waitForLoad();
 
-    expect(screen.getByTestId('app-bar')).toHaveAttribute(
-      'data-title',
-      'Self Checkup'
-    );
-    expect(screen.getByTestId('app-bar')).toHaveAttribute(
-      'data-subtitle',
-      '2 assessments'
-    );
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Self Checkup' })
+    ).toBeInTheDocument();
+    const appBar = screen.getByTestId('app-bar');
+    expect(appBar).not.toHaveAttribute('data-title');
+    expect(appBar).toHaveAttribute('data-subtitle', '2 assessments');
 
     fireEvent.change(screen.getByTestId('search-input'), {
       target: { value: 'Instrument A' }
     });
 
-    expect(screen.getByTestId('app-bar')).toHaveAttribute(
-      'data-subtitle',
-      '1 assessment'
-    );
+    expect(appBar).toHaveAttribute('data-subtitle', '1 assessment');
   });
 
   it('shows Editor Picks section when featured assessments exist', async () => {

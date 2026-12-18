@@ -20,31 +20,38 @@ vi.mock('@/services/api/research', () => ({
 }));
 
 vi.mock('@/i18n', () => ({
-  useTranslations: vi.fn(() => (key: string) => {
-    const translations: Record<string, string> = {
-      search: 'Search Assessment',
-      clear_all: 'Clear all',
-      results_n: 'Results ({n})',
-      all_instruments_n: 'All Instruments ({n})',
-      no_instruments: 'No instruments found',
-      no_instruments_filter: 'No instruments match the selected filters.',
-      try_different: 'Try a different search term or clear filters.',
-      loading: 'Loading...',
-      editors_picks: "Editor's Picks",
-      filter: 'Filter',
-      apply: 'Apply',
-      category: 'Category',
-      sort: 'Sort',
-      'category.physical-health': 'Physical Health',
-      'category.mental-emotional-health': 'Mental & Emotional Health',
-      'category.social-health-relationships': 'Social Health & Relationships',
-      'category.functional-capacity': 'Functional Capacity',
-      'category.meaning-purpose-fulfilment': 'Meaning, Purpose & Fulfilment',
-      'category.health-behaviours-lifestyle': 'Health Behaviours & Lifestyle',
-      'category.environmental-contextual': 'Environmental & Contextual'
-    };
-    return translations[key] ?? key;
-  })
+  useTranslations: vi.fn(
+    () => (key: string, params?: Record<string, string | number>) => {
+      if (key === 'subtitle_assessments') {
+        const count = Number(params?.count ?? 0);
+        return count === 1 ? '1 assessment' : `${count} assessments`;
+      }
+      const translations: Record<string, string> = {
+        pill_self_checkup: 'Self Checkup',
+        search: 'Search Assessment',
+        clear_all: 'Clear all',
+        results_n: 'Results ({n})',
+        all_instruments_n: 'All Instruments ({n})',
+        no_instruments: 'No instruments found',
+        no_instruments_filter: 'No instruments match the selected filters.',
+        try_different: 'Try a different search term or clear filters.',
+        loading: 'Loading...',
+        editors_picks: "Editor's Picks",
+        filter: 'Filter',
+        apply: 'Apply',
+        category: 'Category',
+        sort: 'Sort',
+        'category.physical-health': 'Physical Health',
+        'category.mental-emotional-health': 'Mental & Emotional Health',
+        'category.social-health-relationships': 'Social Health & Relationships',
+        'category.functional-capacity': 'Functional Capacity',
+        'category.meaning-purpose-fulfilment': 'Meaning, Purpose & Fulfilment',
+        'category.health-behaviours-lifestyle': 'Health Behaviours & Lifestyle',
+        'category.environmental-contextual': 'Environmental & Contextual'
+      };
+      return translations[key] ?? key;
+    }
+  )
 }));
 
 vi.mock('@/context/auth/authContext', () => ({
@@ -59,6 +66,32 @@ vi.mock('next/navigation', () => ({
   useSearchParams: vi.fn(() => new URLSearchParams()),
   usePathname: vi.fn(() => '/assessments')
 }));
+
+vi.mock('@/components/app-bar', async () => {
+  const { useNavTitle } = await import('@/components/app-bar/nav-title');
+  return {
+    AppBar: ({
+      title,
+      subtitle,
+      parents
+    }: {
+      title?: string;
+      subtitle?: string;
+      parents?: unknown[];
+    }) => (
+      <header
+        data-testid='app-bar'
+        data-title={title}
+        data-subtitle={subtitle ?? ''}
+        data-parents={JSON.stringify(parents ?? [])}
+      />
+    ),
+    PageHeading: ({ children }: { children: React.ReactNode }) => (
+      <h1>{children}</h1>
+    ),
+    useNavTitle
+  };
+});
 
 vi.mock('@/components/ui/input-with-icon', () => ({
   InputWithIcon: ({
@@ -141,6 +174,24 @@ describe('AssessmentsList', () => {
   function renderPage() {
     return render(<AssessmentsList />, { wrapper });
   }
+
+  it('renders the title as a PageHeading h1 and keeps the filtered count subtitle on AppBar', () => {
+    mockUseCuratedAssessments.mockReturnValue({
+      data: MOCK_CURATED,
+      isLoading: false
+    });
+    mockUseFeaturedAssessments.mockReturnValue({
+      data: MOCK_FEATURED,
+      isLoading: false
+    });
+    renderPage();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Self Checkup' })
+    ).toBeInTheDocument();
+    const appBar = screen.getByTestId('app-bar');
+    expect(appBar).not.toHaveAttribute('data-title');
+    expect(appBar).toHaveAttribute('data-subtitle', '2 assessments');
+  });
 
   it('renders inside a wide page layout', () => {
     mockUseCuratedAssessments.mockReturnValue({

@@ -1,6 +1,6 @@
 'use client';
 
-import { AppBar, useNavTitle } from '@/components/app-bar';
+import { AppBar, PageHeading, useNavTitle } from '@/components/app-bar';
 import ContentWraper from '@/components/general/content-wraper';
 import EmptyState from '@/components/general/empty-state';
 import PageLayout from '@/components/page-layout';
@@ -141,6 +141,7 @@ export default function AssessmentsList() {
   const t = useTranslations('assessment');
   const tHeader = useTranslations('page-header');
   const tCommon = useTranslations('common');
+  const title = useNavTitle('/assessments', 'assessment_center');
   const router = useRouter();
   const searchParams = useSearchParams();
   const pathname = usePathname();
@@ -238,11 +239,12 @@ export default function AssessmentsList() {
   return (
     <PageLayout variant='wide'>
       <AppBar
-        title={useNavTitle('/assessments', 'assessment_center')}
         subtitle={tHeader('subtitle_assessments', { count: filtered.length })}
       />
 
       <ContentWraper className='pt-4'>
+        <PageHeading className='px-4'>{title}</PageHeading>
+
         {/* Search + Filter */}
         <div className='flex items-center gap-2 px-4'>
           <InputWithIcon
