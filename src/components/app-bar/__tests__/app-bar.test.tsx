@@ -179,6 +179,18 @@ describe('AppBar', () => {
     expect(collapsed.scale).toBeLessThan(midway.scale);
   });
 
+  it('omits the back control when showBack is false', () => {
+    renderWithHeading(<AppBar subtitle='Halo, Tamu' showBack={false} />);
+
+    const header = screen.getByRole('banner');
+    expect(
+      within(header).queryByRole('link', { name: 'Go back' })
+    ).not.toBeInTheDocument();
+    expect(
+      within(header).queryByRole('button', { name: 'Go back' })
+    ).not.toBeInTheDocument();
+  });
+
   it('renders one mobile row with inline back control and centered avatar', () => {
     renderWithHeading(<AppBar subtitle='Welcome back' />);
 

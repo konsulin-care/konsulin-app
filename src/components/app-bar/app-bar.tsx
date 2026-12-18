@@ -21,6 +21,7 @@ interface AppBarProps {
   subtitle?: string;
   parents?: readonly Crumb[];
   contextCards?: boolean;
+  showBack?: boolean;
 }
 
 const COLLAPSE_DISTANCE = 64;
@@ -116,12 +117,15 @@ function TitleBlock({
  * @param props.parents Ordered ancestor crumbs, root first.
  * @param props.contextCards Whether to render PageContextCards; defaults to
  * true when the page has no parents.
+ * @param props.showBack Whether to render the phone back control; defaults to
+ * true.
  * @returns The app bar followed by context cards when enabled.
  */
 export function AppBar({
   subtitle,
   parents,
-  contextCards
+  contextCards,
+  showBack = true
 }: Readonly<AppBarProps>) {
   const { state: authState, isLoading: isLoadingAuth } = useAuth();
   const [isScrolled, setIsScrolled] = useState(false);
@@ -167,7 +171,7 @@ export function AppBar({
           </div>
         )}
         <div data-app-bar-row className='flex h-14 items-center gap-2'>
-          <BackControl parents={parentCrumbs} />
+          {showBack ? <BackControl parents={parentCrumbs} /> : null}
           <TitleBlock
             heading={heading}
             subtitle={subtitle}

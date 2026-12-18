@@ -20,5 +20,7 @@ export default function HomeHeader() {
     ? (getDisplayName(authState.userInfo) ?? t('guest'))
     : t('guest');
 
-  return <AppBar subtitle={t('subtitle_greeting', { name })} />;
+  return (
+    <AppBar subtitle={t('subtitle_greeting', { name })} showBack={false} />
+  );
 }

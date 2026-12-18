@@ -30,17 +30,20 @@ vi.mock('@/components/app-bar', async () => {
     AppBar: ({
       title,
       subtitle,
-      parents
+      parents,
+      showBack
     }: {
       title?: string;
       subtitle?: string;
       parents?: unknown[];
+      showBack?: boolean;
     }) => (
       <header
         data-testid='app-bar'
         data-title={title}
         data-subtitle={subtitle ?? ''}
         data-parents={JSON.stringify(parents ?? [])}
+        data-show-back={showBack === undefined ? '' : String(showBack)}
       />
     ),
     PageHeading: ({ children }: { children: ReactNode }) => <h1>{children}</h1>,
@@ -81,6 +84,7 @@ describe('HomeHeader', () => {
     expect(signedInBar).toHaveAttribute('data-subtitle', 'Hi, Budi');
     expect(signedInBar).not.toHaveAttribute('data-title');
     expect(signedInBar).toHaveAttribute('data-parents', '[]');
+    expect(signedInBar).toHaveAttribute('data-show-back', 'false');
     unmount();
 
     pathname = '/dashboard';
@@ -90,6 +94,7 @@ describe('HomeHeader', () => {
     expect(guestBar).toHaveAttribute('data-subtitle', 'Hi, Guest');
     expect(guestBar).not.toHaveAttribute('data-title');
     expect(guestBar).toHaveAttribute('data-parents', '[]');
+    expect(guestBar).toHaveAttribute('data-show-back', 'false');
   });
 });
 
