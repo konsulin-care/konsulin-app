@@ -83,6 +83,21 @@ const mockRole: Partial<PractitionerRole> = {
   availableTime: []
 };
 
+describe('PractitionerAvailabilityEditor typography', () => {
+  it('uses the section-title token on the heading', () => {
+    render(
+      <PractitionerAvailabilityEditor
+        practitionerRole={mockRole as PractitionerRole}
+        hideSaveButton
+      />
+    );
+    const heading = screen.getByRole('heading', { level: 2 });
+    expect(heading).toHaveClass('text-section-title');
+    expect(heading).not.toHaveClass('text-xl');
+    expect(heading).not.toHaveClass('font-bold');
+  });
+});
+
 describe('PractitionerAvailabilityEditor save behaviors', () => {
   afterEach(() => {
     vi.clearAllMocks();

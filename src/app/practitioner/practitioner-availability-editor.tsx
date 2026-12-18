@@ -334,7 +334,7 @@ export default function PractitionerAvailabilityEditor({
     <div className='flex h-full flex-col pb-24 sm:pb-28 md:pb-32'>
       {/* Header */}
       <div className='border-border border-b px-6 py-4'>
-        <h2 className='text-foreground text-xl font-bold'>
+        <h2 className='text-foreground text-section-title'>
           {t('practitioner.edit_availability')}
         </h2>
         <p className='text-muted-foreground mt-1 text-sm'>

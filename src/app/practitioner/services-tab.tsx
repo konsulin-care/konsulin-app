@@ -287,7 +287,7 @@ export default function ServicesTab({
     <div className='space-y-3 py-4'>
       <div className='flex items-center justify-between'>
         {inSelectionMode ? (
-          <h3 className='text-sm font-bold'>
+          <h3 className='text-card-title-sm'>
             {t('selected_count', { count: selectedIds.size })}
             <button
               type='button'
@@ -298,7 +298,7 @@ export default function ServicesTab({
             </button>
           </h3>
         ) : (
-          <h3 className='text-sm font-bold'>
+          <h3 className='text-card-title-sm'>
             {t('practitioner.healthcare_services_count', {
               count: localServices.length
             })}

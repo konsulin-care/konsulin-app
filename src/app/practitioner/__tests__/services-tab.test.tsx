@@ -123,6 +123,22 @@ describe('ServicesTab', () => {
     expect(screen.getByText(/add service/i)).toBeInTheDocument();
   });
 
+  it('uses the card-title-sm token on both service list headings', () => {
+    mockServicesAndRender();
+    const listHeading = screen.getByRole('heading', { level: 3 });
+    expect(listHeading).toHaveClass('text-card-title-sm');
+    expect(listHeading).not.toHaveClass('text-sm');
+    expect(listHeading).not.toHaveClass('font-bold');
+
+    fireEvent.contextMenu(
+      screen.getByText('General Consultation').closest('button')
+    );
+    const selectionHeading = screen.getByRole('heading', { level: 3 });
+    expect(selectionHeading).toHaveClass('text-card-title-sm');
+    expect(selectionHeading).not.toHaveClass('text-sm');
+    expect(selectionHeading).not.toHaveClass('font-bold');
+  });
+
   it('shows empty state when no services exist', () => {
     vi.mocked(usePractitionerRoleHealthcareServices).mockReturnValue(
       makeMockResult([])
