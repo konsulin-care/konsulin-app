@@ -18,6 +18,9 @@ Token meaning and rules: `@docs/agents/design-tokens.md`.
 # What the file defines
 
 - The three-hue palette and its semantic aliases as `--color-*` tokens.
+- The typography role tokens (`--text-page-title`, `--text-lead-copy`,
+  `--text-section-title`, `--text-card-title`, `--text-card-title-sm`,
+  `--text-metric`, `--text-bar-title`) that emit `text-<role>` utilities.
 - The animations `pill-in`, `overlay-in`, `marquee`, `accordion-down` and
   `accordion-up`.
 - A `@layer base` block that sets the default border colour and the body

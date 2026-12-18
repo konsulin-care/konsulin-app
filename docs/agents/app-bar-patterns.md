@@ -33,10 +33,10 @@ module, stubbing `AppBar` with `data-subtitle`/`data-parents` props and
 
 Headings stay quiet so the page data reads loudest.
 
-- Bar title: `text-base font-semibold`, 16px.
+- Bar title: `text-bar-title`, 16px.
 - Expanded subtitle: scale 1.5, weight 600, about 18px at scroll 0.
-- Collapsed subtitle: `text-xs`, 12px, weight 400, muted foreground.
-- `PageHeading` h1: `text-lg font-semibold md:text-xl`, 18/20px.
+- Collapsed subtitle: 12px, weight 400, muted foreground.
+- `PageHeading` h1: `text-page-title md:text-page-title-lg`, 18/20px.
 
 # Collapsing title
 
@@ -51,8 +51,8 @@ The bar keeps a constant height at every scroll position.
 
 # Home subtitle
 
-`HomeHeader` shows a research quote instead of a greeting, so the display name
-never repeats the phone chip or the sidebar.
+`HomeHeader` shows a research quote as a `text-lead-copy` lead line instead of
+a greeting, so the display name never repeats the phone chip or the sidebar.
 
 - Pools: `page-header.home_quotes` with `researcher`, `researcher_long`,
   `participant` and `participant_long`.
