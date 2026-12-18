@@ -137,10 +137,11 @@ beforeEach(() => {
 });
 
 describe('ResearchContent participant home', () => {
-  it('renders one h1 and the section headings in order', () => {
+  it('renders no h1, a h2 intro title and the section headings in order', () => {
     renderParticipant(makeHome());
 
-    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.queryAllByRole('heading', { level: 1 })).toHaveLength(0);
+    expect(screen.getByTestId('home-intro-title').tagName).toBe('H2');
     const headers = screen.getAllByTestId(/section-header-/);
     expect(headers.map(header => header.getAttribute('data-testid'))).toEqual([
       'section-header-1',
