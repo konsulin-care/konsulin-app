@@ -147,6 +147,8 @@ describe('AppBar', () => {
     const mirror = header.querySelector('[data-app-bar-title]') as HTMLElement;
 
     expect(mirror.style.opacity).toBe('0');
+    expect(subtitle.style.fontWeight).toBe('800');
+    expect(subtitle.getAttribute('style')).toContain('var(--foreground)');
 
     const atTop = transformParts(subtitle);
     expect(atTop.translateY).toBe(-14);
@@ -158,12 +160,15 @@ describe('AppBar', () => {
     });
     const midway = transformParts(subtitle);
 
+    expect(mirror.style.opacity).toBe('0');
+
     act(() => {
       window.scrollY = 64;
       window.dispatchEvent(new Event('scroll'));
     });
     const collapsed = transformParts(subtitle);
 
+    expect(mirror.style.opacity).toBe('1');
     expect(midway.translateY).toBeGreaterThan(atTop.translateY);
     expect(collapsed.translateY).toBeGreaterThan(midway.translateY);
     expect(midway.scale).toBeLessThan(atTop.scale);
@@ -171,6 +176,11 @@ describe('AppBar', () => {
 
     expect(collapsed.translateY).toBe(0);
     expect(collapsed.scale).toBe(1);
+    expect(subtitle.style.fontWeight).toBe('400');
+
+    const collapsedStyle = subtitle.getAttribute('style') ?? '';
+    expect(collapsedStyle).toContain('var(--muted-foreground)');
+    expect(collapsedStyle).not.toContain('var(--foreground)');
   });
 
   it('omits the back control when showBack is false', () => {

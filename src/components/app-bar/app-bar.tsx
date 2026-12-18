@@ -31,6 +31,7 @@ interface AppBarProps {
 const COLLAPSE_DISTANCE = 64;
 const SUBTITLE_SHIFT_PX = 14;
 const EXPANDED_SCALE_BOOST = 1.5;
+const TITLE_FADE_START = 0.6;
 
 interface SubtitleStyleProps {
   progress: number;
@@ -40,13 +41,39 @@ interface SubtitleStyleProps {
  * Builds the inline morph style for the single subtitle element.
  *
  * @param props.progress Collapse progress from 0 to 1.
- * @returns The inline style moving and scaling the subtitle into its slot.
+ * @returns The inline style moving, scaling, weighting and colouring the subtitle.
  */
 function subtitleStyle({ progress }: SubtitleStyleProps): CSSProperties {
   const remaining = 1 - progress;
   return {
-    transform: `translateY(${(progress - 1) * SUBTITLE_SHIFT_PX}px) scale(${1 + remaining * EXPANDED_SCALE_BOOST})`
+    transform: `translateY(${(progress - 1) * SUBTITLE_SHIFT_PX}px) scale(${1 + remaining * EXPANDED_SCALE_BOOST})`,
+    fontWeight: Math.round(400 + remaining * 400),
+    color: subtitleColor(progress)
   };
+}
+
+/**
+ * Interpolates the subtitle colour from foreground to muted-foreground.
+ *
+ * @param progress Collapse progress from 0 to 1.
+ * @returns The literal foreground token at 0, muted token at 1, colour mix between.
+ */
+function subtitleColor(progress: number): string {
+  if (progress <= 0) return 'var(--foreground)';
+  if (progress >= 1) return 'var(--muted-foreground)';
+  const foregroundPercent = Math.round((1 - progress) * 100);
+  return `color-mix(in oklab, var(--foreground) ${foregroundPercent}%, var(--muted-foreground))`;
+}
+
+/**
+ * Computes the title opacity, delayed until the subtitle has dropped clear.
+ *
+ * @param progress Collapse progress from 0 to 1.
+ * @returns Opacity clamped to 0 before the fade window, then linear to 1.
+ */
+function titleOpacity(progress: number): number {
+  const span = 1 - TITLE_FADE_START;
+  return Math.min(1, Math.max(0, (progress - TITLE_FADE_START) / span));
 }
 
 /**
@@ -99,14 +126,14 @@ function TitleBlock({
           data-app-bar-title
           aria-hidden='true'
           className='text-foreground max-w-full truncate text-lg font-bold'
-          style={{ opacity: progress }}
+          style={{ opacity: titleOpacity(progress) }}
         >
           {heading}
         </span>
         {subtitle ? (
           <p
             data-app-bar-subtitle
-            className='text-muted-foreground max-w-full origin-left truncate text-xs'
+            className='max-w-full origin-left truncate text-xs'
             style={subtitleStyle({ progress })}
           >
             {subtitle}
