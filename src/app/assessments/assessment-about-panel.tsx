@@ -31,7 +31,7 @@ export default function AssessmentAboutPanel({
 
   return (
     <aside
-      className='bg-card flex flex-col gap-3 rounded-lg border p-4'
+      className='bg-card hidden flex-col gap-3 rounded-lg border p-4 lg:flex'
       data-testid='assessment-about-panel'
     >
       <h2 className='text-base font-semibold'>{t('about.title')}</h2>

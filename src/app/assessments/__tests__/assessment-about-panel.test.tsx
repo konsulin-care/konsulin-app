@@ -33,7 +33,11 @@ describe('AssessmentAboutPanel', () => {
         isGuest={false}
       />
     );
-    expect(screen.getByTestId('assessment-about-panel')).toBeInTheDocument();
+    const panel = screen.getByTestId('assessment-about-panel');
+    expect(panel).toBeInTheDocument();
+    expect(panel).toHaveClass('hidden', 'lg:flex');
+    expect(panel).not.toHaveClass('flex');
+    expect(panel).toHaveClass('bg-card', 'border', 'p-4', 'flex-col', 'gap-3');
   });
 
   it('shows the description when present', () => {
