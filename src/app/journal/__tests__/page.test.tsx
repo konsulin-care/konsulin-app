@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockReplace = vi.fn();
@@ -71,7 +72,7 @@ vi.mock('@/components/app-bar', async () => {
       subtitle,
       parents
     }: {
-      title: string;
+      title?: string;
       subtitle?: string;
       parents?: readonly { label?: string; href: string }[];
     }) => (
@@ -82,6 +83,7 @@ vi.mock('@/components/app-bar', async () => {
         data-parents={JSON.stringify(parents ?? [])}
       />
     ),
+    PageHeading: ({ children }: { children: ReactNode }) => <h1>{children}</h1>,
     useNavTitle
   };
 });
@@ -116,8 +118,11 @@ describe('Journal page role guard', () => {
     render(<Journal />);
 
     expect(screen.getByTestId('create-journal')).toBeDefined();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Write Journal' })
+    ).toBeDefined();
     const appBar = screen.getByTestId('app-bar');
-    expect(appBar).toHaveAttribute('data-title', 'Write Journal');
+    expect(appBar).not.toHaveAttribute('data-title');
     expect(appBar).toHaveAttribute('data-parents', '[]');
     expect(mockReplace).not.toHaveBeenCalled();
   });

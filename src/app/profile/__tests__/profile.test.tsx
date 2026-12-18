@@ -1,4 +1,5 @@
 import { fireEvent, render, renderHook, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { mockAuth } from '@/__tests__/react-test-utils';
@@ -83,7 +84,7 @@ vi.mock('@/components/app-bar', async () => {
       subtitle,
       parents
     }: {
-      title: string;
+      title?: string;
       subtitle?: string;
       parents?: readonly { label?: string; href: string }[];
     }) => (
@@ -94,6 +95,7 @@ vi.mock('@/components/app-bar', async () => {
         data-parents={JSON.stringify(parents ?? [])}
       />
     ),
+    PageHeading: ({ children }: { children: ReactNode }) => <h1>{children}</h1>,
     useNavTitle
   };
 });
@@ -329,7 +331,7 @@ describe('Profile page', () => {
   });
 
   describe('ProfileDisplay — unified composition', () => {
-    it('titles the app bar with the user profile title and active role label', () => {
+    it('renders the user profile title as a PageHeading and keeps the role subtitle on AppBar', () => {
       mockAuth(vi.mocked(useAuth), {
         role_name: 'Patient',
         fhirId: 'pat-1',
@@ -338,8 +340,11 @@ describe('Profile page', () => {
       mockProfileHooks('Patient');
 
       render(<ProfileDisplay />);
+      expect(
+        screen.getByRole('heading', { level: 1, name: 'User Profile' })
+      ).toBeDefined();
       const appBar = screen.getByTestId('app-bar');
-      expect(appBar).toHaveAttribute('data-title', 'User Profile');
+      expect(appBar).not.toHaveAttribute('data-title');
       expect(appBar).toHaveAttribute('data-subtitle', 'Patient');
       expect(appBar).toHaveAttribute('data-parents', '[]');
     });

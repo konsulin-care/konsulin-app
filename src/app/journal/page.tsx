@@ -1,6 +1,6 @@
 'use client';
 
-import { AppBar, useNavTitle } from '@/components/app-bar';
+import { AppBar, PageHeading, useNavTitle } from '@/components/app-bar';
 import { LoadingSpinnerIcon } from '@/components/icons';
 import CreateJournal from '@/components/journal/create';
 import { Roles } from '@/constants/roles';
@@ -50,7 +50,8 @@ export default function Journal() {
 
   return (
     <>
-      <AppBar title={title} />
+      <AppBar />
+      <PageHeading className='px-4 pt-4'>{title}</PageHeading>
       <CreateJournal />
     </>
   );

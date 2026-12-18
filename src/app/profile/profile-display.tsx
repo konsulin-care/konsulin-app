@@ -1,6 +1,6 @@
 'use client';
 
-import { AppBar } from '@/components/app-bar';
+import { AppBar, PageHeading } from '@/components/app-bar';
 import ContentWraper from '@/components/general/content-wraper';
 import { LoadingSpinnerIcon } from '@/components/icons';
 import CompletenessBanner from '@/components/profile/completeness-banner';
@@ -197,9 +197,12 @@ export default function ProfileDisplay() {
 
   return (
     <>
-      <AppBar title={headerT('user_profile')} subtitle={roleLabel(roleName)} />
+      <AppBar subtitle={roleLabel(roleName)} />
       {!loading && <CompletenessBanner show={showBanner} />}
       <ContentWraper>
+        <PageHeading className='px-4 pt-4'>
+          {headerT('user_profile')}
+        </PageHeading>
         {loading ? (
           <div className='flex min-h-screen min-w-full items-center justify-center'>
             <LoadingSpinnerIcon
