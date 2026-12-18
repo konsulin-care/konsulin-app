@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import StudiesPage from '../page';
 
@@ -41,6 +42,7 @@ vi.mock('@/components/app-bar', async () => {
         data-parents={JSON.stringify(parents ?? [])}
       />
     ),
+    PageHeading: ({ children }: { children: ReactNode }) => <h1>{children}</h1>,
     useNavTitle
   };
 });
@@ -69,12 +71,12 @@ describe('StudiesPage', () => {
     };
   });
 
-  it('titles the app bar with the Browse studies sidebar label', () => {
+  it('renders a PageHeading h1 with the studies label and no AppBar title', () => {
     render(<StudiesPage />);
-    expect(screen.getByTestId('app-bar')).toHaveAttribute(
-      'data-title',
-      'Browse studies'
-    );
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Browse studies' })
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('app-bar')).not.toHaveAttribute('data-title');
   });
 
   it('subtitles the app bar with the loaded study count', () => {

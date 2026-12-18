@@ -1,6 +1,6 @@
 'use client';
 
-import { AppBar, useNavTitle } from '@/components/app-bar';
+import { AppBar, PageHeading, useNavTitle } from '@/components/app-bar';
 import ContentWraper from '@/components/general/content-wraper';
 import { useRuntimeConfig } from '@/components/general/runtime-config-provider';
 import PageLayout from '@/components/page-layout';
@@ -35,8 +35,9 @@ export default function StudiesPage() {
 
   return (
     <PageLayout variant='wide'>
-      <AppBar title={title} subtitle={subtitle} />
+      <AppBar subtitle={subtitle} />
       <ContentWraper className='pt-4'>
+        <PageHeading className='px-4'>{title}</PageHeading>
         <div className='px-4'>
           <StudiesView
             studies={catalogue}

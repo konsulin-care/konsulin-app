@@ -64,8 +64,9 @@ describe('StudiesView', () => {
     ).toBeInTheDocument();
     expect(screen.getAllByTestId('studies-row')).toHaveLength(12);
     expect(
-      screen.getByRole('heading', { name: 'All studies' })
+      screen.getByRole('heading', { level: 2, name: 'All studies' })
     ).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Show more' }));
 
