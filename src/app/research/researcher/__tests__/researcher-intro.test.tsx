@@ -16,7 +16,7 @@ describe('ResearcherIntro', () => {
     expect(screen.queryAllByRole('heading', { level: 2 })).toHaveLength(0);
     const intro = screen.getByTestId('researcher-intro-title');
     expect(intro.tagName).toBe('P');
-    expect(intro).toHaveClass('text-sm', 'text-muted-foreground');
+    expect(intro).toHaveClass('text-lead-copy', 'text-muted-foreground');
     expect(intro).toHaveTextContent(
       'Your studies. People give you their answers. This page keeps track of what you owe them back.'
     );
