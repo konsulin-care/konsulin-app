@@ -99,7 +99,7 @@ export function InterviewFlow({
 
         {step === 'options' && (
           <>
-            <h2 className='text-foreground mb-4 text-[16px] font-bold'>
+            <h2 className='text-foreground text-section-title mb-4'>
               {t('which_describes')}
             </h2>
             <ul className='flex flex-col gap-2'>
@@ -133,7 +133,7 @@ export function InterviewFlow({
               <ChevronLeft className='h-3.5 w-3.5' aria-hidden='true' />
               {t('back')}
             </button>
-            <h2 className='text-foreground mb-4 text-[16px] font-bold'>
+            <h2 className='text-foreground text-section-title mb-4'>
               {resolveLabel(complaint.redFlag, t)}
             </h2>
             <div className='flex flex-col gap-2'>

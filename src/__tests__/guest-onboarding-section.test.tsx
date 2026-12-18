@@ -66,4 +66,13 @@ describe('GuestOnboardingSection', () => {
       screen.getByRole('link', { name: /expert sessions/i })
     ).toHaveAttribute('href', '/recommendation');
   });
+
+  it('styles the heading with text-card-title-sm instead of text-[14px] and font-bold', () => {
+    render(<GuestOnboardingSection />);
+
+    const heading = screen.getByRole('heading', { level: 2 });
+    expect(heading).toHaveClass('text-card-title-sm');
+    expect(heading).not.toHaveClass('text-[14px]');
+    expect(heading).not.toHaveClass('font-bold');
+  });
 });

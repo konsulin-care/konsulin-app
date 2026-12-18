@@ -36,7 +36,7 @@ export default function GuestOnboardingSection() {
 
   return (
     <div className='px-4 pb-4'>
-      <h2 className='text-foreground/60 mb-2 text-[14px] font-bold'>
+      <h2 className='text-foreground/60 text-card-title-sm mb-2'>
         {t('start_wellness')}
       </h2>
       <div className='flex flex-col gap-3'>
