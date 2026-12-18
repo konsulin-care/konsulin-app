@@ -56,7 +56,7 @@ interface PageHeadingProps {
 }
 
 const PAGE_HEADING_CLASSNAME =
-  'text-foreground text-2xl font-extrabold tracking-tight text-balance md:text-3xl';
+  'text-foreground text-lg font-semibold tracking-tight text-balance md:text-xl';
 
 /**
  * Renders the page body h1 and publishes its rendered text to the app bar.
