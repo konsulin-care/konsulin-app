@@ -109,10 +109,6 @@
   --app-bar-h: 56px;
 }
 
-:root:has([data-app-bar-parents]) {
-  --app-bar-h: 80px;
-}
-
 html {
   scroll-padding-top: var(--app-bar-h);
 }
@@ -120,6 +116,12 @@ html {
 @media (min-width: 768px) {
   :root:has([data-shell='nav']) {
     --shell-offset: 72px;
+  }
+}
+
+@media (min-width: 768px) {
+  :root:has([data-app-bar-parents]) {
+    --app-bar-h: 80px;
   }
 }
 

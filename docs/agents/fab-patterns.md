@@ -1,8 +1,8 @@
 ---
 title: FAB Transformation Patterns
-description: Floating Action Button — modes, action/selection state wiring, cleanup rules
+description: Floating Action Button — modes, action/selection state wiring, shared variants and cleanup rules
 status: updated
-date: 2026-11-24
+date: 2026-12-18
 ---
 
 # Architecture
@@ -12,27 +12,41 @@ date: 2026-11-24
 `FabAction` values (`SET_ACTION` / `SET_SELECTION` / `SET_MENU`).
 
 Priority (`resolveMode`): **Selection (delete) > Action (save) > Menu >
-idle (speed-dial)**. Selection mode suppresses all other modes.
+idle (speed-dial)**. Selection mode suppresses all other modes. Page titles
+and smart back belong to the collapsing `PageHeading` app bar; see
+`@docs/agents/app-bar-patterns.md`.
 
 # Three Modes
 
-| Mode       | Dispatch                 | UI                                       |
-| ---------- | ------------------------ | ---------------------------------------- |
-| Selection  | `SET_SELECTION`          | Red pill "Delete (N)"                    |
-| Action     | `SET_ACTION`             | Labeled turquoise button, charcoal label |
-| Speed-dial | none (idle) / `SET_MENU` | `+` icon → role pills                    |
+| Mode       | Dispatch                 | UI                                     |
+| ---------- | ------------------------ | -------------------------------------- |
+| Selection  | `SET_SELECTION`          | Delegated to the CAB on every viewport |
+| Action     | `SET_ACTION`             | Labeled pill or icon-only circle       |
+| Speed-dial | none (idle) / `SET_MENU` | `+` icon → role pills                  |
 
 The speed-dial toggle label comes from `page-header.open_menu` /
 `page-header.close_menu`. From 768px the action, selection and menu modes render
-in the rail/sidebar instead (see ADR 031), except the page primary action, which
-renders in `ContentActionBar` inside `<main>` from md (see ADR 032).
+in the rail/sidebar or the CAB (see ADR 031 and ADR 032), except the page
+primary action which renders in `ContentActionBar` from md.
+
+# Shared Variants and Scroll Hide
+
+Variant classes live in `actionVariantStyles`
+(`@/components/fab/variant-styles.ts`) and are shared with `ContentActionBar`:
+`primary`, `danger`, `secondary`, `ghost`. Use them instead of local class
+sets.
+
+`useScrollHide` hides the FAB on scroll down past the threshold and shows it on
+scroll up. Action, selection and menu modes count as interactive and stay
+visible; idle speed-dial hides on scroll.
 
 # Page Actions and Secondary Actions
 
 Every page primary goes through `SET_ACTION`; see
-`@docs/agents/action-bar-patterns.md` for the `ActionConfig.secondary` API and
-the desktop/mobile composition rules. A secondary or an active selection moves
-the action bar onto mobile and hides the FAB pill.
+`@docs/agents/action-bar-patterns.md` for `ActionConfig.secondary`, the
+floating pill CAB on mobile and the sticky strip from md. A secondary or an
+active selection hands the mobile action UI to `ContentActionBar` and hides the
+FAB pill.
 
 The all-studies page (`/studies`) dispatches no action. The research form pages
 dispatch Next/Submit through `use-fab-action.ts`.

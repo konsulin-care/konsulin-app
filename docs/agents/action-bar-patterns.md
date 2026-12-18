@@ -1,21 +1,22 @@
 ---
 title: Action Bar Patterns
-description: Page actions, secondary actions and responsive composition rules
+description: Page actions, floating pill CAB on mobile, sticky strip from md and shared variants
 status: updated
-date: 2026-11-24
+date: 2026-12-18
 ---
 
 # Scope
 
 Every page primary action goes through FAB context `SET_ACTION`. Amends
 `@docs/ADR/034-primary-action-button.md` and
-`@docs/ADR/036-researcher-manage-page.md`. The FAB modes and cleanup rules stay
-in `@docs/agents/fab-patterns.md`.
+`@docs/ADR/036-researcher-manage-page.md`. FAB modes and cleanup rules stay in
+`@docs/agents/fab-patterns.md`. Page titles come from the collapsing
+`PageHeading` app bar with smart back; see `@docs/agents/app-bar-patterns.md`.
 
 # ActionConfig.secondary
 
-`ActionConfig` lives in `@/components/fab/types.ts`. A page may declare one
-or more secondary actions left of the primary:
+`ActionConfig` lives in `@/components/fab/types.ts`. A page may declare one or
+more secondary actions left of the primary:
 
 ```ts
 interface SecondaryAction {
@@ -23,7 +24,6 @@ interface SecondaryAction {
   icon: ComponentType<{ className?: string }>;
   onAction: () => void | Promise<void>;
 }
-
 interface ActionConfig {
   label?: string;
   barLabel?: string;
@@ -39,50 +39,54 @@ interface ActionConfig {
 The page owns the handlers and clears the action with
 `dispatch({ type: 'SET_ACTION', config: null })` on unmount.
 
-# Desktop Composition
+# Shared variants
 
-`ContentActionBar` (CAB) renders inside `<main>`, sticky to the bottom. It
-renders the primary as a turquoise action button, preceded by every secondary
-as an outline button (`border-border bg-card text-foreground`). The primary
-keeps its natural width from `md`.
+`actionVariantStyles` in `@/components/fab/variant-styles.ts` is the single
+class map for FAB and CAB variants (`primary`, `danger`, `secondary`, `ghost`).
+Do not fork per-surface variant styling; reuse the map.
 
-# Mobile Composition
+# Mobile: floating pill CAB
 
-`QuickActionFab` renders the pill only when there is a primary and no
-secondary. With a secondary, or in selection mode, the FAB renders nothing and
-the CAB also shows on mobile, sticky inside `<main>`:
+`ContentActionBar` floats as a pill row at the FAB position (bottom-right with
+safe-area inset) when there is a secondary action or an active selection. It
+hides on scroll down and reappears on scroll up through `useScrollHide`.
 
-- one secondary at natural width;
-- the primary stretches with `flex-1`;
-- the row keeps bottom safe-area padding.
+- Secondary actions render as icon-only circles (`h-14 w-14`, secondary
+  surface, shadow) left of the primary; their label stays in `aria-label`.
+- The primary renders as an `h-14` rounded pill with icon and label.
+- Menu mode renders pill buttons with labels hidden on mobile.
+- Without a secondary, the page primary stays a FAB pill on mobile and the CAB
+  appears from md.
 
-This keeps destructive and export actions visible without a floating overlay.
+# Desktop: sticky strip
 
-# Narrow-Screen Icon Collapse
+From md the CAB is a sticky bottom strip inside `<main>` with border-top,
+translucent background and backdrop blur.
 
-Below 360px the CAB hides the secondary label with `max-[359px]:sr-only` and
-shows only its icon. The button keeps `aria-label={label}` so assistive tech and
-tests still read the action name. The primary keeps its label.
+- The primary is an `h-12` rounded pill.
+- Secondary actions are borderless ghost buttons with icon and label.
+- The strip stays visible on scroll; hide only applies to the floating mobile
+  form.
 
 # Selection Mode
 
-`SET_SELECTION` takes priority over action and menu modes. On mobile the CAB
-renders `[Cancel][Delete (N)]`: Cancel is an outline button with the same
-narrow-screen icon collapse, Delete is a destructive button showing
-`delete_count`. The FAB pill stays hidden. Clear selection with
+`SET_SELECTION` takes priority over action and menu modes. The CAB renders
+`[cancel circle][delete pill]` on every viewport: a circular secondary cancel
+control (label hidden on mobile, `aria-label` kept) and a destructive pill
+showing `delete_count`. The FAB pill stays hidden. Clear selection with
 `SET_SELECTION, config: null`.
 
 # Page Table
 
-| Page                   | Primary (SET_ACTION)             | Secondary    | Mobile                          |
-| ---------------------- | -------------------------------- | ------------ | ------------------------------- |
-| Manage study           | Update study → `/research/edit`  | Export data  | CAB, secondary icon below 360px |
-| Study                  | Take part / Start                | Share        | CAB; Share alone when no action |
-| Record detail          | Edit / Get Report / Share Record | Share Record | CAB                             |
-| Report                 | Continue / Remind / Share        | Share        | CAB; Share alone when primary   |
-| Practitioner selection | none (card taps)                 | none         | CAB only in selection mode      |
-| Researcher home        | Register Survey                  | none         | FAB pill                        |
-| Participant home       | Start (first Up next) / Browse   | none         | FAB pill                        |
+| Page                   | Primary (SET_ACTION)             | Secondary    | Mobile                     |
+| ---------------------- | -------------------------------- | ------------ | -------------------------- |
+| Manage study           | Update study → `/research/edit`  | Export data  | Floating pill CAB          |
+| Study                  | Take part / Start                | Share        | Floating pill CAB          |
+| Record detail          | Edit / Get Report / Share Record | Share Record | Floating pill CAB          |
+| Report                 | Continue / Remind / Share        | Share        | Floating pill CAB          |
+| Practitioner selection | none (card taps)                 | none         | CAB in selection mode only |
+| Researcher home        | Register Survey                  | none         | FAB pill                   |
+| Participant home       | Start (first Up next) / Browse   | none         | FAB pill                   |
 
 Selection mode on the practitioner services tab uses the CAB
-`[Cancel][Delete (N)]` on mobile even though the page has no page primary.
+`[cancel][delete (N)]` on mobile even though the page has no page primary.
