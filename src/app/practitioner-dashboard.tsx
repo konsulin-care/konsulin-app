@@ -35,7 +35,7 @@ function renderDayContent(
 
   return (
     <div>
-      <h3 className='text-charcoal-700 text-[14px] font-bold'>
+      <h3 className='text-charcoal-700 text-card-title-sm'>
         {format(selectedDate, 'EEEE, dd MMMM yyyy')}
       </h3>
       {selectedSessions.map(session => (
@@ -117,7 +117,7 @@ export default function PractitionerDashboard() {
 
   return (
     <div className='p-4'>
-      <h2 className='mb-4 text-[16px] font-bold'>{t('my_schedule')}</h2>
+      <h2 className='text-section-title mb-4'>{t('my_schedule')}</h2>
 
       <BookingCalendar
         parentOnMonthChange={handleMonthChange}

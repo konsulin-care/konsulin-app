@@ -231,6 +231,22 @@ describe('HomeContentAdmin', () => {
     expect(screen.getByText('Pending Approvals')).toBeDefined();
   });
 
+  it('renders Service Management heading with card title token', async () => {
+    mockAxiosInstance.get.mockResolvedValue({ data: { total: 5 } });
+
+    render(<HomeContentAdmin />, { wrapper });
+
+    await waitFor(() => {
+      expect(screen.getByText('5')).toBeDefined();
+      expect(screen.getByText('Service Management')).toBeDefined();
+    });
+    const heading = screen.getByRole('heading', { level: 2 });
+    expect(heading).toHaveClass('text-card-title-sm');
+    expect(heading).toHaveClass('text-charcoal-700');
+    expect(heading).not.toHaveClass('text-[14px]');
+    expect(heading).not.toHaveClass('font-bold');
+  });
+
   it('renders only Clinic Details and Reports in Service Management', async () => {
     mockAxiosInstance.get.mockResolvedValue({ data: { total: 5 } });
 

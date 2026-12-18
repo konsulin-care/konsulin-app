@@ -154,7 +154,48 @@ describe('PractitionerDashboard', () => {
 
   it('renders calendar section', () => {
     render(<PractitionerDashboard />, { wrapper });
-    expect(screen.getByText('My Schedule')).toBeDefined();
+    const heading = screen.getByText('My Schedule');
+    expect(heading).toBeDefined();
+    expect(heading).toHaveClass('text-section-title');
+    expect(heading).not.toHaveClass('text-[16px]');
+    expect(heading).not.toHaveClass('font-bold');
+  });
+
+  it('renders selected day heading with card title token', () => {
+    const mockSession = {
+      appointmentId: 'day-appt-1',
+      appointmentType: 'Follow-up',
+      appointmentStatus: 'booked',
+      slotStart: '2026-07-15T02:00:00.000Z',
+      slotEnd: '2026-07-15T02:30:00.000Z',
+      slotStatus: 'free',
+      patientId: 'pat-1',
+      patientName: [{ given: ['John'], family: 'Doe' }],
+      patientPhoto: [],
+      patientEmail: 'john@test.com',
+      locationId: 'loc-1',
+      locationName: 'Clinic A',
+      healthcareServiceName: 'Service'
+    };
+    vi.mocked(usePractitionerDashboard).mockReturnValue({
+      sessions: [],
+      daySessions: [mockSession],
+      isDayLoading: false,
+      dayDots: new Map(),
+      colorLegend: [],
+      availableTime: [],
+      listAvailableDate: [new Date('2026-07-15')],
+      isLoading: false
+    });
+    render(<PractitionerDashboard />, { wrapper });
+    act(() => {
+      triggerDaySelect?.(new Date('2026-07-15'));
+    });
+    const heading = screen.getByRole('heading', { level: 3 });
+    expect(heading).toHaveClass('text-card-title-sm');
+    expect(heading).toHaveClass('text-charcoal-700');
+    expect(heading).not.toHaveClass('text-[14px]');
+    expect(heading).not.toHaveClass('font-bold');
   });
 
   it('shows select prompt when no selected day', () => {

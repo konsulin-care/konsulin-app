@@ -164,7 +164,7 @@ export default function HomeContentAdmin() {
       </div>
 
       <section className='p-4'>
-        <h2 className='text-charcoal-700 mb-2 text-[14px] font-bold'>
+        <h2 className='text-charcoal-700 text-card-title-sm mb-2'>
           {t('service_management')}
         </h2>
         <div className='flex flex-col gap-4'>
