@@ -27,7 +27,7 @@ const FLOATING_HIDDEN_CLASS =
   'pointer-events-none translate-y-[100px] opacity-0 md:pointer-events-auto md:translate-y-0 md:opacity-100';
 
 const CIRCULAR_SECONDARY_CLASS =
-  'flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-0 bg-card text-foreground shadow-lg transition-colors hover:bg-muted md:h-11 md:w-auto md:gap-2 md:rounded-full md:bg-transparent md:px-3 md:shadow-none';
+  'flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-lg transition-colors hover:bg-muted md:h-11 md:w-auto md:gap-2 md:rounded-full md:border-0 md:bg-transparent md:px-3 md:shadow-none';
 
 const DESTRUCTIVE_PILL_CLASS =
   'bg-destructive text-destructive-foreground flex h-14 shrink-0 items-center justify-center gap-2 rounded-full border-0 px-6 text-sm font-semibold shadow-lg transition-colors hover:brightness-90 md:h-12 md:px-5 md:shadow-none';
@@ -152,7 +152,7 @@ function MenuButtons({
           key={action.label}
           type='button'
           onClick={() => onAction(action)}
-          className='bg-card text-foreground hover:bg-muted flex h-14 items-center justify-center gap-2 rounded-full border-0 px-4 text-sm font-medium shadow-lg transition-colors md:h-11 md:bg-transparent md:shadow-none'
+          className='bg-card text-foreground hover:bg-muted border-border flex h-14 items-center justify-center gap-2 rounded-full border px-4 text-sm font-medium shadow-lg transition-colors md:h-11 md:border-0 md:bg-transparent md:shadow-none'
         >
           <action.icon className='h-5 w-5 shrink-0' />
           <span className='hidden md:inline'>{action.label}</span>

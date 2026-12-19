@@ -83,6 +83,24 @@ function Harness() {
         }
       />
       <button
+        data-testid='trigger-menu'
+        onClick={() =>
+          dispatch({
+            type: 'SET_MENU',
+            config: {
+              icon: ShareIcon,
+              actions: [
+                {
+                  label: 'Export data',
+                  icon: ShareIcon,
+                  onAction: secondaryHandler
+                }
+              ]
+            }
+          })
+        }
+      />
+      <button
         data-testid='trigger-idle'
         onClick={() => dispatch({ type: 'CLEAR_ALL' })}
       />
@@ -212,8 +230,19 @@ describe('ContentActionBar', () => {
 
     const secondary = screen.getByRole('button', { name: 'Export data' });
     expect(secondary).toHaveClass('h-14', 'w-14', 'rounded-full');
+    expect(secondary).toHaveClass('border', 'border-border');
+    expect(secondary).not.toHaveClass('border-0');
     const label = secondary.querySelector('span');
     expect(label).toHaveClass('hidden', 'md:inline');
+  });
+
+  it('outlines menu-mode pills on mobile and keeps them borderless from md', () => {
+    renderHarness();
+    fireEvent.click(screen.getByTestId('trigger-menu'));
+
+    const pill = screen.getByRole('button', { name: 'Export data' });
+    expect(pill).toHaveClass('border', 'border-border', 'md:border-0');
+    expect(pill).not.toHaveClass('border-0');
   });
 
   it('renders the sticky strip from md with an h-12 primary and ghost secondary', () => {
@@ -228,7 +257,7 @@ describe('ContentActionBar', () => {
 
     const secondary = screen.getByRole('button', { name: 'Export data' });
     expect(secondary).toHaveClass(
-      'border-0',
+      'md:border-0',
       'rounded-full',
       'md:bg-transparent',
       'md:shadow-none'
