@@ -5,7 +5,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useTranslations } from '@/i18n';
 import { useLocale } from '@/lib/locale';
 import type { FindingsFeedItem } from '@/utils/fhir/findings-feed';
-import { formatBatchDate } from '@/utils/format-batch-date';
+import { formatRelativeTime } from '@/utils/format-relative-time';
 import Link from 'next/link';
 
 const CARD_CLASS =
@@ -34,14 +34,16 @@ function studyHref(studyId: string): string {
 }
 
 /**
- * Card header: the study title as a link, the sponsor kicker, the batch index
- * and a chip telling the reader whether they have joined the study.
+ * Post head of the card: the study title as a link, the sponsor kicker, the
+ * batch index with the relative posted time, and a chip telling the reader
+ * whether they have joined the study.
  *
  * @param props - Feed item supplying study identity and lock state.
- * @returns The card header element.
+ * @returns The head element.
  */
 function CardHeader({ item }: Readonly<{ item: FindingsFeedItem }>) {
   const t = useTranslations('research');
+  const locale = useLocale();
   const locked = item.locked === true;
   const group = item.groupName ?? t('side_facts.run_by_fallback');
 
@@ -70,36 +72,34 @@ function CardHeader({ item }: Readonly<{ item: FindingsFeedItem }>) {
       <p data-testid='finding-card-sponsor' className={META_CLASS}>
         {group}
       </p>
-      {item.batchIndex === undefined ? null : (
-        <span data-testid='finding-card-batch' className={META_CLASS}>
-          {t('findings.batch_label', { index: item.batchIndex })}
+      <p data-testid='finding-card-meta' className={META_CLASS}>
+        {item.batchIndex === undefined ? null : (
+          <>
+            <span data-testid='finding-card-batch'>
+              {t('findings.batch_label', { index: item.batchIndex })}
+            </span>
+            {META_SEPARATOR}
+          </>
+        )}
+        <span data-testid='finding-card-time'>
+          {formatRelativeTime(item.time, locale)}
         </span>
-      )}
+      </p>
     </header>
   );
 }
 
 /**
- * Card footer: the participant count the finding is based on plus its posted
- * date. The count is omitted when the feed hides it below the floor.
+ * Footer of the post: the participant count the finding is based on. The
+ * count is omitted when the feed hides it below the floor.
  *
- * @param props - Feed item supplying the count and time.
- * @returns The footer element.
+ * @param props - Feed item supplying the count.
+ * @returns The footer element, or null when the count is hidden.
  */
 function CardFooter({ item }: Readonly<{ item: FindingsFeedItem }>) {
   const t = useTranslations('research');
-  const locale = useLocale();
-  const posted = t('manage.posted_on', {
-    date: formatBatchDate(item.time, locale)
-  });
   const count = item.participantCount;
-  if (count === undefined) {
-    return (
-      <p data-testid='finding-card-footer' className={META_CLASS}>
-        {posted}
-      </p>
-    );
-  }
+  if (count === undefined) return null;
   const participants = t(
     count === 1
       ? 'joined_card.participants_one'
@@ -110,8 +110,6 @@ function CardFooter({ item }: Readonly<{ item: FindingsFeedItem }>) {
   return (
     <p data-testid='finding-card-footer' className={META_CLASS}>
       {participants}
-      {META_SEPARATOR}
-      {posted}
     </p>
   );
 }
@@ -149,9 +147,9 @@ function LockedBody({ item }: Readonly<{ item: FindingsFeedItem }>) {
 }
 
 /**
- * Participant finding card built on the shared post grammar: study identity in
- * the header, the markdown body as a post, and the participant count with the
- * posted date in the footer. A locked finding blurs only the body.
+ * Participant finding card built on the shared post grammar: study identity
+ * and the relative posted time in the head, the markdown body as a post, and
+ * the participant count in the footer. A locked finding blurs only the body.
  *
  * @param props - Feed item to render.
  * @returns The finding card element.
@@ -165,14 +163,22 @@ export default function FindingCard({ item }: Readonly<FindingCardProps>) {
       data-locked={locked ? 'true' : 'false'}
       className={CARD_CLASS}
     >
-      <CardHeader item={item} />
       {locked ? (
         <>
+          <CardHeader item={item} />
           <LockedBody item={item} />
           <CardFooter item={item} />
         </>
       ) : (
-        <FindingPost body={item.text} footer={<CardFooter item={item} />} />
+        <FindingPost
+          body={item.text}
+          head={<CardHeader item={item} />}
+          footer={
+            item.participantCount === undefined ? undefined : (
+              <CardFooter item={item} />
+            )
+          }
+        />
       )}
     </article>
   );

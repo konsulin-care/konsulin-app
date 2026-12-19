@@ -1,6 +1,6 @@
 import type { FindingsFeedItem } from '@/utils/fhir/findings-feed';
-import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import FindingCard from '../finding-card';
 
 const { mockLocale } = vi.hoisted(() => ({
@@ -27,7 +27,7 @@ function item(overrides: Partial<FindingsFeedItem> = {}): FindingsFeedItem {
     studyTitle: 'Sleep and Mood',
     groupName: 'Konsulin Research',
     text: 'Feeling **better** after the batch.',
-    time: '2024-03-01',
+    time: '2026-03-01T12:00:00Z',
     participantCount: 42,
     batchIndex: 2,
     locked: false,
@@ -36,7 +36,13 @@ function item(overrides: Partial<FindingsFeedItem> = {}): FindingsFeedItem {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-03-02T12:00:00Z'));
   mockLocale.current = 'en';
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('FindingCard', () => {
@@ -68,15 +74,40 @@ describe('FindingCard', () => {
     expect(locked).toHaveTextContent('(locked)');
   });
 
-  it('renders the markdown body and the participant count with posted date footer for an unlocked finding', () => {
+  it('renders the post head with the study identity and relative posted time, the markdown body and a count-only footer', () => {
     render(<FindingCard item={item()} />);
+
+    const head = screen.getByTestId('finding-post-head');
+    expect(within(head).getByTestId('finding-card-title')).toHaveTextContent(
+      'Sleep and Mood'
+    );
+    expect(within(head).getByTestId('finding-card-sponsor')).toHaveTextContent(
+      'Konsulin Research'
+    );
+    expect(within(head).getByTestId('finding-card-batch')).toHaveTextContent(
+      'Batch 2'
+    );
+    expect(within(head).getByTestId('finding-card-time')).toHaveTextContent(
+      '1d ago'
+    );
 
     const body = screen.getByTestId('finding-post-body');
     expect(body).toHaveTextContent('Feeling better after the batch.');
     expect(body.querySelector('strong')).toHaveTextContent('better');
 
-    const footer = screen.getByTestId('finding-card-footer');
-    expect(footer).toHaveTextContent('42 participants · Posted 1 Mar 2024');
+    const footer = screen.getByTestId('finding-post-footer');
+    expect(footer).toHaveTextContent('42 participants');
+    expect(footer).not.toHaveTextContent('Posted');
+    expect(screen.getByTestId('finding-card-footer')).toHaveTextContent(
+      '42 participants'
+    );
+  });
+
+  it('omits the footer when the participant count is hidden', () => {
+    render(<FindingCard item={item({ participantCount: undefined })} />);
+
+    expect(screen.queryByTestId('finding-card-footer')).toBeNull();
+    expect(screen.queryByTestId('finding-post-footer')).toBeNull();
   });
 
   it('renders a blurred body and a join-to-read link to the study for a locked finding while keeping title, batch index and count visible', () => {
@@ -103,7 +134,8 @@ describe('FindingCard', () => {
 
     const footer = screen.getByTestId('finding-card-footer');
     expect(footer).toBeVisible();
-    expect(footer).toHaveTextContent('42 participants · Posted 1 Mar 2024');
+    expect(footer).toHaveTextContent('42 participants');
+    expect(screen.getByTestId('finding-card-time')).toHaveTextContent('1d ago');
 
     const join = screen.getByTestId('finding-card-join');
     expect(join).toHaveTextContent('Join this study to read the findings');
