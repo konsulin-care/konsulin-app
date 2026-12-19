@@ -251,11 +251,13 @@ describe('ContentActionBar', () => {
 
     const region = screen.getByRole('region', { name: 'Page actions' });
     expect(region).toHaveClass('md:sticky', 'md:bottom-0', 'md:border-t');
+    expect(region).toHaveClass('items-center');
 
     const primary = screen.getByRole('button', { name: /Update study/ });
     expect(primary).toHaveClass('md:h-12', 'rounded-full');
 
     const secondary = screen.getByRole('button', { name: 'Export data' });
+    expect(secondary).toHaveClass('md:h-11');
     expect(secondary).toHaveClass(
       'md:border-0',
       'rounded-full',

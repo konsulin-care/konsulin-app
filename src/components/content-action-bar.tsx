@@ -14,7 +14,7 @@ import { useScrollHide } from './fab/use-scroll-hide';
 import { Button } from './ui/button';
 
 const BAR_CLASS =
-  'fixed right-6 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-50 flex justify-end gap-2 transition-all duration-300 md:sticky md:inset-x-auto md:bottom-0 md:z-20 md:mt-auto md:flex md:border-t md:border-border md:bg-background/80 md:px-4 md:py-3 md:pb-[calc(env(safe-area-inset-bottom)+0.75rem)] md:backdrop-blur';
+  'fixed right-6 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-50 flex items-center justify-end gap-2 transition-all duration-300 md:sticky md:inset-x-auto md:bottom-0 md:z-20 md:mt-auto md:flex md:border-t md:border-border md:bg-background/80 md:px-4 md:py-3 md:pb-[calc(env(safe-area-inset-bottom)+0.75rem)] md:backdrop-blur';
 
 const HIDDEN_BAR_CLASS = `${BAR_CLASS} hidden md:flex`;
 
