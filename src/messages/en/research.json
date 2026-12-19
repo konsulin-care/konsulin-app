@@ -498,7 +498,13 @@
     "edited_at": "Edited at {date}",
     "general": "General",
     "word_count": "{count}/100 words",
-    "save_finding": "Save finding"
+    "save_finding": "Save finding",
+    "questionnaires_count": "{count} questionnaires",
+    "questionnaires_count_one": "1 questionnaire",
+    "questionnaires_list_label": "Questionnaires in this batch",
+    "last_update": "updated {time}",
+    "toggle_batch": "Show or hide updates for batch {index}",
+    "edited_relative": "edited {time}"
   },
   "finding_drawer": {
     "title": "Post a finding",

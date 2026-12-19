@@ -1,8 +1,8 @@
 import type { ResearchStudyWithBatches } from '@/services/api/researcher';
 import type { ResearchBatch } from '@/utils/fhir/research';
 import type { StudyFinding } from '@/utils/fhir/study-findings';
-import { render, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import BatchRow from '../batch-row';
 
 const { mockComposerProps, mockTitleMap, mockLocale } = vi.hoisted(() => ({
@@ -36,6 +36,7 @@ vi.mock('../batch-finding-composer', () => ({
 }));
 
 const TODAY = '2026-02-10';
+const NOW = new Date('2026-02-10T12:00:00Z');
 
 const BATCH: ResearchBatch = {
   id: 'batch-2',
@@ -44,12 +45,20 @@ const BATCH: ResearchBatch = {
   questionnaireIds: ['phq2', 'gad7', 'ocean']
 };
 
+const CLOSED_BATCH: ResearchBatch = {
+  id: 'batch-1',
+  start: '2026-01-01',
+  end: '2026-01-31',
+  questionnaireIds: ['phq2']
+};
+
 /**
  * Builds a study fixture with one batch and a principal investigator.
  *
+ * @param batch - Batch the study fixture carries.
  * @returns The study fixture.
  */
-function makeStudy(): ResearchStudyWithBatches {
+function makeStudy(batch: ResearchBatch = BATCH): ResearchStudyWithBatches {
   return {
     study: {
       resourceType: 'ResearchStudy',
@@ -61,8 +70,8 @@ function makeStudy(): ResearchStudyWithBatches {
         display: 'Dr. Ani'
       }
     },
-    batches: [BATCH],
-    currentBatch: BATCH,
+    batches: [batch],
+    currentBatch: batch,
     daysRemaining: 18
   };
 }
@@ -113,11 +122,17 @@ function expectedPeriod(locale: string, start: Date, end: Date): string {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.useFakeTimers();
+  vi.setSystemTime(NOW);
   mockLocale.current = 'en';
   mockTitleMap.clear();
   mockTitleMap.set('phq2', { title: 'PHQ-2', durationMinutes: null });
   mockTitleMap.set('gad7', { title: 'GAD-7', durationMinutes: null });
   mockTitleMap.set('ocean', { title: 'Big Five', durationMinutes: null });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('BatchRow', () => {
@@ -142,6 +157,66 @@ describe('BatchRow', () => {
     );
   });
 
+  it('keeps the batch identity in one header line behind the disclosure control', () => {
+    renderRow();
+
+    const disclosure = screen.getByTestId('batch-disclosure');
+    expect(disclosure).toHaveAttribute('aria-expanded', 'true');
+    expect(disclosure).toContainElement(screen.getByTestId('batch-number'));
+    expect(disclosure).toContainElement(screen.getByTestId('batch-period'));
+    expect(disclosure).toContainElement(
+      screen.getByTestId('batch-state-badge')
+    );
+  });
+
+  it('hides the thread when collapsed and exposes the disclosure control that toggles it', () => {
+    const onToggle = vi.fn();
+    renderRow({ expanded: false, onToggle });
+
+    expect(screen.queryByTestId('batch-thread')).toBeNull();
+    const disclosure = screen.getByTestId('batch-disclosure');
+    expect(disclosure).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(disclosure);
+    expect(onToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders a clamped latest-update preview line for a collapsed closed batch with findings', () => {
+    renderRow({
+      batch: CLOSED_BATCH,
+      study: makeStudy(CLOSED_BATCH),
+      index: 0,
+      expanded: false,
+      posts: [
+        post('Older update', '2026-01-30T12:00:00Z'),
+        post('Latest update body', '2026-02-08T12:00:00Z')
+      ]
+    });
+
+    const preview = screen.getByTestId('batch-preview');
+    expect(preview).toHaveTextContent('Latest update body');
+    expect(preview).toHaveTextContent('updated 2d ago');
+    expect(preview.className).toContain('line-clamp-1');
+    expect(screen.queryByTestId('batch-thread')).toBeNull();
+  });
+
+  it('renders no preview line for a collapsed upcoming batch', () => {
+    const upcoming: ResearchBatch = {
+      id: 'batch-3',
+      start: '2026-03-01',
+      end: '2026-03-31',
+      questionnaireIds: ['phq2']
+    };
+    renderRow({
+      batch: upcoming,
+      study: makeStudy(upcoming),
+      expanded: false,
+      posts: [post('Should not preview', '2026-02-08T12:00:00Z')]
+    });
+
+    expect(screen.queryByTestId('batch-preview')).toBeNull();
+  });
+
   it('renders the responses and finished counts passed as a prop', () => {
     renderRow({ counts: { responses: 9, completions: 4 } });
 
@@ -161,24 +236,31 @@ describe('BatchRow', () => {
     expect(screen.queryByTestId('batch-counts')).toBeNull();
   });
 
-  it('renders two questionnaire title chips and collapses the rest into a +N chip listing every title', () => {
+  it('collapses questionnaire titles into one count control that lists every title when opened', () => {
     renderRow();
 
-    const chips = screen.getAllByTestId('batch-questionnaire-chip');
-    expect(chips).toHaveLength(2);
-    expect(chips[0]).toHaveTextContent('PHQ-2');
-    expect(chips[1]).toHaveTextContent('GAD-7');
+    expect(screen.queryByTestId('batch-questionnaire-chip')).toBeNull();
+    const control = screen.getByTestId('batch-questionnaire-count');
+    expect(control).toHaveTextContent('3 questionnaires');
+    expect(control).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByTestId('batch-questionnaire-list')).toBeNull();
 
-    const more = screen.getByTestId('batch-questionnaire-more');
-    expect(more).toHaveTextContent('+1 more');
-    expect(more).toHaveAttribute('title', 'PHQ-2 · GAD-7 · Big Five');
+    fireEvent.click(control);
+
+    expect(control).toHaveAttribute('aria-expanded', 'true');
+    const list = screen.getByTestId('batch-questionnaire-list');
+    expect(
+      within(list)
+        .getAllByRole('listitem')
+        .map(item => item.textContent)
+    ).toEqual(['PHQ-2', 'GAD-7', 'Big Five']);
   });
 
-  it('renders the batch posts through the shared post component in chronological order and passes its own completion count to the composer', () => {
+  it('renders the batch posts in chronological order with a connector between them and a relative timestamp in each head', () => {
     renderRow({
       posts: [
-        post('Second update', '2026-02-03T10:00:00Z'),
-        post('First update', '2026-02-01T10:00:00Z')
+        post('Second update', '2026-02-09T12:00:00Z'),
+        post('First update', '2026-02-08T12:00:00Z')
       ],
       composerOpen: true
     });
@@ -191,10 +273,31 @@ describe('BatchRow', () => {
     ]);
     expect(screen.getAllByTestId('batch-post')).toHaveLength(2);
 
+    const connectors = within(thread).getAllByTestId('finding-post-connector');
+    expect(connectors).toHaveLength(1);
+
+    const heads = within(thread).getAllByTestId('finding-post-head');
+    expect(heads[0]).toHaveTextContent('Dr. Ani');
+    expect(heads[0]).toHaveTextContent('2d ago');
+    expect(heads[1]).toHaveTextContent('1d ago');
+
     expect(mockComposerProps.current).toMatchObject({
       open: true,
       completions: 5,
       batch: BATCH
     });
+  });
+
+  it('marks an edited post with its relative edit time in the post head', () => {
+    renderRow({
+      posts: [
+        post('Edited update', '2026-02-09T12:00:00Z', true),
+        post('Plain update', '2026-02-08T12:00:00Z')
+      ]
+    });
+
+    const heads = screen.getAllByTestId('finding-post-head');
+    expect(heads[0]).toHaveTextContent('2d ago');
+    expect(heads[1]).toHaveTextContent('edited 1d ago');
   });
 });

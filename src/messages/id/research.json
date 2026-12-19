@@ -498,7 +498,13 @@
     "edited_at": "Diedit {date}",
     "general": "Umum",
     "word_count": "{count}/100 kata",
-    "save_finding": "Simpan temuan"
+    "save_finding": "Simpan temuan",
+    "questionnaires_count": "{count} kuesioner",
+    "questionnaires_count_one": "1 kuesioner",
+    "questionnaires_list_label": "Kuesioner dalam batch ini",
+    "last_update": "diperbarui {time}",
+    "toggle_batch": "Tampilkan atau sembunyikan pembaruan batch {index}",
+    "edited_relative": "diedit {time}"
   },
   "finding_drawer": {
     "title": "Bagikan temuan",
