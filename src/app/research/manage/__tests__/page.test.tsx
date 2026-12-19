@@ -250,6 +250,45 @@ describe('Manage Page', () => {
     );
   });
 
+  it('wraps the page body in a centered responsive container', async () => {
+    renderWithQuery(<ManagePage />);
+
+    await screen.findByTestId('manage-study-view');
+    const container = screen.getByTestId('manage-container');
+    expect(container.className).toContain('mx-auto');
+    expect(container.className).toContain('w-full');
+    expect(container.className).toContain('max-w-6xl');
+    expect(container.className).toContain('px-4');
+    expect(container.className).toContain('sm:px-6');
+    expect(container.className).toContain('lg:px-8');
+  });
+
+  it('keeps the responsive container across the loading, not-found and loaded states', async () => {
+    mockDashboard.current = { data: undefined, isLoading: true };
+    const { unmount } = renderWithQuery(<ManagePage />);
+    expect(await screen.findByTestId('manage-container')).toHaveClass(
+      'max-w-6xl'
+    );
+    unmount();
+
+    mockStudyId.current = 'missing-study';
+    mockDashboard.current = {
+      data: { studies: [makeEntry('study-1')] },
+      isLoading: false
+    };
+    const notFound = renderWithQuery(<ManagePage />);
+    expect(await screen.findByTestId('manage-container')).toHaveClass(
+      'max-w-6xl'
+    );
+    notFound.unmount();
+
+    mockStudyId.current = 'study-1';
+    renderWithQuery(<ManagePage />);
+    expect(await screen.findByTestId('manage-container')).toHaveClass(
+      'max-w-6xl'
+    );
+  });
+
   it("shows 'Study not found.' when the id matches none of the researcher's studies", async () => {
     mockStudyId.current = 'missing-study';
 

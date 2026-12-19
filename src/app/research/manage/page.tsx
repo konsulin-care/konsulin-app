@@ -38,6 +38,9 @@ function ManageSkeleton() {
   );
 }
 
+/** Centered responsive container shared by every manage page state. */
+const CONTAINER_CLASS = 'mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8';
+
 /**
  * Resolves the recruitment organization id for the selected study.
  *
@@ -144,7 +147,7 @@ export default function ManagePage() {
         <AppBar parents={[{ label: homeLabel, href: '/' }]} />
       ) : null}
       <ContentWraper className='pt-4'>
-        <div className='px-4'>
+        <div data-testid='manage-container' className={CONTAINER_CLASS}>
           <ManageContent
             loading={loading}
             study={study}
