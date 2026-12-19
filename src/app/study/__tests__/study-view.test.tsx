@@ -26,26 +26,32 @@ vi.mock('@/i18n', async () => {
 vi.mock('@/components/app-bar', async () => {
   const { useNavTitle } = await import('@/components/app-bar/nav-title');
   const { PageHeading } = await import('@/components/app-bar/page-heading');
+  const { BackControl } = await import('@/components/app-bar/parent-link');
   return {
     AppBar: ({
       subtitle,
-      parents
+      parents,
+      backBehavior
     }: {
       subtitle?: string;
-      parents?: unknown[];
+      parents?: Array<{ label: string; href: string }>;
+      backBehavior?: 'history' | 'up';
     }) => (
       <header
         data-testid='app-bar'
         data-subtitle={subtitle ?? ''}
         data-parents={JSON.stringify(parents ?? [])}
-      />
+      >
+        <BackControl parents={parents} backBehavior={backBehavior} />
+      </header>
     ),
     PageHeading,
     useNavTitle
   };
 });
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push }),
+  useRouter: () => ({ push, back: vi.fn() }),
+  usePathname: () => '/study',
   useSearchParams: () => new URLSearchParams(search)
 }));
 vi.mock('@/context/auth/authContext', () => ({
@@ -178,6 +184,7 @@ describe('StudyView', () => {
     dispatch.mockClear();
     search = 'id=s1';
     window.localStorage.clear();
+    sessionStorage.clear();
     hasDraft = false;
     userInfo = {};
     window.history.pushState({}, '', '/study?id=s1');
@@ -392,6 +399,17 @@ describe('StudyView', () => {
     render(<StudyRoute />);
     const bar = screen.getByTestId('app-bar');
     expect(bar).toHaveAttribute('data-subtitle', 'By Konsulin');
+  });
+
+  it('links the app bar back control up to the studies list despite route history', () => {
+    sessionStorage.setItem('konsulin_route_history_marker', '/report');
+    render(<StudyRoute />);
+
+    const back = screen.getByRole('link', { name: 'Back to Browse studies' });
+    expect(back).toHaveAttribute('href', '/studies');
+    expect(
+      screen.queryByRole('button', { name: 'Go back' })
+    ).not.toBeInTheDocument();
   });
 
   it('renders the app bar directly under PageLayout outside the body wrapper', () => {

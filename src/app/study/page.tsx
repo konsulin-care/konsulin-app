@@ -24,6 +24,7 @@ export default function StudyRoute() {
       <AppBar
         subtitle={data ? t('subtitle_by', { org: sponsor }) : undefined}
         parents={parents}
+        backBehavior='up'
       />
       <ContentWraper className='pt-4'>
         <div className='px-4 pb-28 md:pb-8'>
