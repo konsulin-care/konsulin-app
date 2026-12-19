@@ -11,7 +11,6 @@ import { formatBatchDate } from '@/utils/format-batch-date';
 import type { ResearchStudy } from 'fhir/r4';
 import { useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
-import BatchIndexRail from './batch-index-rail';
 import BatchRow from './batch-row';
 import TimelineSummary from './timeline-summary';
 
@@ -25,7 +24,6 @@ export interface BatchTimelineProps {
 
 const META_CLASS = 'text-muted-foreground text-xs';
 const DATE_CLASS = META_CLASS;
-const GRID_CLASS = 'grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6';
 
 /**
  * Picks the batch the feed opens by default: the open batch, else the batch
@@ -183,55 +181,47 @@ export default function BatchTimeline({
         participantCount={participantCount}
         responseCount={responseCount}
       />
-      <div className={GRID_CLASS}>
-        <div className='flex min-w-0 flex-col gap-4'>
-          <ol
-            data-testid='timeline-batches'
-            className='divide-border flex flex-col divide-y [&>li]:py-4'
-          >
-            {study.batches.map((batch, index) => (
-              <BatchRow
-                key={batch.id}
-                study={study}
-                batch={batch}
-                index={index}
-                today={today}
-                posts={byBatch.get(batch.id) ?? []}
-                counts={batchCounts.get(batch.id) ?? null}
-                authorPhotos={authorPhotos}
-                expanded={openBatchId === batch.id}
-                onToggle={() => selectBatch(batch.id)}
-                composerOpen={composerBatchId === batch.id}
-                onComposerOpenChange={open =>
-                  setComposerBatchId(open ? batch.id : null)
-                }
-              />
-            ))}
-          </ol>
-          {legacy.length > 0 ? (
-            <div data-testid='timeline-general' className='flex flex-col gap-2'>
-              <h3 className='text-foreground text-card-title-sm'>
-                {t('manage.general')}
-              </h3>
-              <ul className='flex flex-col gap-2'>
-                {legacy.map(finding => (
-                  <li
-                    key={`${finding.time}-${finding.text}`}
-                    data-testid='timeline-legacy-finding'
-                  >
-                    <FindingBody finding={finding} />
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-        </div>
-        <BatchIndexRail
-          batches={study.batches}
-          today={today}
-          openBatchId={openBatchId}
-          onSelect={selectBatch}
-        />
+      <div className='flex min-w-0 flex-col gap-4'>
+        <ol
+          data-testid='timeline-batches'
+          className='divide-border flex flex-col divide-y [&>li]:py-4'
+        >
+          {study.batches.map((batch, index) => (
+            <BatchRow
+              key={batch.id}
+              study={study}
+              batch={batch}
+              index={index}
+              today={today}
+              posts={byBatch.get(batch.id) ?? []}
+              counts={batchCounts.get(batch.id) ?? null}
+              authorPhotos={authorPhotos}
+              expanded={openBatchId === batch.id}
+              onToggle={() => selectBatch(batch.id)}
+              composerOpen={composerBatchId === batch.id}
+              onComposerOpenChange={open =>
+                setComposerBatchId(open ? batch.id : null)
+              }
+            />
+          ))}
+        </ol>
+        {legacy.length > 0 ? (
+          <div data-testid='timeline-general' className='flex flex-col gap-2'>
+            <h3 className='text-foreground text-card-title-sm'>
+              {t('manage.general')}
+            </h3>
+            <ul className='flex flex-col gap-2'>
+              {legacy.map(finding => (
+                <li
+                  key={`${finding.time}-${finding.text}`}
+                  data-testid='timeline-legacy-finding'
+                >
+                  <FindingBody finding={finding} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </div>
     </section>
   );

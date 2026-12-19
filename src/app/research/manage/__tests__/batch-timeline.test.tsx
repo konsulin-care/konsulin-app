@@ -320,38 +320,18 @@ describe('BatchTimeline', () => {
     expect(within(rows[1]).queryByTestId('composer-prompt')).toBeNull();
   });
 
-  it('renders the index rail beside the feed in a two-column grid from lg and expands a batch from its entries', () => {
+  it('renders the feed in a single full-width column without the batch index rail', () => {
     render(<BatchTimeline study={makeStudy()} today={TODAY} />);
 
+    expect(screen.queryByTestId('batch-index-rail')).toBeNull();
     const timeline = screen.getByTestId('batch-timeline');
-    const grid = timeline.querySelector(
-      '.lg\\:grid-cols-\\[minmax\\(0\\,1fr\\)_20rem\\]'
-    );
-    expect(grid).not.toBeNull();
-
-    const rail = screen.getByTestId('batch-index-rail');
-    expect(rail.className).toContain('lg:sticky');
-
-    const entries = within(rail).getAllByTestId('batch-index-entry');
-    expect(entries.map(entry => entry.getAttribute('data-batch-id'))).toEqual([
-      'batch-1',
-      'batch-2',
-      'batch-3'
-    ]);
-    expect(entries[0]).toHaveTextContent('Closed');
-    expect(entries[1]).toHaveTextContent('Open');
-    expect(entries[2]).toHaveTextContent('Upcoming');
-    expect(entries[1]).toHaveAttribute('data-active', 'true');
-
-    fireEvent.click(entries[0]);
-
-    const rows = screen.getAllByTestId('batch-row');
-    expect(within(rows[0]).getByTestId('batch-disclosure')).toHaveAttribute(
-      'aria-expanded',
-      'true'
-    );
-    expect(entries[0]).toHaveAttribute('data-active', 'true');
-    expect(entries[1]).toHaveAttribute('data-active', 'false');
+    expect(
+      timeline.querySelector('.lg\\:grid-cols-\\[minmax\\(0\\,1fr\\)_20rem\\]')
+    ).toBeNull();
+    const feed = screen.getByTestId('timeline-batches').parentElement;
+    expect(feed?.className).toContain('flex');
+    expect(feed?.className).toContain('min-w-0');
+    expect(feed?.className).not.toContain('grid');
   });
 
   it('opens one composer at a time and closes it when the expanded batch changes', () => {
