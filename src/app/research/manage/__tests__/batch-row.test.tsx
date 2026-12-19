@@ -169,6 +169,16 @@ describe('BatchRow', () => {
     );
   });
 
+  it('spans the disclosure button across the row with the chevron inside', () => {
+    renderRow();
+
+    const disclosure = screen.getByTestId('batch-disclosure');
+    expect(disclosure.className).toContain('w-full');
+    expect(disclosure).toContainElement(
+      screen.getByTestId('batch-disclosure-chevron')
+    );
+  });
+
   it('hides the thread when collapsed and exposes the disclosure control that toggles it', () => {
     const onToggle = vi.fn();
     renderRow({ expanded: false, onToggle });

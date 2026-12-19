@@ -233,41 +233,40 @@ export default function BatchRow({
       data-state={state}
       className='flex flex-col gap-3'
     >
-      <div className='flex items-start justify-between gap-2'>
-        <button
-          type='button'
-          data-testid='batch-disclosure'
-          aria-expanded={expanded}
-          aria-controls={`batch-thread-${batch.id}`}
-          aria-label={t('manage.toggle_batch', { index: index + 1 })}
-          onClick={onToggle}
-          className='flex min-w-0 flex-wrap items-center gap-2 text-left'
+      <button
+        type='button'
+        data-testid='batch-disclosure'
+        aria-expanded={expanded}
+        aria-controls={`batch-thread-${batch.id}`}
+        aria-label={t('manage.toggle_batch', { index: index + 1 })}
+        onClick={onToggle}
+        className='flex w-full min-w-0 flex-wrap items-center gap-2 text-left'
+      >
+        <span
+          data-testid='batch-number'
+          className='text-foreground text-sm font-medium'
         >
-          <span
-            data-testid='batch-number'
-            className='text-foreground text-sm font-medium'
-          >
-            {t('batch_number', { index: index + 1 })}
-          </span>
-          <span data-testid='batch-period' className={META_CLASS}>
-            {period}
-          </span>
-          <span
-            data-testid='batch-state-badge'
-            data-state={state}
-            className={CHIP_CLASS}
-          >
-            {t(STATE_KEY[state])}
-          </span>
-        </button>
+          {t('batch_number', { index: index + 1 })}
+        </span>
+        <span data-testid='batch-period' className={META_CLASS}>
+          {period}
+        </span>
+        <span
+          data-testid='batch-state-badge'
+          data-state={state}
+          className={CHIP_CLASS}
+        >
+          {t(STATE_KEY[state])}
+        </span>
         <ChevronDown
+          data-testid='batch-disclosure-chevron'
           aria-hidden='true'
           className={cn(
-            'text-muted-foreground mt-0.5 size-4 shrink-0 transition-transform',
+            'text-muted-foreground ml-auto size-4 shrink-0 transition-transform',
             expanded && 'rotate-180'
           )}
         />
-      </div>
+      </button>
       <p data-testid='batch-meta' className={META_CLASS}>
         {state === 'upcoming' ? (
           t('researcher_status.upcoming', {
