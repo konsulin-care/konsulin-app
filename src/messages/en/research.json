@@ -504,7 +504,8 @@
     "questionnaires_list_label": "Questionnaires in this batch",
     "last_update": "updated {time}",
     "toggle_batch": "Show or hide updates for batch {index}",
-    "edited_relative": "edited {time}"
+    "edited_relative": "edited {time}",
+    "composer_placeholder": "Post an update for batch {index}…"
   },
   "finding_drawer": {
     "title": "Post a finding",

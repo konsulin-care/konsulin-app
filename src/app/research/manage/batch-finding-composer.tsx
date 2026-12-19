@@ -1,5 +1,6 @@
 'use client';
 
+import Avatar from '@/components/general/avatar';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslations } from '@/i18n';
@@ -55,14 +56,28 @@ function countWords(text: string): number {
   return trimmed === '' ? 0 : trimmed.split(/\s+/).length;
 }
 
-/**
- * Picks the singular or plural remaining-words message key.
+/** Picks the singular or plural remaining-words message key.
  *
  * @param count - Remaining word budget.
  * @returns The singular key for one, otherwise the plural key.
  */
 function remainingKey(count: number): string {
   return count === 1 ? 'manage.words_remaining_one' : 'manage.words_remaining';
+}
+
+/**
+ * Builds the initials rendered in the composer prompt avatar.
+ *
+ * @param name - Author display name, when the study carries one.
+ * @returns One or two uppercase initials, or an empty string.
+ */
+function initialsOf(name: string | undefined): string {
+  return (name ?? '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map(part => part.charAt(0).toUpperCase())
+    .join('');
 }
 
 /**
@@ -183,14 +198,26 @@ export default function BatchFindingComposer({
     return (
       <button
         type='button'
+        data-testid='composer-prompt'
+        aria-label={`${t('manage.thread_prompt')} · ${t('batch_number', {
+          index: batchIndex + 1
+        })}`}
         onClick={() => setOpen(true)}
-        className='border-border bg-card hover:bg-muted flex w-full items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left'
+        className='flex w-full items-center gap-3 text-left'
       >
-        <span className='text-foreground text-sm font-medium'>
-          {t('batch_number', { index: batchIndex + 1 })}
+        <span
+          data-testid='composer-prompt-gutter'
+          className='bg-muted flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full'
+        >
+          <Avatar
+            initials={initialsOf(author?.display)}
+            seed={author?.display ?? batch.id}
+            height={40}
+            width={40}
+          />
         </span>
-        <span className='text-muted-foreground text-xs'>
-          {t('manage.thread_prompt')}
+        <span className='text-muted-foreground grow text-sm'>
+          {t('manage.composer_placeholder', { index: batchIndex + 1 })}
         </span>
       </button>
     );

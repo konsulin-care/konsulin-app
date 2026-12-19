@@ -104,14 +104,20 @@ beforeEach(() => {
 });
 
 describe('BatchFindingComposer', () => {
-  it('renders a collapsed prompt row that expands into the composer when activated', () => {
+  it('renders a collapsed inline prompt row with an avatar gutter that expands into the composer when activated', () => {
     renderComposer();
 
     expect(screen.queryByRole('textbox')).toBeNull();
-    const prompt = screen.getByRole('button', {
-      name: /Post an update for this batch/
-    });
-    expect(prompt).toHaveTextContent('Batch 2');
+    const prompt = screen.getByTestId('composer-prompt');
+    expect(prompt).toHaveAttribute(
+      'aria-label',
+      'Post an update for this batch · Batch 2'
+    );
+    expect(prompt).toHaveTextContent('Post an update for batch 2');
+    expect(prompt).toContainElement(
+      screen.getByTestId('composer-prompt-gutter')
+    );
+    expect(prompt).not.toHaveClass('border');
 
     fireEvent.click(prompt);
 

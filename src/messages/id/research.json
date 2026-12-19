@@ -504,7 +504,8 @@
     "questionnaires_list_label": "Kuesioner dalam batch ini",
     "last_update": "diperbarui {time}",
     "toggle_batch": "Tampilkan atau sembunyikan pembaruan batch {index}",
-    "edited_relative": "diedit {time}"
+    "edited_relative": "diedit {time}",
+    "composer_placeholder": "Bagikan pembaruan untuk batch {index}…"
   },
   "finding_drawer": {
     "title": "Bagikan temuan",
