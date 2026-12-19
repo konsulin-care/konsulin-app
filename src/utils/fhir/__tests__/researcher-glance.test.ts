@@ -113,7 +113,10 @@ describe('closingNext', () => {
       ])
     ];
     expect(closingNext(studies, '2025-01-10')).toEqual({
-      opensOn: '2025-02-01'
+      opensOn: '2025-02-01',
+      studyId: 's1',
+      title: 'Sleep and Mood',
+      batchIndex: 2
     });
   });
 
@@ -150,7 +153,12 @@ describe('findingsToWrite', () => {
     ];
     expect(findingsToWrite(studies, '2025-01-25')).toEqual({
       count: 3,
-      oldest: { studyId: 's2', batchIndex: 1, closedOn: '2024-12-15' }
+      oldest: {
+        studyId: 's2',
+        title: 'Screen Time',
+        batchIndex: 1,
+        closedOn: '2024-12-15'
+      }
     });
   });
 

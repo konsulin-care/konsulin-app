@@ -21,6 +21,10 @@ export interface ClosingNextOpen {
 /** The upcoming batch opening soonest, when no batch is open. */
 export interface ClosingNextUpcoming {
   opensOn: string;
+  studyId: string;
+  title: string;
+  /** One-based index of the batch inside its study. */
+  batchIndex: number;
 }
 
 /** What the at-a-glance "Closing next" tile shows, or null when idle. */
@@ -30,7 +34,12 @@ export type ClosingNext = ClosingNextOpen | ClosingNextUpcoming;
 export interface FindingsToWrite {
   count: number;
   /** Oldest closed batch owing a finding, when any. */
-  oldest?: { studyId: string; batchIndex: number; closedOn: string };
+  oldest?: {
+    studyId: string;
+    title: string;
+    batchIndex: number;
+    closedOn: string;
+  };
 }
 
 /**
@@ -114,8 +123,16 @@ export function closingNext(
   const upcoming = matchingBatches(studies, b => b.start > today).toSorted(
     (a, b) => a.batch.start.localeCompare(b.batch.start)
   )[0];
-
-  return upcoming ? { opensOn: upcoming.batch.start } : null;
+  if (!upcoming) return null;
+  const batchIndex = upcoming.entry.batches.findIndex(
+    batch => batch.id === upcoming.batch.id
+  );
+  return {
+    opensOn: upcoming.batch.start,
+    studyId: upcoming.entry.study.id ?? '',
+    title: upcoming.entry.study.title ?? '',
+    batchIndex: batchIndex + 1
+  };
 }
 
 /**
@@ -138,6 +155,7 @@ export function findingsToWrite(
       if (!owesFinding(batch, findings, today)) return;
       owed.push({
         studyId: entry.study.id ?? '',
+        title: entry.study.title ?? '',
         batchIndex: index + 1,
         closedOn: batch.end
       });
