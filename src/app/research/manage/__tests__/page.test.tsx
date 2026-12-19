@@ -250,25 +250,26 @@ describe('Manage Page', () => {
     );
   });
 
-  it('wraps the page body in a centered responsive container', async () => {
+  it('wraps the page body in the wide PageLayout with standard px-4 padding', async () => {
     renderWithQuery(<ManagePage />);
 
     await screen.findByTestId('manage-study-view');
     const container = screen.getByTestId('manage-container');
-    expect(container.className).toContain('mx-auto');
-    expect(container.className).toContain('w-full');
-    expect(container.className).toContain('max-w-6xl');
+    expect(container.closest('[data-layout="wide"]')).not.toBeNull();
     expect(container.className).toContain('px-4');
-    expect(container.className).toContain('sm:px-6');
-    expect(container.className).toContain('lg:px-8');
+    expect(container.className).not.toContain('max-w-6xl');
+    expect(container.className).not.toContain('mx-auto');
   });
 
-  it('keeps the responsive container across the loading, not-found and loaded states', async () => {
+  it('keeps the wide layout and px-4 container across the loading, not-found and loaded states', async () => {
     mockDashboard.current = { data: undefined, isLoading: true };
     const { unmount } = renderWithQuery(<ManagePage />);
-    expect(await screen.findByTestId('manage-container')).toHaveClass(
-      'max-w-6xl'
-    );
+    expect(
+      (await screen.findByTestId('manage-container')).closest(
+        '[data-layout="wide"]'
+      )
+    ).not.toBeNull();
+    expect(screen.getByTestId('manage-container').className).toContain('px-4');
     unmount();
 
     mockStudyId.current = 'missing-study';
@@ -277,16 +278,22 @@ describe('Manage Page', () => {
       isLoading: false
     };
     const notFound = renderWithQuery(<ManagePage />);
-    expect(await screen.findByTestId('manage-container')).toHaveClass(
-      'max-w-6xl'
-    );
+    expect(
+      (await screen.findByTestId('manage-container')).closest(
+        '[data-layout="wide"]'
+      )
+    ).not.toBeNull();
+    expect(screen.getByTestId('manage-container').className).toContain('px-4');
     notFound.unmount();
 
     mockStudyId.current = 'study-1';
     renderWithQuery(<ManagePage />);
-    expect(await screen.findByTestId('manage-container')).toHaveClass(
-      'max-w-6xl'
-    );
+    expect(
+      (await screen.findByTestId('manage-container')).closest(
+        '[data-layout="wide"]'
+      )
+    ).not.toBeNull();
+    expect(screen.getByTestId('manage-container').className).toContain('px-4');
   });
 
   it("shows 'Study not found.' when the id matches none of the researcher's studies", async () => {

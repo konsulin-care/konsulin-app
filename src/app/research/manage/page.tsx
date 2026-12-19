@@ -2,6 +2,7 @@
 
 import { AppBar, useNavTitle } from '@/components/app-bar';
 import ContentWraper from '@/components/general/content-wraper';
+import PageLayout from '@/components/page-layout';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Roles } from '@/constants/roles';
 import { useAuth } from '@/context/auth/authContext';
@@ -37,9 +38,6 @@ function ManageSkeleton() {
     </div>
   );
 }
-
-/** Centered responsive container shared by every manage page state. */
-const CONTAINER_CLASS = 'mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8';
 
 /**
  * Resolves the recruitment organization id for the selected study.
@@ -142,12 +140,12 @@ export default function ManagePage() {
   const showFallbackBar = loading || !study;
 
   return (
-    <>
+    <PageLayout variant='wide'>
       {showFallbackBar ? (
         <AppBar parents={[{ label: homeLabel, href: '/' }]} />
       ) : null}
       <ContentWraper className='pt-4'>
-        <div data-testid='manage-container' className={CONTAINER_CLASS}>
+        <div data-testid='manage-container' className='px-4'>
           <ManageContent
             loading={loading}
             study={study}
@@ -156,6 +154,6 @@ export default function ManagePage() {
           />
         </div>
       </ContentWraper>
-    </>
+    </PageLayout>
   );
 }
