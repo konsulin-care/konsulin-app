@@ -70,3 +70,14 @@ and manage-card sections above; the route, guard and status rule still apply.
   an `n/100` counter. Upcoming batches show no composer; open and closed
   batches stay editable after close.
 - In-card buttons are limited to per-item actions in lists.
+
+# Amendment
+
+- **Layout.** The manage page adopts `PageLayout variant='wide'` per
+  `@docs/ADR/031-responsive-app-shell.md` with standard `px-4` padding; the
+  local `max-w-6xl` container and the two-column grid are removed.
+- **Batch navigation.** The batch selector index rail is removed. The batch
+  accordion is the sole batch navigation, with one batch always open and the
+  actionable batch (open, else owing a finding, else first) open by default.
+- **Disclosure.** Each batch disclosure button spans the full header row,
+  with the chevron inside the button.
