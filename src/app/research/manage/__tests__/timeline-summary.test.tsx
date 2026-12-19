@@ -83,27 +83,12 @@ const CLOSED_FINDING = [
   batchNote('batch-1', '**Improved** sleep', '2026-02-01T10:00:00Z')
 ];
 
-/**
- * Builds a study with a closed batch (already reported) and a future batch.
- *
- * @returns The study fixture.
- */
-function makeUpcomingStudy(): ResearchStudyWithBatches {
-  return {
-    ...makeStudy(CLOSED_FINDING),
-    batches: [
-      batch('batch-1', '2026-01-01', '2026-01-31'),
-      batch('batch-2', '2026-05-01', '2026-05-31')
-    ]
-  };
-}
-
 describe('TimelineSummary', () => {
   beforeEach(() => {
     mockLocale.current = 'en';
   });
 
-  it('renders four tiles covering participant progress, closed batches, findings and responses', () => {
+  it('renders one stat bar of four stat items covering participants, batches, findings and responses', () => {
     render(
       <TimelineSummary
         study={makeStudy(CLOSED_FINDING)}
@@ -112,6 +97,9 @@ describe('TimelineSummary', () => {
         responseCount={10}
       />
     );
+
+    const bar = screen.getByTestId('timeline-summary');
+    expect(bar).not.toHaveTextContent('Batch 2 of 3');
 
     const participants = screen.getByTestId('timeline-tile-participants');
     expect(participants).toHaveTextContent('Participants');
@@ -136,7 +124,7 @@ describe('TimelineSummary', () => {
     ).toHaveTextContent('10');
   });
 
-  it('renders a sentence naming the open batch and its closing date', () => {
+  it('lays the stat bar out as a 2x2 grid below sm and a single divided row from sm up', () => {
     render(
       <TimelineSummary
         study={makeStudy(CLOSED_FINDING)}
@@ -146,27 +134,14 @@ describe('TimelineSummary', () => {
       />
     );
 
-    expect(screen.getByTestId('timeline-summary-sentence')).toHaveTextContent(
-      'Batch 2 of 3 · closes 28 Feb 2026'
-    );
+    const bar = screen.getByTestId('timeline-summary');
+    expect(bar.className).toContain('grid-cols-2');
+    expect(bar.className).toContain('sm:grid-cols-4');
+    expect(bar.className).toContain('divide-x');
+    expect(bar.className).toContain('sm:divide-y-0');
   });
 
-  it('renders a sentence naming the next batch and its opening date', () => {
-    render(
-      <TimelineSummary
-        study={makeUpcomingStudy()}
-        today={TODAY}
-        participantCount={42}
-        responseCount={10}
-      />
-    );
-
-    expect(screen.getByTestId('timeline-summary-sentence')).toHaveTextContent(
-      'Batch 2 of 2 · opens 1 May 2026'
-    );
-  });
-
-  it('accents the findings tile when a closed batch still owes a finding', () => {
+  it('accents the findings stat item when a closed batch still owes a finding', () => {
     render(
       <TimelineSummary
         study={makeStudy()}
@@ -178,10 +153,7 @@ describe('TimelineSummary', () => {
 
     const findings = screen.getByTestId('timeline-tile-findings');
     expect(findings).toHaveAttribute('data-due', 'true');
-    expect(findings.className).toContain('border-destructive');
-    expect(screen.getByTestId('timeline-summary-sentence')).toHaveTextContent(
-      'Batch 2 of 3 · closes 28 Feb 2026'
-    );
+    expect(findings.className).toContain('bg-destructive/5');
   });
 
   it('renders an alert instead of zero when a count is null', () => {
