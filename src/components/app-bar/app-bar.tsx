@@ -30,6 +30,8 @@ interface AppBarProps {
 
 const COLLAPSE_DISTANCE = 64;
 const SUBTITLE_SHIFT_PX = 12;
+const SUBTITLE_BASE_FONT_PX = 12;
+const SUBTITLE_BASE_LINE_PX = 16;
 const EXPANDED_SCALE_BOOST = 0.5;
 const TITLE_FADE_START = 0.6;
 
@@ -40,13 +42,20 @@ interface SubtitleStyleProps {
 /**
  * Builds the inline morph style for the single subtitle element.
  *
+ * Animates font size and line height instead of a scale transform so the
+ * truncation ellipsis is computed at the rendered size and stays inside the
+ * clipping box.
+ *
  * @param props.progress Collapse progress from 0 to 1.
- * @returns The inline style moving, scaling, weighting and colouring the subtitle.
+ * @returns The inline style moving, resizing, weighting and colouring the subtitle.
  */
 function subtitleStyle({ progress }: SubtitleStyleProps): CSSProperties {
   const remaining = 1 - progress;
+  const growth = 1 + remaining * EXPANDED_SCALE_BOOST;
   return {
-    transform: `translateY(${(progress - 1) * SUBTITLE_SHIFT_PX}px) scale(${1 + remaining * EXPANDED_SCALE_BOOST})`,
+    transform: `translateY(${(progress - 1) * SUBTITLE_SHIFT_PX}px)`,
+    fontSize: `${SUBTITLE_BASE_FONT_PX * growth}px`,
+    lineHeight: `${SUBTITLE_BASE_LINE_PX * growth}px`,
     fontWeight: Math.round(400 + remaining * 200),
     color: subtitleColor(progress)
   };
@@ -133,7 +142,7 @@ function TitleBlock({
         {subtitle ? (
           <p
             data-app-bar-subtitle
-            className='max-w-full origin-left truncate text-xs'
+            className='max-w-full truncate text-xs'
             style={subtitleStyle({ progress })}
           >
             {subtitle}

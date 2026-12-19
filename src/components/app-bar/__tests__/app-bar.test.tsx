@@ -53,16 +53,18 @@ function renderWithHeading(ui: React.ReactNode, heading = 'Dashboard') {
   );
 }
 
-function transformParts(element: HTMLElement): {
+function morphParts(element: HTMLElement): {
   translateY: number;
-  scale: number;
+  fontSize: number;
+  lineHeight: number;
 } {
-  const value = element.style.transform;
-  const translate = /translateY\(([-\d.]+)px\)/.exec(value);
-  const scale = /scale\(([-\d.]+)\)/.exec(value);
+  const translate = /translateY\(([-\d.]+)px\)/.exec(element.style.transform);
+  const fontSize = /([\d.]+)px/.exec(element.style.fontSize);
+  const lineHeight = /([\d.]+)px/.exec(element.style.lineHeight);
   return {
     translateY: translate === null ? 0 : Number(translate[1]),
-    scale: scale === null ? 1 : Number(scale[1])
+    fontSize: fontSize === null ? 0 : Number(fontSize[1]),
+    lineHeight: lineHeight === null ? 0 : Number(lineHeight[1])
   };
 }
 
@@ -157,15 +159,16 @@ describe('AppBar', () => {
     expect(subtitle.style.fontWeight).toBe('600');
     expect(subtitle.getAttribute('style')).toContain('var(--foreground)');
 
-    const atTop = transformParts(subtitle);
+    const atTop = morphParts(subtitle);
     expect(atTop.translateY).toBe(-12);
-    expect(atTop.scale).toBe(1.5);
+    expect(atTop.fontSize).toBe(18);
+    expect(atTop.lineHeight).toBe(24);
 
     act(() => {
       window.scrollY = 32;
       window.dispatchEvent(new Event('scroll'));
     });
-    const midway = transformParts(subtitle);
+    const midway = morphParts(subtitle);
 
     expect(mirror.style.opacity).toBe('0');
 
@@ -173,16 +176,19 @@ describe('AppBar', () => {
       window.scrollY = 64;
       window.dispatchEvent(new Event('scroll'));
     });
-    const collapsed = transformParts(subtitle);
+    const collapsed = morphParts(subtitle);
 
     expect(mirror.style.opacity).toBe('1');
     expect(midway.translateY).toBeGreaterThan(atTop.translateY);
     expect(collapsed.translateY).toBeGreaterThan(midway.translateY);
-    expect(midway.scale).toBeLessThan(atTop.scale);
-    expect(collapsed.scale).toBeLessThan(midway.scale);
+    expect(midway.fontSize).toBeLessThan(atTop.fontSize);
+    expect(collapsed.fontSize).toBeLessThan(midway.fontSize);
+    expect(midway.fontSize).toBeGreaterThan(collapsed.fontSize);
+    expect(subtitle.style.transform).not.toContain('scale(');
 
     expect(collapsed.translateY).toBe(0);
-    expect(collapsed.scale).toBe(1);
+    expect(collapsed.fontSize).toBe(12);
+    expect(collapsed.lineHeight).toBe(16);
     expect(subtitle.style.fontWeight).toBe('400');
 
     const collapsedStyle = subtitle.getAttribute('style') ?? '';
