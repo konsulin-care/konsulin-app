@@ -41,9 +41,9 @@ type TrendDelta = 'up' | 'down' | 'same';
 
 /** Arrow glyph shown for each trend direction. */
 const DELTA_GLYPH: Record<TrendDelta, string> = {
-  up: '\u2191',
-  down: '\u2193',
-  same: '\u2192'
+  up: '↑',
+  down: '↓',
+  same: '→'
 };
 
 /** Picks the `_one` key for a count of one, the base key otherwise. */
@@ -64,9 +64,9 @@ function trendMessage(
 }
 
 /** Compares this week's responses with last week's. */
-function trendDelta(thisWeek: number, lastWeek: number): TrendDelta {
-  if (thisWeek === lastWeek) return 'same';
-  return thisWeek > lastWeek ? 'up' : 'down';
+function trendDelta(trend: ResponseTrend): TrendDelta {
+  if (trend.thisWeek === trend.lastWeek) return 'same';
+  return trend.thisWeek > trend.lastWeek ? 'up' : 'down';
 }
 
 /** Directional marker next to the this-week count. */
@@ -85,10 +85,7 @@ function DeltaMarker({ delta }: Readonly<{ delta: TrendDelta }>) {
   );
 }
 
-/**
- * Renders one bar per weekly bucket, scaled against the busiest week.
- * Hidden until at least two weeks in the window report responses.
- */
+/** One bar per weekly bucket scaled to the peak; hidden below two active weeks. */
 function Sparkline({ weekly }: Readonly<{ weekly: readonly number[] }>) {
   if (weekly.filter(count => count > 0).length < 2) return null;
   const peak = Math.max(...weekly, 1);
@@ -115,26 +112,58 @@ function Sparkline({ weekly }: Readonly<{ weekly: readonly number[] }>) {
   );
 }
 
-/** Builds the meta line for the closing-next tile. */
-function closingSubline(
+type StudyLinesData = { title: string; meta: string };
+
+/** Builds the study title and batch meta lines for the closing-next tile. */
+function closingLines(
   closing: ClosingNext,
   studies: readonly ResearchStudyWithBatches[],
   locale: ReturnType<typeof useLocale>,
   t: Translate
-): string {
+): StudyLinesData {
   if ('opensOn' in closing) {
-    return t('glance.next_opens', {
-      date: formatBatchDate(closing.opensOn, locale)
-    });
+    const date = formatBatchDate(closing.opensOn, locale);
+    return {
+      title: closing.title,
+      meta: t('glance.next_opens', { index: closing.batchIndex, date })
+    };
   }
   const index = studies
     .find(study => (study.study.id ?? '') === closing.studyId)
     ?.batches.findIndex(batch => batch.end === closing.closesOn);
-  const batchIndex =
-    index === undefined || index === -1 ? undefined : index + 1;
   const date = formatBatchDate(closing.closesOn, locale);
-  if (batchIndex === undefined) return date;
-  return t('glance.batch_closes', { index: batchIndex, date });
+  const meta =
+    index === undefined || index === -1
+      ? date
+      : t('glance.batch_closes', { index: index + 1, date });
+  return { title: closing.title, meta };
+}
+
+/** Value text for the closing-next tile. */
+function closingValueText(closing: ClosingNext | null, t: Translate): string {
+  if (closing === null || !('daysLeft' in closing)) {
+    return t('glance.nothing_open');
+  }
+  if (closing.daysLeft === 0) return t('glance.closes_today');
+  return t(pluralKey('glance.days_left', closing.daysLeft), {
+    count: closing.daysLeft
+  });
+}
+
+/** Renders a truncated study title over its muted batch meta line. */
+function StudyLines({ lines }: Readonly<{ lines: StudyLinesData }>) {
+  return (
+    <span className='flex min-w-0 flex-col'>
+      <span
+        data-testid='glance-study-title'
+        className='text-charcoal-700 block truncate'
+        title={lines.title}
+      >
+        {lines.title}
+      </span>
+      <span>{lines.meta}</span>
+    </span>
+  );
 }
 
 /** Builds the sub-line for the findings-to-write tile. */
@@ -158,7 +187,6 @@ function Stat({
   label,
   value,
   subline,
-  className,
   muted,
   delta,
   sparkline
@@ -167,27 +195,19 @@ function Stat({
   label: string;
   value: ReactNode;
   subline?: ReactNode;
-  className?: string;
   muted?: boolean;
   delta?: TrendDelta;
   sparkline?: ReactNode;
 }>) {
+  const valueClass = muted
+    ? 'text-muted-foreground text-metric tabular-nums'
+    : 'text-foreground text-metric tabular-nums';
   return (
-    <div
-      data-testid={testId}
-      className={`flex flex-col gap-1 p-4 ${className ?? ''}`.trim()}
-    >
+    <div data-testid={testId} className='flex flex-col gap-1 p-4'>
       <span className='text-muted-foreground text-xs font-bold tracking-wide uppercase'>
         {label}
       </span>
-      <span
-        data-testid={`${testId}-value`}
-        className={
-          muted
-            ? 'text-muted-foreground text-metric tabular-nums'
-            : 'text-foreground text-metric tabular-nums'
-        }
-      >
+      <span data-testid={`${testId}-value`} className={valueClass}>
         {value}
         {delta === undefined ? null : <DeltaMarker delta={delta} />}
       </span>
@@ -199,19 +219,14 @@ function Stat({
   );
 }
 
-/**
- * This-week metric cell, substituting skeletons while the trend is pending and
- * hiding the delta and sparkline when the window holds no responses.
- *
- * @param props - Response trend and translation function.
- * @returns The this-week metric cell element.
- */
+/** This-week metric cell with pending skeletons and a quiet no-response state. */
 function ThisWeekStat({
   trend,
   t
 }: Readonly<{ trend: ResponseTrend; t: Translate }>) {
   const pending = trend.isPending;
   const noResponses = !pending && trend.thisWeek === 0 && trend.lastWeek === 0;
+  const delta = pending || noResponses ? undefined : trendDelta(trend);
   let value: ReactNode, subline: ReactNode, sparkline: ReactNode;
 
   if (pending) {
@@ -242,23 +257,13 @@ function ThisWeekStat({
       subline={subline}
       sparkline={sparkline}
       muted={noResponses}
-      delta={
-        pending || noResponses
-          ? undefined
-          : trendDelta(trend.thisWeek, trend.lastWeek)
-      }
+      delta={delta}
     />
   );
 }
 
 /**
- * Researcher home at-a-glance card: the this-week responses, the batch closing
- * next and the findings still to write. The findings cell is the only tinted
- * cell and carries the action that opens the oldest study waiting for a
- * finding. The written summary stays in the DOM for assistive technology.
- *
- * @param props - Studies and reference date.
- * @returns The at-a-glance card element.
+ * Researcher home at-a-glance card with the hidden assistive summary line.
  */
 export default function AtAGlance({
   studies,
@@ -271,9 +276,9 @@ export default function AtAGlance({
   const openBatches = openBatchCount(studies, reference);
   const owed = findingsToWrite(studies, reference);
   const closing = closingNext(studies, reference);
-  const studyIds = studies
-    .map(entry => entry.study.id ?? '')
-    .filter(id => id !== '');
+  const studyIds = studies.flatMap(({ study }) =>
+    study.id === undefined || study.id === '' ? [] : [study.id]
+  );
   const trend = useResponseTrend(studyIds, reference);
 
   const openSummary = t(pluralKey('glance.summary_open', openBatches), {
@@ -285,8 +290,8 @@ export default function AtAGlance({
       : t(pluralKey('glance.summary_due', owed.count), {
           count: owed.count
         });
-  const isOpen = closing !== null && !('opensOn' in closing);
-  const oldest = owed.oldest;
+  const due = owed.count > 0;
+  const closingValue = closingValueText(closing, t);
 
   return (
     <section
@@ -297,22 +302,21 @@ export default function AtAGlance({
       <Stat
         testId='glance-closing-next'
         label={t('glance.closing_next')}
-        value={isOpen ? closing?.daysLeft : t('glance.nothing_open')}
-        muted={!isOpen}
+        value={closingValue}
+        muted={closing === null || !('daysLeft' in closing)}
         subline={
-          closing === null
-            ? undefined
-            : closingSubline(closing, studies, locale, t)
+          closing === null ? undefined : (
+            <StudyLines lines={closingLines(closing, studies, locale, t)} />
+          )
         }
       />
       <div
         data-testid='glance-findings'
-        data-status={owed.count > 0 ? 'due' : 'clear'}
-        className={
-          owed.count > 0
-            ? 'bg-accent ring-turquoise-deep flex flex-col gap-2 p-4 ring-2'
-            : 'flex flex-col gap-2 p-4'
-        }
+        data-status={due ? 'due' : 'clear'}
+        className={[
+          'flex flex-col gap-2 p-4',
+          due ? 'bg-accent ring-turquoise-deep ring-2' : ''
+        ].join(' ')}
       >
         <span className='text-muted-foreground text-xs font-bold tracking-wide uppercase'>
           {t('glance.findings_to_write')}
@@ -323,9 +327,9 @@ export default function AtAGlance({
         <span className='text-charcoal-600 text-sm'>
           {findingsSubline(owed, locale, t)}
         </span>
-        {oldest === undefined ? null : (
+        {owed.oldest === undefined ? null : (
           <Button asChild variant='action' className='self-start'>
-            <Link href={`/research/manage?id=${oldest.studyId}`}>
+            <Link href={`/research/manage?id=${owed.oldest.studyId}`}>
               {t('glance.write_finding')}
             </Link>
           </Button>

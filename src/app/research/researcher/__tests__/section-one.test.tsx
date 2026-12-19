@@ -173,7 +173,7 @@ describe('AtAGlance', () => {
     );
   });
 
-  it('shows the days remaining and the batch-close meta line for the soonest open batch', () => {
+  it('shows the days left with a titled study and batch-close meta line for the soonest open batch', () => {
     mockUseResponseTrend.mockReturnValue({ thisWeek: 2, lastWeek: 2 });
 
     render(
@@ -188,12 +188,37 @@ describe('AtAGlance', () => {
     );
 
     const tile = screen.getByTestId('glance-closing-next');
+    expect(screen.getByTestId('glance-closing-next-value')).toHaveTextContent(
+      '4 days left'
+    );
+    expect(within(tile).getByTestId('glance-study-title')).toHaveTextContent(
+      'Study study-a'
+    );
     expect(tile).toHaveTextContent(
-      `Closing next4Batch 1 · closes ${formatBatchDate('2026-02-14', 'id')}`
+      `Batch 1 · closes ${formatBatchDate('2026-02-14', 'id')}`
     );
   });
 
-  it('shows nothing open and the next opening date when no batch is open', () => {
+  it('shows closes today when the open batch ends on the reference date', () => {
+    mockUseResponseTrend.mockReturnValue({ thisWeek: 2, lastWeek: 2 });
+
+    render(
+      <AtAGlance
+        studies={[
+          makeStudy('study-a', [
+            { id: 'a-open', start: '2026-02-01', end: '2026-02-10' }
+          ])
+        ]}
+        today='2026-02-10'
+      />
+    );
+
+    expect(screen.getByTestId('glance-closing-next-value')).toHaveTextContent(
+      'Closes today'
+    );
+  });
+
+  it('shows nothing open with the upcoming study title and opening date', () => {
     mockUseResponseTrend.mockReturnValue({ thisWeek: 0, lastWeek: 0 });
 
     render(
@@ -209,8 +234,11 @@ describe('AtAGlance', () => {
 
     const tile = screen.getByTestId('glance-closing-next');
     expect(tile).toHaveTextContent('Nothing open');
+    expect(within(tile).getByTestId('glance-study-title')).toHaveTextContent(
+      'Study study-a'
+    );
     expect(tile).toHaveTextContent(
-      `Next opens ${formatBatchDate('2026-03-01', 'id')}`
+      `Batch 1 opens ${formatBatchDate('2026-03-01', 'id')}`
     );
   });
 
