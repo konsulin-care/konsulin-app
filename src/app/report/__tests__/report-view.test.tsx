@@ -145,7 +145,9 @@ const BATCH_2: ResearchBatch = {
 
 const TITLE_MAP: ReadonlyMap<string, QuestionnaireInfo> = new Map([
   ['phq2', { title: 'PHQ-2', durationMinutes: 8 }],
-  ['ocean', { title: 'Big Five Inventory', durationMinutes: 15 }]
+  ['ocean', { title: 'Big Five Inventory', durationMinutes: 15 }],
+  ['gad7', { title: 'GAD-7', durationMinutes: 5 }],
+  ['who5', { title: 'WHO-5', durationMinutes: 4 }]
 ]);
 
 /** Builds a completed response with one score dimension per entry. */
@@ -403,6 +405,100 @@ describe('ReportView', () => {
     expect(screen.getByTestId('report-disclaimer')).toHaveClass(
       'text-muted-foreground'
     );
+  });
+
+  it('omits a questionnaire no batch deploys in its authored window', () => {
+    const gadSep = makeQr(
+      'other-study-gad',
+      'gad7',
+      '2026-09-15T10:00:00Z',
+      [{ name: 'Total', raw: 8 }],
+      10
+    );
+    mockUseReportResponses.mockReturnValue({
+      data: [PHQ2_AUG, OCEAN_AUG, PHQ2_SEP, gadSep],
+      isLoading: false
+    });
+    render(<ReportView />);
+
+    const cardIds = screen
+      .getAllByTestId('report-result-card')
+      .map(card => card.getAttribute('data-questionnaire-id'));
+    expect(cardIds).not.toContain('gad7');
+    const chips = screen.getByTestId('report-jump-chips');
+    expect(within(chips).queryByText('GAD-7')).toBeNull();
+  });
+
+  it('renders a questionnaire shared by overlapping batches of two studies in both reports', () => {
+    const batch2: ResearchBatch = {
+      id: 'c1',
+      start: '2026-08-01',
+      end: '2026-08-31',
+      questionnaireIds: ['phq2', 'who5']
+    };
+    const secondStudy = makeStudy({
+      study: {
+        resourceType: 'ResearchStudy',
+        id: 'study-2',
+        status: 'active',
+        title: 'Second Study'
+      },
+      batches: [batch2],
+      currentBatch: batch2
+    });
+    const whoAug = makeQr(
+      'who-aug',
+      'who5',
+      '2026-08-17T10:00:00Z',
+      [{ name: 'Total', raw: 60 }],
+      50
+    );
+    mockUseResearchProgress.mockReturnValue({
+      data: {
+        studies: [makeStudy(), secondStudy],
+        cumulativeResponses: 3,
+        completedQuestionnaireIds: [],
+        consentedStudyIds: []
+      },
+      isLoading: false
+    });
+    mockUseReportResponses.mockReturnValue({
+      data: [PHQ2_AUG, OCEAN_AUG, whoAug],
+      isLoading: false
+    });
+
+    const first = render(<ReportView />);
+    const firstIds = screen
+      .getAllByTestId('report-result-card')
+      .map(card => card.getAttribute('data-questionnaire-id'));
+    expect(firstIds).toEqual(['phq2', 'ocean']);
+    first.unmount();
+
+    mockSearchParams.set('id', 'study-2');
+    render(<ReportView />);
+    const secondIds = screen
+      .getAllByTestId('report-result-card')
+      .map(card => card.getAttribute('data-questionnaire-id'));
+    expect(secondIds).toEqual(['phq2', 'who5']);
+  });
+
+  it('shows the no-assessments empty state when no response matches a batch', () => {
+    const gadJul = makeQr(
+      'unmatched-gad',
+      'gad7',
+      '2026-07-15T10:00:00Z',
+      [{ name: 'Total', raw: 8 }],
+      10
+    );
+    mockUseReportResponses.mockReturnValue({
+      data: [gadJul],
+      isLoading: false
+    });
+    render(<ReportView />);
+
+    expect(
+      screen.getByTestId('report-empty-no-assessments')
+    ).toBeInTheDocument();
   });
 
   it('deduplicates multiple responses for the same questionnaire', () => {

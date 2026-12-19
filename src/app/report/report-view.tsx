@@ -79,6 +79,7 @@ function ReportGrid({
     responses,
     today,
     buckets,
+    studyResponses,
     stats,
     latestBatchByQuestionnaire,
     sortedBatches
@@ -87,7 +88,7 @@ function ReportGrid({
   if (!studyId || !study || !responses) return null;
 
   const prefix = (index: number) => t('report.batch_prefix', { index });
-  const latest = [...latestResponsesByQuestionnaire(responses)];
+  const latest = [...latestResponsesByQuestionnaire(studyResponses)];
   const jumpItems = latest.map(([questionnaireId]) => ({
     questionnaireId,
     title: titleMap.get(questionnaireId)?.title ?? questionnaireId.toUpperCase()
@@ -188,7 +189,15 @@ export default function ReportView() {
   const isGuest = !authState.isAuthenticated;
   const { data: progress } = useResearchProgress();
   const data = useReportData();
-  const { studyId, study, responses, today, loading, sortedBatches } = data;
+  const {
+    studyId,
+    study,
+    responses,
+    today,
+    loading,
+    sortedBatches,
+    studyResponses
+  } = data;
   const batchCount = sortedBatches.length;
   const studyTitle = study?.study.title;
 
@@ -199,10 +208,10 @@ export default function ReportView() {
       isGuest
         ? guestClaimDeadline({
             expiresAt: readAnonymousSessionExpiry(),
-            authored: (responses ?? []).map(response => response.authored)
+            authored: studyResponses.map(response => response.authored)
           })
         : null,
-    [isGuest, responses]
+    [isGuest, studyResponses]
   );
 
   if (loading) {
@@ -248,7 +257,7 @@ export default function ReportView() {
     );
   }
 
-  if (!responses || responses.length === 0) {
+  if (!responses || studyResponses.length === 0) {
     return (
       <PageLayout variant='wide'>
         <ReportAppBar

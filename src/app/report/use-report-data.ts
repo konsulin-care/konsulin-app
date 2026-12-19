@@ -53,6 +53,8 @@ export interface ReportData {
   today: string;
   /** De-duplicated responses keyed by batch id. */
   buckets: Map<string, QuestionnaireResponse[]>;
+  /** Flattened de-duplicated responses attributable to the study's batches. */
+  studyResponses: QuestionnaireResponse[];
   /** Participation statistics, or null before data resolves. */
   stats: ParticipationStats | null;
   /** Batch id of the newest response per questionnaire (trend anchor). */
@@ -156,6 +158,8 @@ export function useReportData(): ReportData {
     [study, responses]
   );
 
+  const studyResponses = useMemo(() => [...buckets.values()].flat(), [buckets]);
+
   const stats = useMemo(() => {
     if (!study || !responses) return null;
     return computeParticipationStats(study, responses, durationMap);
@@ -203,6 +207,7 @@ export function useReportData(): ReportData {
     isPatient,
     today,
     buckets,
+    studyResponses,
     stats,
     latestBatchByQuestionnaire,
     sortedBatches,
