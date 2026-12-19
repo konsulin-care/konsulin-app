@@ -5,11 +5,13 @@ import { useLocale } from '@/lib/locale';
 import { usePractitionerPhotos } from '@/services/api/practitioner-photos';
 import { useManageStudyCounts } from '@/services/api/research-counts';
 import type { ResearchStudyWithBatches } from '@/services/api/researcher';
+import { owesFinding } from '@/utils/fhir/researcher-study-status';
 import { readFindings, type StudyFinding } from '@/utils/fhir/study-findings';
 import { formatBatchDate } from '@/utils/format-batch-date';
 import type { ResearchStudy } from 'fhir/r4';
 import { useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
+import BatchIndexRail from './batch-index-rail';
 import BatchRow from './batch-row';
 import TimelineSummary from './timeline-summary';
 
@@ -23,6 +25,28 @@ export interface BatchTimelineProps {
 
 const META_CLASS = 'text-muted-foreground text-xs';
 const DATE_CLASS = META_CLASS;
+const GRID_CLASS = 'grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6';
+
+/**
+ * Picks the batch the feed opens by default: the open batch, else the batch
+ * that still owes a finding, else the first batch.
+ *
+ * @param study - Study with its batches.
+ * @param findings - Findings of the study.
+ * @param today - Reference date, yyyy-mm-dd.
+ * @returns The batch id to expand, or null when the study has no batches.
+ */
+function actionableBatchId(
+  study: ResearchStudyWithBatches,
+  findings: readonly StudyFinding[],
+  today: string
+): string | null {
+  const open = study.batches.find(b => b.start <= today && today <= b.end);
+  if (open) return open.id;
+  const owing = study.batches.find(b => owesFinding(b, findings, today));
+  if (owing) return owing.id;
+  return study.batches[0]?.id ?? null;
+}
 
 /**
  * Collects the author reference of every finding note, so the photo map can be
@@ -103,8 +127,11 @@ export default function BatchTimeline({
   today
 }: Readonly<BatchTimelineProps>) {
   const t = useTranslations('research');
-  const [openBatchId, setOpenBatchId] = useState<string | null>(null);
   const findings = useMemo(() => readFindings(study.study), [study.study]);
+  const [openBatchId, setOpenBatchId] = useState<string | null>(() =>
+    actionableBatchId(study, findings, today)
+  );
+  const [composerBatchId, setComposerBatchId] = useState<string | null>(null);
   const references = useMemo(
     () => readAuthorReferences(study.study),
     [study.study]
@@ -131,6 +158,17 @@ export default function BatchTimeline({
   }, [findings]);
   const legacy = findings.filter(finding => !finding.batchId);
 
+  /**
+   * Expands the selected batch, collapsing whichever batch was open before,
+   * and closes a composer that belonged to another batch.
+   *
+   * @param batchId - Batch the researcher selected.
+   */
+  const selectBatch = (batchId: string) => {
+    setOpenBatchId(batchId);
+    if (composerBatchId !== batchId) setComposerBatchId(null);
+  };
+
   return (
     <section
       data-testid='batch-timeline'
@@ -145,41 +183,56 @@ export default function BatchTimeline({
         participantCount={participantCount}
         responseCount={responseCount}
       />
-      <ol data-testid='timeline-batches' className='flex flex-col gap-3'>
-        {study.batches.map((batch, index) => (
-          <BatchRow
-            key={batch.id}
-            study={study}
-            batch={batch}
-            index={index}
-            today={today}
-            posts={byBatch.get(batch.id) ?? []}
-            counts={batchCounts.get(batch.id) ?? null}
-            authorPhotos={authorPhotos}
-            composerOpen={openBatchId === batch.id}
-            onComposerOpenChange={open =>
-              setOpenBatchId(open ? batch.id : null)
-            }
-          />
-        ))}
-      </ol>
-      {legacy.length > 0 ? (
-        <div data-testid='timeline-general' className='flex flex-col gap-2'>
-          <h3 className='text-foreground text-card-title-sm'>
-            {t('manage.general')}
-          </h3>
-          <ul className='flex flex-col gap-2'>
-            {legacy.map(finding => (
-              <li
-                key={`${finding.time}-${finding.text}`}
-                data-testid='timeline-legacy-finding'
-              >
-                <FindingBody finding={finding} />
-              </li>
+      <div className={GRID_CLASS}>
+        <div className='flex min-w-0 flex-col gap-4'>
+          <ol
+            data-testid='timeline-batches'
+            className='divide-border flex flex-col divide-y [&>li]:py-4'
+          >
+            {study.batches.map((batch, index) => (
+              <BatchRow
+                key={batch.id}
+                study={study}
+                batch={batch}
+                index={index}
+                today={today}
+                posts={byBatch.get(batch.id) ?? []}
+                counts={batchCounts.get(batch.id) ?? null}
+                authorPhotos={authorPhotos}
+                expanded={openBatchId === batch.id}
+                onToggle={() => selectBatch(batch.id)}
+                composerOpen={composerBatchId === batch.id}
+                onComposerOpenChange={open =>
+                  setComposerBatchId(open ? batch.id : null)
+                }
+              />
             ))}
-          </ul>
+          </ol>
+          {legacy.length > 0 ? (
+            <div data-testid='timeline-general' className='flex flex-col gap-2'>
+              <h3 className='text-foreground text-card-title-sm'>
+                {t('manage.general')}
+              </h3>
+              <ul className='flex flex-col gap-2'>
+                {legacy.map(finding => (
+                  <li
+                    key={`${finding.time}-${finding.text}`}
+                    data-testid='timeline-legacy-finding'
+                  >
+                    <FindingBody finding={finding} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </div>
-      ) : null}
+        <BatchIndexRail
+          batches={study.batches}
+          today={today}
+          openBatchId={openBatchId}
+          onSelect={selectBatch}
+        />
+      </div>
     </section>
   );
 }

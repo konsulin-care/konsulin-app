@@ -255,6 +255,12 @@ describe('BatchTimeline', () => {
     expect(rows[2]).toHaveAttribute('data-state', 'upcoming');
     expect(within(rows[2]).queryByTestId('batch-counts-error')).toBeNull();
 
+    expect(within(rows[0]).queryByTestId('batch-thread')).toBeNull();
+    expect(within(rows[0]).getByTestId('batch-preview')).toHaveTextContent(
+      'Second update'
+    );
+
+    fireEvent.click(within(rows[0]).getByTestId('batch-disclosure'));
     const thread = within(rows[0]).getByTestId('batch-thread');
     const bodies = within(thread).getAllByTestId('finding-post-body');
     expect(bodies.map(body => body.textContent)).toEqual([
@@ -294,40 +300,77 @@ describe('BatchTimeline', () => {
     );
   });
 
-  it('keeps every composer collapsed until its row prompt is opened, opening one while closing the other', () => {
+  it('opens the actionable batch by default and keeps at most one batch expanded when another is selected', () => {
+    render(<BatchTimeline study={makeStudy()} today={TODAY} />);
+
+    const rows = screen.getAllByTestId('batch-row');
+    const disclosure = (row: HTMLElement) =>
+      within(row).getByTestId('batch-disclosure');
+
+    expect(disclosure(rows[0])).toHaveAttribute('aria-expanded', 'false');
+    expect(disclosure(rows[1])).toHaveAttribute('aria-expanded', 'true');
+    expect(disclosure(rows[2])).toHaveAttribute('aria-expanded', 'false');
+    expect(within(rows[1]).getByTestId('composer-prompt')).toBeInTheDocument();
+
+    fireEvent.click(disclosure(rows[0]));
+
+    expect(disclosure(rows[0])).toHaveAttribute('aria-expanded', 'true');
+    expect(disclosure(rows[1])).toHaveAttribute('aria-expanded', 'false');
+    expect(within(rows[0]).getByTestId('batch-thread')).toBeInTheDocument();
+    expect(within(rows[1]).queryByTestId('composer-prompt')).toBeNull();
+  });
+
+  it('renders the index rail beside the feed in a two-column grid from lg and expands a batch from its entries', () => {
+    render(<BatchTimeline study={makeStudy()} today={TODAY} />);
+
+    const timeline = screen.getByTestId('batch-timeline');
+    const grid = timeline.querySelector(
+      '.lg\\:grid-cols-\\[minmax\\(0\\,1fr\\)_20rem\\]'
+    );
+    expect(grid).not.toBeNull();
+
+    const rail = screen.getByTestId('batch-index-rail');
+    expect(rail.className).toContain('lg:sticky');
+
+    const entries = within(rail).getAllByTestId('batch-index-entry');
+    expect(entries.map(entry => entry.getAttribute('data-batch-id'))).toEqual([
+      'batch-1',
+      'batch-2',
+      'batch-3'
+    ]);
+    expect(entries[0]).toHaveTextContent('Closed');
+    expect(entries[1]).toHaveTextContent('Open');
+    expect(entries[2]).toHaveTextContent('Upcoming');
+    expect(entries[1]).toHaveAttribute('data-active', 'true');
+
+    fireEvent.click(entries[0]);
+
+    const rows = screen.getAllByTestId('batch-row');
+    expect(within(rows[0]).getByTestId('batch-disclosure')).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
+    expect(entries[0]).toHaveAttribute('data-active', 'true');
+    expect(entries[1]).toHaveAttribute('data-active', 'false');
+  });
+
+  it('opens one composer at a time and closes it when the expanded batch changes', () => {
     render(<BatchTimeline study={makeStudy()} today={TODAY} />);
 
     const rows = screen.getAllByTestId('batch-row');
     expect(screen.queryAllByRole('textbox')).toHaveLength(0);
-
-    const prompts = screen.getAllByRole('button', {
-      name: /Post an update for this batch/
-    });
-    expect(prompts).toHaveLength(3);
-
-    fireEvent.click(
-      within(rows[0]).getByRole('button', {
-        name: /Post an update for this batch/
-      })
-    );
-    expect(within(rows[0]).getByRole('textbox')).toBeInTheDocument();
-    expect(within(rows[1]).queryByRole('textbox')).toBeNull();
 
     fireEvent.click(
       within(rows[1]).getByRole('button', {
         name: /Post an update for this batch/
       })
     );
-    expect(within(rows[0]).queryByRole('textbox')).toBeNull();
     expect(within(rows[1]).getByRole('textbox')).toBeInTheDocument();
 
-    fireEvent.click(
-      within(rows[2]).getByRole('button', {
-        name: /Post an update for this batch/
-      })
-    );
-    expect(within(rows[1]).queryByRole('textbox')).toBeNull();
-    expect(within(rows[2]).getByRole('textbox')).toBeInTheDocument();
+    fireEvent.click(within(rows[0]).getByTestId('batch-disclosure'));
+
+    expect(within(rows[1]).queryByTestId('composer-prompt')).toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
   });
 
   it('appends a new finding carrying the row completion count and shows it in the batch thread after success', () => {
@@ -337,6 +380,7 @@ describe('BatchTimeline', () => {
     );
 
     const row = screen.getAllByTestId('batch-row')[0];
+    fireEvent.click(within(row).getByTestId('batch-disclosure'));
     fireEvent.click(
       within(row).getByRole('button', {
         name: /Post an update for this batch/
