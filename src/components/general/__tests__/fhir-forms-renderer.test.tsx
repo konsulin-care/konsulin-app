@@ -8,7 +8,7 @@ import {
   screen,
   waitFor
 } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/i18n', async () => {
   const { createUseTranslationsMock } =
@@ -856,5 +856,76 @@ describe('FhirFormsRenderer - Kirim removal and FAB dirty state', () => {
         url: `${window.location.origin}/study?id=study-x&ref=p_pat-1`
       });
     });
+  });
+});
+
+describe('FhirFormsRenderer - auto-open submit drawer', () => {
+  beforeEach(() => {
+    setupBeforeEach();
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const renderPractitioner = (patientId = 'pat-1') =>
+    render(
+      <FabProvider>
+        <FhirFormsRenderer
+          questionnaire={mockQuestionnaire}
+          isAuthenticated
+          patientId={patientId}
+          role='Practitioner'
+          practitionerId='prac-1'
+        />
+      </FabProvider>
+    );
+
+  const changeForm = () => {
+    fireEvent.change(screen.getByTestId('mock-form-input'), {
+      target: { value: 'a' }
+    });
+  };
+
+  it('opens the submit drawer after the settle delay once required items are answered', () => {
+    renderPractitioner();
+    changeForm();
+    expect(screen.queryByTestId('mock-drawer')).not.toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+    expect(screen.getByTestId('mock-drawer')).toBeInTheDocument();
+  });
+
+  it('does not auto-open while required items are empty', () => {
+    vi.mocked(useRequiredValidation).mockReturnValue({
+      requiredItemEmpty: 2,
+      checkRequiredIsEmpty: vi.fn(),
+      invalidItems: { q1: { issue: [{ code: 'required' }] } }
+    } as any);
+    renderPractitioner();
+    changeForm();
+    act(() => {
+      vi.advanceTimersByTime(1200);
+    });
+    expect(screen.queryByTestId('mock-drawer')).not.toBeInTheDocument();
+  });
+
+  it('does not auto-open for a practitioner without patientId', () => {
+    renderPractitioner('');
+    changeForm();
+    act(() => {
+      vi.advanceTimersByTime(1200);
+    });
+    expect(screen.queryByTestId('mock-drawer')).not.toBeInTheDocument();
+  });
+
+  it('does not auto-open before any form interaction', () => {
+    renderPractitioner();
+    act(() => {
+      vi.advanceTimersByTime(1200);
+    });
+    expect(screen.queryByTestId('mock-drawer')).not.toBeInTheDocument();
   });
 });

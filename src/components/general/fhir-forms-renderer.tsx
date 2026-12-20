@@ -6,6 +6,7 @@ import type { DrawerCopy } from '@/constants/research-copy';
 import { MID_BATCH_MESSAGES } from '@/constants/research-copy';
 import { Roles } from '@/constants/roles';
 import { useFab } from '@/context/fabContext';
+import { useAutoAdvance } from '@/hooks/useAutoAdvance';
 import { useDraftAutoSave } from '@/hooks/useDraftAutoSave';
 import { useRequiredValidation } from '@/hooks/useRequiredValidation';
 import { useTranslations } from '@/i18n';
@@ -423,6 +424,18 @@ function FhirFormsRenderer(props: FhirFormsRendererProps) {
       setIsSubmitting(false);
     }
   };
+
+  const canAutoAdvance =
+    hasInteracted &&
+    requiredItemEmpty === 0 &&
+    !isBuilding &&
+    !(isAuthenticated && !patientId);
+
+  useAutoAdvance({
+    ready: canAutoAdvance,
+    resetKey: questionnaire.id,
+    onAdvance: () => setIsOpen(true)
+  });
 
   const drawerTitleText = (
     <div className='text-card-title mb-2'>{drawerCopy.title}</div>
