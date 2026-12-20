@@ -37,6 +37,14 @@ describe('Badge', () => {
     expect(badge.className).toContain('text-accent-foreground');
   });
 
+  it('renders the warning variant with the warning tint', () => {
+    render(<Badge variant='warning'>Warning</Badge>);
+
+    const badge = screen.getByText('Warning');
+    expect(badge.className).toContain('bg-warning-tint');
+    expect(badge.className).toContain('text-warning-deep');
+  });
+
   it('sizes to its content without wrapping', () => {
     render(<Badge>Pill</Badge>);
 

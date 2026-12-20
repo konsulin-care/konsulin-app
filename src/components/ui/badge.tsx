@@ -16,7 +16,8 @@ const badgeVariants = cva(
         outline: 'text-foreground',
         neutral: 'border-transparent bg-muted text-charcoal-700',
         accent: 'border-transparent bg-accent text-accent-foreground',
-        due: 'border-transparent bg-card text-foreground ring-1 ring-turquoise-deep'
+        due: 'border-transparent bg-card text-foreground ring-1 ring-turquoise-deep',
+        warning: 'border-warning-deep/30 bg-warning-tint text-warning-deep'
       }
     },
     defaultVariants: {

@@ -8,14 +8,13 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useTranslations } from '@/i18n';
-import { cn } from '@/lib/utils';
 import { Check, Copy, Mail } from 'lucide-react';
 
 /** Ethics review status of a study. */
 export type EthicsCode = 'applying' | 'approved' | 'exempt';
 
-/** Visual tone of the ethics badge. */
-type EthicsTone = 'warning' | 'success' | 'neutral';
+/** Badge variant used for the ethics status. */
+type EthicsVariant = 'warning' | 'accent' | 'neutral';
 
 export interface StudyRunByProps {
   group?: string;
@@ -29,21 +28,18 @@ export interface StudyRunByProps {
   goal?: ReactNode;
 }
 
-const TONE_CLASSES: Record<EthicsTone, string> = {
-  warning: 'border-warning-deep/30 bg-warning-tint text-warning-deep',
-  success: 'border-turquoise-deep/40 bg-accent text-charcoal-700',
-  neutral: 'border-border bg-muted text-charcoal-700'
-};
-
 /**
- * Maps an ethics code to its badge tone.
+ * Maps an ethics code to its badge variant and data-tone.
  * @param ethics - ethics code, or not-stated
- * @returns the tone used for the badge
+ * @returns the variant used for the badge and the data-tone value
  */
-function ethicsTone(ethics: StudyRunByProps['ethics']): EthicsTone {
-  if (ethics === 'applying') return 'warning';
-  if (ethics === 'approved') return 'success';
-  return 'neutral';
+function ethicsVariant(ethics: StudyRunByProps['ethics']): {
+  variant: EthicsVariant;
+  tone: string;
+} {
+  if (ethics === 'applying') return { variant: 'warning', tone: 'warning' };
+  if (ethics === 'approved') return { variant: 'accent', tone: 'success' };
+  return { variant: 'neutral', tone: 'neutral' };
 }
 
 /**
@@ -173,7 +169,7 @@ export function StudyRunBy({
     ethics === 'approved' && ethicsReference
       ? `${ethicsLabel} · ${ethicsReference}`
       : ethicsLabel;
-  const tone = ethicsTone(ethics);
+  const { variant, tone } = ethicsVariant(ethics);
 
   return (
     <Card data-testid='study-run-by' className='flex flex-col gap-4 p-4'>
@@ -208,7 +204,7 @@ export function StudyRunBy({
         <span className='text-muted-foreground text-xs'>
           {t('side_facts.ethics')}
         </span>
-        <Badge data-tone={tone} className={cn('w-fit', TONE_CLASSES[tone])}>
+        <Badge variant={variant} data-tone={tone} className='w-fit'>
           {ethicsText}
         </Badge>
       </div>

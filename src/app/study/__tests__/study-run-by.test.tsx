@@ -44,10 +44,12 @@ describe('StudyRunBy', () => {
     expect(screen.getByText('team@example.org')).toBeInTheDocument();
 
     const ethics = screen.getByText('Approval is being applied for');
-    expect(ethics.closest('[data-tone]')).toHaveAttribute(
-      'data-tone',
-      'warning'
-    );
+    const badge = ethics.closest('[data-tone]');
+    expect(badge).toHaveAttribute('data-tone', 'warning');
+    expect(badge?.className).toContain('border-warning-deep/30');
+    expect(badge?.className).toContain('bg-warning-tint');
+    expect(badge?.className).toContain('text-warning-deep');
+    expect(badge?.className).toContain('w-fit');
   });
 
   it('appends the reference only for approved ethics and shows not stated otherwise', () => {
@@ -65,6 +67,8 @@ describe('StudyRunBy', () => {
       'data-tone',
       'success'
     );
+    expect(approved.closest('[data-tone]')?.className).toContain('bg-accent');
+    expect(approved.closest('[data-tone]')?.className).toContain('w-fit');
     rerender(
       <StudyRunBy
         collaborators={[]}
@@ -81,6 +85,8 @@ describe('StudyRunBy', () => {
       'data-tone',
       'neutral'
     );
+    expect(exempt.closest('[data-tone]')?.className).toContain('bg-muted');
+    expect(exempt.closest('[data-tone]')?.className).toContain('w-fit');
     rerender(<StudyRunBy collaborators={[]} ethics='not-stated' />);
     const notStated = screen.getByText('Not stated');
     expect(notStated.closest('[data-tone]')).toHaveAttribute(
