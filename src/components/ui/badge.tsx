@@ -13,7 +13,10 @@ const badgeVariants = cva(
         secondary: 'border-transparent bg-accent text-accent-foreground',
         destructive:
           'border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80',
-        outline: 'text-foreground'
+        outline: 'text-foreground',
+        neutral: 'border-transparent bg-muted text-charcoal-700',
+        accent: 'border-transparent bg-accent text-accent-foreground',
+        due: 'border-transparent bg-card text-foreground ring-1 ring-turquoise-deep'
       }
     },
     defaultVariants: {
