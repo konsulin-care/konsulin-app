@@ -147,7 +147,9 @@ describe('BatchRow', () => {
       expectedPeriod('en-GB', new Date(2026, 1, 1), new Date(2026, 1, 28)),
       { normalizeWhitespace: false }
     );
-    expect(screen.getByTestId('batch-state-badge')).toHaveTextContent('Open');
+    const stateBadge = screen.getByTestId('batch-state-badge');
+    expect(stateBadge).toHaveTextContent('Open');
+    expect(stateBadge).toHaveClass('w-fit', 'bg-muted', 'text-charcoal-700');
     expect(screen.getByTestId('batch-counts')).toHaveTextContent(
       '7 responses · 5 finished'
     );
@@ -355,6 +357,7 @@ describe('BatchRow', () => {
     expect(screen.queryByTestId('batch-questionnaire-chip')).toBeNull();
     const control = screen.getByTestId('batch-questionnaire-count');
     expect(control).toHaveTextContent('3 questionnaires');
+    expect(control).toHaveClass('w-fit', 'bg-muted', 'text-charcoal-700');
     expect(control).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByTestId('batch-questionnaire-list')).toBeNull();
 

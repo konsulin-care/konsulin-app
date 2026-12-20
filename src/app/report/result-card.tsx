@@ -1,5 +1,6 @@
 'use client';
 
+import { Badge } from '@/components/ui/badge';
 import { useTranslations } from '@/i18n';
 import {
   interpret,
@@ -213,14 +214,11 @@ export function ResultCard({
       <div className='mb-3 flex flex-wrap items-center gap-2'>
         <h3 className='text-foreground text-card-title-sm'>{title}</h3>
         {trend.kind === 'baseline' && (
-          <span
-            data-testid='report-baseline-chip'
-            className='bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs font-semibold'
-          >
+          <Badge data-testid='report-baseline-chip' variant='neutral'>
             {baselineCompareLabel
               ? t('report.baseline_compare', { batch: baselineCompareLabel })
               : t('report.baseline')}
-          </span>
+          </Badge>
         )}
       </div>
 

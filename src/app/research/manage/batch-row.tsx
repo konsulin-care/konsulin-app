@@ -2,6 +2,7 @@
 
 import Avatar from '@/components/general/avatar';
 import FindingPost from '@/components/research/finding-post';
+import { Badge, badgeVariants } from '@/components/ui/badge';
 import { useTranslations } from '@/i18n';
 import { useLocale, type Locale } from '@/lib/locale';
 import { cn } from '@/lib/utils';
@@ -26,8 +27,6 @@ const STATE_KEY: Record<BatchState, string> = {
   upcoming: 'manage.batch_upcoming'
 };
 const META_CLASS = 'text-muted-foreground text-xs';
-const CHIP_CLASS =
-  'border-border bg-muted text-charcoal-700 rounded-full border px-2 py-0.5 text-xs';
 const INTERACTIVE_SELECTOR = 'button, input, textarea, select, a, label';
 
 /** Props of one manage-page batch row. */
@@ -92,7 +91,7 @@ function QuestionnaireCount({ batch }: Readonly<{ batch: ResearchBatch }>) {
         data-testid='batch-questionnaire-count'
         aria-expanded={open}
         onClick={() => setOpen(value => !value)}
-        className={cn(CHIP_CLASS, 'w-fit')}
+        className={cn(badgeVariants({ variant: 'neutral' }))}
       >
         {t(countKey(resolved.length, 'manage.questionnaires_count'), {
           count: resolved.length
@@ -233,13 +232,13 @@ export default function BatchRow({
         <span data-testid='batch-period' className={META_CLASS}>
           {period}
         </span>
-        <span
+        <Badge
           data-testid='batch-state-badge'
           data-state={state}
-          className={CHIP_CLASS}
+          variant='neutral'
         >
           {t(STATE_KEY[state])}
-        </span>
+        </Badge>
       </div>
       <p data-testid='batch-meta' className={META_CLASS}>
         {state === 'upcoming' ? (

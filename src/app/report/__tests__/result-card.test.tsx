@@ -269,6 +269,11 @@ describe('ResultCard', () => {
     expect(screen.getByTestId('report-baseline-chip')).toHaveTextContent(
       'Baseline · compared in Batch 2 (Sep)'
     );
+    expect(screen.getByTestId('report-baseline-chip')).toHaveClass(
+      'w-fit',
+      'bg-muted',
+      'text-charcoal-700'
+    );
 
     rerender(<ResultCard {...makeProps({ trend: { kind: 'baseline' } })} />);
 
