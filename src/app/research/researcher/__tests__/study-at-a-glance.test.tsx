@@ -66,7 +66,12 @@ describe('StudyStatusChip', () => {
     expect(chip).toHaveAttribute('data-status', 'finding-due');
     expect(chip).toHaveTextContent('Finding due');
     expect(chip).not.toHaveClass('bg-accent');
-    expect(chip).toHaveClass('bg-card', 'ring-1', 'ring-turquoise-deep');
+    expect(chip).toHaveClass(
+      'w-fit',
+      'bg-card',
+      'ring-1',
+      'ring-turquoise-deep'
+    );
   });
 
   it('shows the closing date for an open status', () => {

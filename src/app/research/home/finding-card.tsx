@@ -1,6 +1,7 @@
 'use client';
 
 import FindingPost from '@/components/research/finding-post';
+import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useTranslations } from '@/i18n';
 import { useLocale } from '@/lib/locale';
@@ -12,8 +13,6 @@ const CARD_CLASS =
   'border-border bg-card flex flex-col gap-3 rounded-lg border p-4';
 const META_CLASS = 'text-muted-foreground text-xs';
 const META_SEPARATOR = ' · ';
-const CHIP_CLASS =
-  'inline-flex w-fit items-center rounded-full px-2.5 py-0.5 text-xs font-medium';
 const JOIN_LINK_CLASS =
   'text-foreground text-sm font-medium underline underline-offset-4';
 
@@ -59,15 +58,13 @@ function CardHeader({ item }: Readonly<{ item: FindingsFeedItem }>) {
             {item.studyTitle}
           </Link>
         </h3>
-        <span
+        <Badge
           data-testid='finding-card-chip'
           data-state={locked ? 'locked' : 'joined'}
-          className={`${CHIP_CLASS} ${
-            locked ? 'bg-muted text-charcoal-700' : 'bg-accent text-foreground'
-          }`}
+          variant={locked ? 'neutral' : 'accent'}
         >
           {locked ? t('locked') : t('overview.shared')}
-        </span>
+        </Badge>
       </div>
       <p data-testid='finding-card-sponsor' className={META_CLASS}>
         {group}

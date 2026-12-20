@@ -5,6 +5,7 @@ import { BatchSegments } from '@/app/research/researcher/batch-segments';
 import StudyShareButton from '@/app/research/researcher/study-share-button';
 import { studyKind } from '@/app/study/study-facts';
 import type { OverviewStatus } from '@/app/study/study-overview';
+import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useTranslations } from '@/i18n';
 import { useLocale } from '@/lib/locale';
@@ -35,8 +36,6 @@ const CARD_CLASS =
   'border-border bg-card relative flex h-full flex-col gap-3 rounded-lg border p-4 transition-shadow hover:ring-2 hover:ring-turquoise-deep focus-within:ring-2 focus-within:ring-turquoise-deep';
 const META_CLASS = 'text-muted-foreground text-xs';
 const BODY_CLASS = 'text-charcoal-700 text-sm';
-const CHIP_CLASS =
-  'inline-flex w-fit items-center rounded-full px-2.5 py-0.5 text-xs font-medium';
 
 /** Signature of the research translator. */
 type Translate = (
@@ -90,15 +89,13 @@ function StatusChip({ status }: Readonly<{ status: OverviewStatus }>) {
   const t = useTranslations('research');
   const accent = status === 'needs_you' || status === 'open';
   return (
-    <span
+    <Badge
       data-testid='joined-card-status'
       data-status={status}
-      className={`${CHIP_CLASS} ${
-        accent ? 'bg-accent text-foreground' : 'bg-muted text-charcoal-700'
-      }`}
+      variant={accent ? 'accent' : 'neutral'}
     >
       {t(`overview.status_${status}`)}
-    </span>
+    </Badge>
   );
 }
 

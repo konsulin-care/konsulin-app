@@ -1,5 +1,6 @@
 'use client';
 
+import { Badge } from '@/components/ui/badge';
 import { useTranslations } from '@/i18n';
 import { useLocale } from '@/lib/locale';
 import type { ResearcherStudyStatus } from '@/utils/fhir/researcher-study-status';
@@ -10,12 +11,6 @@ export interface StudyStatusChipProps {
   /** Status derived by `researcherStudyStatus`. */
   status: ResearcherStudyStatus;
 }
-
-const CHIP_CLASS =
-  'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium';
-/** Outlined pill for an action the researcher owes: a ring, never a tint fill. */
-const DUE_CLASS = 'bg-card text-foreground ring-1 ring-turquoise-deep';
-const MUTED_CLASS = 'bg-muted text-charcoal-700';
 
 /**
  * Small pill showing whether a researcher study needs a finding, is open,
@@ -51,12 +46,12 @@ export function StudyStatusChip({ status }: Readonly<StudyStatusChipProps>) {
   })();
 
   return (
-    <span
+    <Badge
       data-testid='study-status-chip'
       data-status={status.kind}
-      className={`${CHIP_CLASS} ${isFindingDue ? DUE_CLASS : MUTED_CLASS}`}
+      variant={isFindingDue ? 'due' : 'neutral'}
     >
       {label}
-    </span>
+    </Badge>
   );
 }

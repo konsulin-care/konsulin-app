@@ -102,7 +102,8 @@ describe('JoinedStudyCard', () => {
       'Needs you'
     );
     expect(screen.getByTestId('joined-card-status')).toHaveClass(
-      'rounded-full'
+      'rounded-full',
+      'w-fit'
     );
     expect(screen.getByTestId('batch-segments')).toBeInTheDocument();
   });
