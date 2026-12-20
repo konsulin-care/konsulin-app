@@ -1,5 +1,5 @@
 /* eslint-disable max-lines */
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import type { QuestionnaireResponse } from 'fhir/r4';
 import type { Dispatch, ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -324,6 +324,32 @@ describe('ReportView', () => {
   it('hides the save card for patients', () => {
     render(<ReportView />);
     expect(screen.queryByTestId('report-save-card')).toBeNull();
+  });
+
+  it('guards leaving the report for guests but not for patients', () => {
+    const anchor = document.createElement('a');
+    anchor.setAttribute('href', '/studies');
+    document.body.appendChild(anchor);
+    /** Clicks the appended anchor outside the report's own markup. */
+    const clickAway = (): void => {
+      act(() => {
+        anchor.dispatchEvent(
+          new MouseEvent('click', { bubbles: true, cancelable: true })
+        );
+      });
+    };
+
+    const patient = render(<ReportView />);
+    clickAway();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    patient.unmount();
+
+    seedGuestMocks();
+    render(<ReportView />);
+    clickAway();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    anchor.remove();
   });
 
   it('renders one result card per questionnaire and no batch sections', () => {

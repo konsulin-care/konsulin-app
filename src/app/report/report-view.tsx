@@ -20,6 +20,7 @@ import { guestClaimDeadline } from '@/utils/guest-claim-deadline';
 import { ClipboardList, FileQuestion } from 'lucide-react';
 import { useMemo, type ReactNode } from 'react';
 
+import { GuestExitGuard } from './guest-exit-guard';
 import { ReportAppBar } from './report-app-bar';
 import { ReportFab } from './report-fab';
 import { ReportHero } from './report-hero';
@@ -200,6 +201,7 @@ export default function ReportView() {
   } = data;
   const batchCount = sortedBatches.length;
   const studyTitle = study?.study.title;
+  const nextBatch = getNextBatch(sortedBatches, today);
 
   // The guest claim window ends when the anonymous session token expires,
   // falling back to the earliest guest response plus 24 hours.
@@ -304,6 +306,13 @@ export default function ReportView() {
           />
         </div>
       </ContentWraper>
+
+      <GuestExitGuard
+        studyId={studyId}
+        nextBatch={nextBatch}
+        deadline={deadline}
+        enabled={isGuest}
+      />
 
       <ReportFab
         study={study}
