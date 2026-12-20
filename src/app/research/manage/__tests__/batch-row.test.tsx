@@ -277,8 +277,40 @@ describe('BatchRow', () => {
     const preview = screen.getByTestId('batch-preview');
     expect(preview).toHaveTextContent('Latest update body');
     expect(preview).toHaveTextContent('updated 2d ago');
-    expect(preview.className).toContain('line-clamp-1');
+    expect(preview.className).toContain('line-clamp-2');
+    expect(preview.className).toContain('batch-preview-mist');
     expect(screen.queryByTestId('batch-thread')).toBeNull();
+  });
+
+  it('keeps the mist class off the header, meta and questionnaire control of a collapsed row', () => {
+    renderRow({
+      batch: CLOSED_BATCH,
+      study: makeStudy(CLOSED_BATCH),
+      index: 0,
+      expanded: false,
+      posts: [post('Latest update body', '2026-02-08T12:00:00Z')]
+    });
+
+    for (const id of [
+      'batch-number',
+      'batch-period',
+      'batch-meta',
+      'batch-questionnaire-count'
+    ]) {
+      expect(screen.getByTestId(id).className).not.toContain(
+        'batch-preview-mist'
+      );
+    }
+  });
+
+  it('applies no mist class on a collapsed row without a preview', () => {
+    const { container } = renderRow({
+      expanded: false,
+      posts: [post('Hidden update', '2026-02-08T12:00:00Z')]
+    });
+
+    expect(screen.queryByTestId('batch-preview')).toBeNull();
+    expect(container.querySelector('.batch-preview-mist')).toBeNull();
   });
 
   it('renders no preview line for a collapsed upcoming batch', () => {

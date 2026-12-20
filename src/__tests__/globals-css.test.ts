@@ -39,6 +39,16 @@ describe('globals.css', () => {
     }
   });
 
+  it('dissolves the lower half of the batch preview through a mist mask', () => {
+    const css = readGlobals();
+
+    const mistBlock = css.match(/\.batch-preview-mist\s*{([\s\S]*?)\n}/);
+    expect(mistBlock).not.toBeNull();
+    expect(mistBlock?.[1]).toContain(
+      'mask-image: linear-gradient(to bottom, #000 50%, transparent 100%)'
+    );
+  });
+
   it('reserves a 72px shell offset from md and 240px from lg', () => {
     const css = readGlobals();
 

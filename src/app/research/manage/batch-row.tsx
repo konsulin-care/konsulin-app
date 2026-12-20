@@ -275,7 +275,7 @@ export default function BatchRow({
       {!expanded && state === 'closed' && latest ? (
         <p
           data-testid='batch-preview'
-          className='text-charcoal-700 line-clamp-1 text-sm'
+          className='text-charcoal-700 batch-preview-mist line-clamp-2 text-sm'
         >
           {preview ?? latest.text}{' '}
           <span className={META_CLASS}>

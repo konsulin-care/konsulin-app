@@ -203,6 +203,12 @@ html {
   --fade-right: var(--fade);
 }
 
+/* Teaser text that dissolves toward its lower half, hinting at hidden
+   content below the fold. */
+.batch-preview-mist {
+  mask-image: linear-gradient(to bottom, #000 50%, transparent 100%);
+}
+
 @layer components {
   .card {
     @apply rounded-lg border p-4;
