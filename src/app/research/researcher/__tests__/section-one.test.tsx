@@ -99,6 +99,9 @@ describe('AtAGlance', () => {
 
     const summary = screen.getByTestId('glance-summary');
     expect(summary).toHaveTextContent('2 batches open. 1 finding to write.');
+    expect(summary).toHaveTextContent(
+      `Closing next: Study study-a, Batch 2 · closes ${formatBatchDate('2026-02-28', 'id')} (18 days left).`
+    );
     expect(summary).toHaveClass('sr-only');
     const thisWeek = screen.getByTestId('glance-this-week');
     expect(thisWeek).toHaveTextContent('This week11 responses');
@@ -138,7 +141,7 @@ describe('AtAGlance', () => {
     expect(within(tile).queryByTestId('glance-delta')).not.toBeInTheDocument();
   });
 
-  it('shows the owed count, oldest batch and a manage link in the findings cell', () => {
+  it('renders findings as a quiet cell with a due pill and oldest study title', () => {
     mockUseResponseTrend.mockReturnValue({ thisWeek: 4, lastWeek: 6 });
 
     const studies = [
@@ -157,16 +160,19 @@ describe('AtAGlance', () => {
 
     const tile = screen.getByTestId('glance-findings');
     expect(tile).toHaveTextContent('Findings to write2');
-    expect(tile).toHaveTextContent(
-      `Oldest: Batch 1, closed ${formatBatchDate('2026-01-15', 'id')}`
-    );
     expect(tile).toHaveAttribute('data-status', 'due');
-    expect(tile).toHaveClass('bg-accent');
-    expect(tile).toHaveClass('ring-2');
-    expect(within(tile).getByRole('link')).toHaveAttribute(
-      'href',
-      '/research/manage?id=study-b'
+    expect(tile).not.toHaveClass('bg-accent');
+    expect(tile).not.toHaveClass('ring-2');
+    const pill = within(tile).getByTestId('study-status-chip');
+    expect(pill).toHaveTextContent('Finding due');
+    expect(pill).toHaveClass('ring-1', 'ring-turquoise-deep');
+    expect(within(tile).getByTestId('glance-study-title')).toHaveTextContent(
+      'Oldest: Study study-b'
     );
+    expect(tile).toHaveTextContent(
+      `Batch 1 · closed ${formatBatchDate('2026-01-15', 'id')}`
+    );
+    expect(within(tile).queryByRole('link')).not.toBeInTheDocument();
     expect(screen.getByTestId('glance-this-week')).not.toHaveClass('bg-accent');
     expect(screen.getByTestId('glance-closing-next')).not.toHaveClass(
       'bg-accent'

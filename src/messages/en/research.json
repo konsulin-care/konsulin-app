@@ -527,6 +527,8 @@
     "summary_due": "{count} findings to write.",
     "summary_due_one": "1 finding to write.",
     "summary_clear": "No findings to write.",
+    "summary_closing": "Closing next: {detail} ({value}).",
+    "summary_closing_none": "Nothing open.",
     "this_week": "This week",
     "responses": "{count} responses",
     "responses_one": "{count} response",
@@ -539,14 +541,14 @@
     "no_responses": "No responses yet",
     "closing_next": "Closing next",
     "batch_closes": "Batch {index} · closes {date}",
-    "write_finding": "Write finding",
     "days_left": "{count} days left",
     "days_left_one": "1 day left",
     "closes_today": "Closes today",
     "nothing_open": "Nothing open",
     "next_opens": "Batch {index} opens {date}",
     "findings_to_write": "Findings to write",
-    "oldest": "Oldest: Batch {index}, closed {date}",
+    "oldest_title": "Oldest: {title}",
+    "oldest_batch": "Batch {index} · closed {date}",
     "all_caught_up": "All caught up"
   }
 }

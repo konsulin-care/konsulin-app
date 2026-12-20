@@ -1,6 +1,5 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useTranslations } from '@/i18n';
 import { useLocale } from '@/lib/locale';
@@ -18,8 +17,8 @@ import {
 } from '@/utils/fhir/researcher-glance';
 import { formatBatchDate } from '@/utils/format-batch-date';
 import { localDateOf } from '@/utils/local-date';
-import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { StudyStatusChip } from './study-status-chip';
 
 /** Props of the researcher home at-a-glance card. */
 export interface AtAGlanceProps {
@@ -141,9 +140,8 @@ function closingLines(
 
 /** Value text for the closing-next tile. */
 function closingValueText(closing: ClosingNext | null, t: Translate): string {
-  if (closing === null || !('daysLeft' in closing)) {
+  if (closing === null || !('daysLeft' in closing))
     return t('glance.nothing_open');
-  }
   if (closing.daysLeft === 0) return t('glance.closes_today');
   return t(pluralKey('glance.days_left', closing.daysLeft), {
     count: closing.daysLeft
@@ -166,31 +164,22 @@ function StudyLines({ lines }: Readonly<{ lines: StudyLinesData }>) {
   );
 }
 
-/** Builds the sub-line for the findings-to-write tile. */
-function findingsSubline(
-  owed: FindingsToWrite,
+/** Builds the oldest-study title and closed-batch lines for the findings tile. */
+function findingsLines(
+  oldest: NonNullable<FindingsToWrite['oldest']>,
   locale: ReturnType<typeof useLocale>,
   t: Translate
-): string {
-  if (owed.count === 0 || owed.oldest === undefined) {
-    return t('glance.all_caught_up');
-  }
-  return t('glance.oldest', {
-    index: owed.oldest.batchIndex,
-    date: formatBatchDate(owed.oldest.closedOn, locale)
-  });
+): StudyLinesData {
+  return {
+    title: t('glance.oldest_title', { title: oldest.title }),
+    meta: t('glance.oldest_batch', {
+      index: oldest.batchIndex,
+      date: formatBatchDate(oldest.closedOn, locale)
+    })
+  };
 }
 
-/** One quiet metric cell in the at-a-glance strip. */
-function Stat({
-  testId,
-  label,
-  value,
-  subline,
-  muted,
-  delta,
-  sparkline
-}: Readonly<{
+interface StatProps {
   testId: string;
   label: string;
   value: ReactNode;
@@ -198,22 +187,30 @@ function Stat({
   muted?: boolean;
   delta?: TrendDelta;
   sparkline?: ReactNode;
-}>) {
-  const valueClass = muted
+  status?: 'due' | 'clear';
+}
+
+/** One quiet metric cell in the at-a-glance strip. */
+function Stat(props: Readonly<StatProps>) {
+  const valueClass = props.muted
     ? 'text-muted-foreground text-metric tabular-nums'
     : 'text-foreground text-metric tabular-nums';
   return (
-    <div data-testid={testId} className='flex flex-col gap-1 p-4'>
+    <div
+      data-testid={props.testId}
+      data-status={props.status}
+      className='flex flex-col gap-1 p-4'
+    >
       <span className='text-muted-foreground text-xs font-bold tracking-wide uppercase'>
-        {label}
+        {props.label}
       </span>
-      <span data-testid={`${testId}-value`} className={valueClass}>
-        {value}
-        {delta === undefined ? null : <DeltaMarker delta={delta} />}
+      <span data-testid={`${props.testId}-value`} className={valueClass}>
+        {props.value}
+        {props.delta === undefined ? null : <DeltaMarker delta={props.delta} />}
       </span>
-      {sparkline === undefined ? null : sparkline}
-      {subline === undefined ? null : (
-        <span className='text-charcoal-600 text-sm'>{subline}</span>
+      {props.sparkline === undefined ? null : props.sparkline}
+      {props.subline === undefined ? null : (
+        <span className='text-charcoal-600 text-sm'>{props.subline}</span>
       )}
     </div>
   );
@@ -276,9 +273,7 @@ export default function AtAGlance({
   const openBatches = openBatchCount(studies, reference);
   const owed = findingsToWrite(studies, reference);
   const closing = closingNext(studies, reference);
-  const studyIds = studies.flatMap(({ study }) =>
-    study.id === undefined || study.id === '' ? [] : [study.id]
-  );
+  const studyIds = studies.flatMap(({ study }) => (study.id ? [study.id] : []));
   const trend = useResponseTrend(studyIds, reference);
 
   const openSummary = t(pluralKey('glance.summary_open', openBatches), {
@@ -290,8 +285,16 @@ export default function AtAGlance({
       : t(pluralKey('glance.summary_due', owed.count), {
           count: owed.count
         });
-  const due = owed.count > 0;
   const closingValue = closingValueText(closing, t);
+  const closingLinesData =
+    closing === null ? null : closingLines(closing, studies, locale, t);
+  const closingSummaryText =
+    closingLinesData === null
+      ? t('glance.summary_closing_none')
+      : t('glance.summary_closing', {
+          detail: `${closingLinesData.title}, ${closingLinesData.meta}`,
+          value: closingValue
+        });
 
   return (
     <section
@@ -305,38 +308,35 @@ export default function AtAGlance({
         value={closingValue}
         muted={closing === null || !('daysLeft' in closing)}
         subline={
-          closing === null ? undefined : (
-            <StudyLines lines={closingLines(closing, studies, locale, t)} />
+          closingLinesData === null ? undefined : (
+            <StudyLines lines={closingLinesData} />
           )
         }
       />
-      <div
-        data-testid='glance-findings'
-        data-status={due ? 'due' : 'clear'}
-        className={[
-          'flex flex-col gap-2 p-4',
-          due ? 'bg-accent ring-turquoise-deep ring-2' : ''
-        ].join(' ')}
-      >
-        <span className='text-muted-foreground text-xs font-bold tracking-wide uppercase'>
-          {t('glance.findings_to_write')}
-        </span>
-        <span className='text-foreground text-metric tabular-nums'>
-          {owed.count}
-        </span>
-        <span className='text-charcoal-600 text-sm'>
-          {findingsSubline(owed, locale, t)}
-        </span>
-        {owed.oldest === undefined ? null : (
-          <Button asChild variant='action' className='self-start'>
-            <Link href={`/research/manage?id=${owed.oldest.studyId}`}>
-              {t('glance.write_finding')}
-            </Link>
-          </Button>
-        )}
-      </div>
+      <Stat
+        testId='glance-findings'
+        label={t('glance.findings_to_write')}
+        value={owed.count}
+        muted={owed.count === 0}
+        status={owed.count > 0 ? 'due' : 'clear'}
+        subline={
+          owed.oldest === undefined ? (
+            t('glance.all_caught_up')
+          ) : (
+            <span className='flex flex-col gap-2'>
+              <StudyStatusChip
+                status={{
+                  kind: 'finding-due',
+                  batchIndex: owed.oldest.batchIndex
+                }}
+              />
+              <StudyLines lines={findingsLines(owed.oldest, locale, t)} />
+            </span>
+          )
+        }
+      />
       <p data-testid='glance-summary' className='sr-only'>
-        {openSummary} {dueSummary}
+        {openSummary} {dueSummary} {closingSummaryText}
       </p>
     </section>
   );

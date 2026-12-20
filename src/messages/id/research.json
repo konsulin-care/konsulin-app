@@ -527,6 +527,8 @@
     "summary_due": "{count} temuan perlu ditulis.",
     "summary_due_one": "1 temuan perlu ditulis.",
     "summary_clear": "Tidak ada temuan yang perlu ditulis.",
+    "summary_closing": "Segera ditutup: {detail} ({value}).",
+    "summary_closing_none": "Tidak ada yang terbuka.",
     "this_week": "Minggu ini",
     "responses": "{count} respons",
     "responses_one": "{count} respons",
@@ -539,14 +541,14 @@
     "no_responses": "Belum ada respons",
     "closing_next": "Segera ditutup",
     "batch_closes": "Batch {index} · tutup {date}",
-    "write_finding": "Tulis temuan",
     "days_left": "{count} hari lagi",
     "days_left_one": "1 hari lagi",
     "closes_today": "Tutup hari ini",
     "nothing_open": "Tidak ada yang terbuka",
     "next_opens": "Batch {index} dibuka {date}",
     "findings_to_write": "Temuan untuk ditulis",
-    "oldest": "Tertua: Batch {index}, ditutup {date}",
+    "oldest_title": "Tertua: {title}",
+    "oldest_batch": "Batch {index} · ditutup {date}",
     "all_caught_up": "Semua sudah ditulis"
   }
 }
