@@ -167,7 +167,7 @@ function RecordCardFooter({
 }>) {
   return (
     <div className='flex items-center justify-between'>
-      <Badge className='bg-accent text-accent-foreground rounded-full px-[10px] py-[4px] text-xs'>
+      <Badge variant='accent'>
         {typeMappings[recordType]?.text ?? recordType}
       </Badge>
       <div className='text-muted-foreground text-xs'>{formattedDate}</div>

@@ -58,6 +58,22 @@ function makeRecord(overrides: Partial<IRecord> = {}): IRecord {
   };
 }
 
+describe('RecordCard type badge', () => {
+  it('renders the record type as an accent pill with w-fit', () => {
+    render(
+      <RecordCard record={makeRecord({ type: 'Condition', id: 'cond-1' })} />
+    );
+    const badge = screen.getByText('Condition');
+    expect(badge.className).toContain('bg-accent');
+    expect(badge.className).toContain('text-accent-foreground');
+    expect(badge.className).toContain('w-fit');
+    expect(badge.className).toContain('rounded-full');
+    expect(badge.className).toContain('font-semibold');
+    expect(badge.className).not.toContain('px-[10px]');
+    expect(badge.className).not.toContain('py-[4px]');
+  });
+});
+
 describe('RecordCard icon mapping', () => {
   it('renders HeartPulse for QuestionnaireResponse (assessment)', () => {
     render(

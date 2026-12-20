@@ -423,6 +423,9 @@ describe('AssessmentsList', () => {
       const badge = screen.getByText('Search: depression');
       expect(badge.className).toContain('bg-accent');
       expect(badge.className).toContain('text-accent-foreground');
+      expect(badge.className).toContain('w-fit');
+      expect(badge.className).toContain('ring-1');
+      expect(badge.className).toContain('ring-turquoise-deep');
       expect(badge.className).not.toContain('bg-secondary');
       expect(badge.className).not.toContain('text-white');
     });
@@ -449,6 +452,9 @@ describe('AssessmentsList', () => {
       const badge = screen.getByText('physical-health');
       expect(badge.className).toContain('bg-accent');
       expect(badge.className).toContain('text-accent-foreground');
+      expect(badge.className).toContain('w-fit');
+      expect(badge.className).toContain('ring-1');
+      expect(badge.className).toContain('ring-turquoise-deep');
       expect(badge.className).not.toContain('bg-secondary');
       expect(badge.className).not.toContain('text-white');
     });

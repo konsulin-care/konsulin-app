@@ -5,6 +5,7 @@ import ContentWraper from '@/components/general/content-wraper';
 import EmptyState from '@/components/general/empty-state';
 import PageLayout from '@/components/page-layout';
 import { ResearchQuote } from '@/components/research-quote';
+import { Badge } from '@/components/ui/badge';
 import { InputWithIcon } from '@/components/ui/input-with-icon';
 import { useAuth } from '@/context/auth/authContext';
 import { useTranslations } from '@/i18n';
@@ -265,9 +266,10 @@ export default function AssessmentsList() {
         {hasActiveFilters && (
           <div className='flex flex-wrap items-center gap-2 px-4 pt-2'>
             {filters.categories.map(cat => (
-              <span
+              <Badge
                 key={cat}
-                className='bg-accent text-accent-foreground ring-turquoise-deep flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium ring-1'
+                variant='accent'
+                className='ring-turquoise-deep flex items-center gap-1 ring-1'
               >
                 {cat}
                 <button
@@ -278,11 +280,14 @@ export default function AssessmentsList() {
                 >
                   <X size={12} />
                 </button>
-              </span>
+              </Badge>
             ))}
 
             {searchTerm && (
-              <span className='bg-accent text-accent-foreground ring-turquoise-deep flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium ring-1'>
+              <Badge
+                variant='accent'
+                className='ring-turquoise-deep flex items-center gap-1 ring-1'
+              >
                 {searchBadge}
                 <button
                   type='button'
@@ -292,7 +297,7 @@ export default function AssessmentsList() {
                 >
                   <X size={12} />
                 </button>
-              </span>
+              </Badge>
             )}
 
             <button
