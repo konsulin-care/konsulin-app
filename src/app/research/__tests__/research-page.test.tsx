@@ -9,7 +9,7 @@ vi.mock('@/i18n', async () => {
 import { wrapper } from '@/__tests__/react-test-utils';
 import type { ParticipantHomeData } from '@/app/research/home/use-participant-home';
 import type { FabAction } from '@/context/fabContext';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ResearchPage from '../research-page';
 import {
@@ -330,7 +330,16 @@ describe('ResearchPage', () => {
 
     expect(screen.getByTestId('researcher-home')).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(screen.getByText('Mental Health Survey')).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('at-a-glance')).getByText(
+        'Mental Health Survey'
+      )
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('researcher-studies')).getByText(
+        'Mental Health Survey'
+      )
+    ).toBeInTheDocument();
     expect(screen.queryByTestId('research-carousel')).toBeNull();
   });
 
