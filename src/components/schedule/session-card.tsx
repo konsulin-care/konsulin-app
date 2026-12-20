@@ -1,6 +1,7 @@
 'use client';
 
 import Avatar from '@/components/general/avatar';
+import { Badge } from '@/components/ui/badge';
 import { useTranslations } from '@/i18n';
 import type { MergedSession } from '@/types/appointment';
 import { generateAvatarPlaceholder, mergeNames } from '@/utils/helper';
@@ -53,11 +54,7 @@ export default function SessionCard({
           {sessionStartTime} - {sessionDate}
         </div>
         <div className='flex items-center gap-2'>
-          {isProcessing && (
-            <span className='bg-muted text-foreground rounded-full px-2 py-0.5 text-xs font-medium'>
-              {t('processing')}
-            </span>
-          )}
+          {isProcessing && <Badge variant='neutral'>{t('processing')}</Badge>}
           {locationName && (
             <div className='text-xs text-[hsla(220,9%,19%,0.5)]'>
               {locationName}

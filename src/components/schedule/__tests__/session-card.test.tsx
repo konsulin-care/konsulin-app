@@ -78,7 +78,11 @@ describe('SessionCard', () => {
     render(
       <SessionCard session={{ ...baseSession, appointmentStatus: 'pending' }} />
     );
-    expect(screen.getByText('Processing')).toBeDefined();
+    const pill = screen.getByText('Processing');
+    expect(pill).toBeDefined();
+    expect(pill.className).toContain('w-fit');
+    expect(pill.className).toContain('bg-muted');
+    expect(pill.className).toContain('rounded-full');
   });
 
   it('renders the Processing pill for proposed appointments', () => {
@@ -87,7 +91,9 @@ describe('SessionCard', () => {
         session={{ ...baseSession, appointmentStatus: 'proposed' }}
       />
     );
-    expect(screen.getByText('Processing')).toBeDefined();
+    const pill = screen.getByText('Processing');
+    expect(pill).toBeDefined();
+    expect(pill.className).toContain('w-fit');
   });
 
   it('does not render the Processing pill for booked appointments', () => {

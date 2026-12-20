@@ -133,7 +133,7 @@ export default function SchedulePageShell<T extends { appointmentId: string }>({
 
         <div className='mb-4 flex gap-4'>
           {sessionsFilter.start_date && sessionsFilter.end_date && (
-            <Badge className='bg-accent text-accent-foreground ring-turquoise-deep mt-4 rounded-md px-4 py-[3px] font-normal ring-1'>
+            <Badge variant='accent' className='ring-turquoise-deep mt-4 ring-1'>
               {format.dateTimeRange(
                 sessionsFilter.start_date,
                 sessionsFilter.end_date,
@@ -142,7 +142,7 @@ export default function SchedulePageShell<T extends { appointmentId: string }>({
             </Badge>
           )}
           {sessionsFilter.start_time && sessionsFilter.end_time && (
-            <Badge className='bg-accent text-accent-foreground ring-turquoise-deep mt-4 rounded-md px-4 py-[3px] font-normal ring-1'>
+            <Badge variant='accent' className='ring-turquoise-deep mt-4 ring-1'>
               {t('time_range', {
                 start: sessionsFilter.start_time,
                 end: sessionsFilter.end_time

@@ -124,20 +124,6 @@ vi.mock('@/components/ui/skeleton', () => ({
   )
 }));
 
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({
-    children,
-    className
-  }: {
-    children: ReactNode;
-    className?: string;
-  }) => (
-    <span data-testid='mock-badge' className={className}>
-      {children}
-    </span>
-  )
-}));
-
 function createWrapper(queryClient: QueryClient) {
   const Wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
@@ -379,7 +365,12 @@ describe('SchedulePageShell - range labels', () => {
 
     renderShell({ start_date: start, end_date: end });
 
-    expect(screen.getByText(expectedDateRange('id', start, end))).toBeDefined();
+    const label = screen.getByText(expectedDateRange('id', start, end));
+    expect(label).toBeDefined();
+    expect(label.className).toContain('w-fit');
+    expect(label.className).toContain('rounded-full');
+    expect(label.className).toContain('bg-accent');
+    expect(label.className).toContain('ring-turquoise-deep');
   });
 
   it('renders the custom time range as a single formatted label', () => {
@@ -389,6 +380,17 @@ describe('SchedulePageShell - range labels', () => {
     fireEvent.click(screen.getByText('Back'));
 
     expect(screen.getByText('Custom : 00:00 - 23:59')).toBeDefined();
+  });
+
+  it('renders the time range as a rounded accent pill', () => {
+    renderShell({ start_time: '09:00', end_time: '17:00' });
+
+    const pill = screen.getByText('09:00 - 17:00');
+    expect(pill).toBeDefined();
+    expect(pill.className).toContain('w-fit');
+    expect(pill.className).toContain('rounded-full');
+    expect(pill.className).toContain('bg-accent');
+    expect(pill.className).toContain('ring-turquoise-deep');
   });
 });
 
