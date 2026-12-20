@@ -130,7 +130,9 @@ describe('ScheduleDetail', () => {
 
   it('renders the Processing pill for pending appointments', () => {
     renderDetail(pendingAppointment);
-    expect(screen.getByText('Processing')).toBeDefined();
+    const pill = screen.getByText('Processing');
+    expect(pill).toBeDefined();
+    expect(pill).toHaveClass('bg-muted', 'text-charcoal-700', 'w-fit');
   });
 
   it('renders the Processing pill for proposed appointments', () => {

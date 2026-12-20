@@ -6,6 +6,7 @@ import Avatar from '@/components/general/avatar';
 import { ResearchQuote } from '@/components/research-quote';
 import { useScheduleFilter } from '@/components/shared/hooks/useScheduleFilter';
 import SchedulePageShell from '@/components/shared/schedule-page-shell';
+import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/context/auth/authContext';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useTranslations } from '@/i18n';
@@ -34,11 +35,7 @@ function isProcessingStatus(status: string | null): boolean {
 /** Pill shown while a proposed/pending appointment awaits payment. */
 function ProcessingPill() {
   const t = useTranslations('common');
-  return (
-    <span className='bg-muted text-foreground rounded-full px-2 py-0.5 text-xs font-medium'>
-      {t('processing')}
-    </span>
-  );
+  return <Badge variant='neutral'>{t('processing')}</Badge>;
 }
 
 /** Session type label with a plain "Session" fallback when the type is absent. */

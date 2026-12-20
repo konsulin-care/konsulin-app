@@ -11,6 +11,7 @@ import Avatar from '@/components/general/avatar';
 import ContentWraper from '@/components/general/content-wraper';
 import EmptyState from '@/components/general/empty-state';
 import { LoadingSpinnerIcon } from '@/components/icons';
+import { Badge } from '@/components/ui/badge';
 import { useTranslations } from '@/i18n';
 import { useAppointment } from '@/services/hooks/useAppointment';
 import { generateAvatarPlaceholder, mergeNames } from '@/utils/helper';
@@ -74,11 +75,7 @@ function SessionDetailInfo({
             {t('schedule.detail_session')}
           </span>
         </div>
-        {isProcessing && (
-          <span className='bg-muted text-foreground rounded-full px-2 py-0.5 text-xs font-medium'>
-            {t('processing')}
-          </span>
-        )}
+        {isProcessing && <Badge variant='neutral'>{t('processing')}</Badge>}
       </div>
       <div className='mt-4 flex flex-col space-y-2'>
         <div className='flex justify-between text-[12px]'>
