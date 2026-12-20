@@ -362,6 +362,10 @@
     "save_benefit_reminder": "Dapatkan pengingat saat batch berikutnya dibuka",
     "save_within": "Simpan dalam",
     "save_expired": "Batas waktu penyimpanan telah lewat. Jawaban Anda tetap dihitung untuk studi, tetapi tidak lagi dapat ditautkan ke Anda.",
+    "guard_title": "Simpan laporan Anda sebelum pergi?",
+    "guard_body": "Jawaban Anda tetap dihitung dalam studi, tetapi laporan ini hanya dapat ditautkan kepada Anda selama masa simpan masih terbuka.",
+    "guard_save": "Simpan laporan saya",
+    "guard_leave": "Keluar tanpa menyimpan",
     "jump_label": "Lompat ke kuesioner"
   },
   "schedule": {

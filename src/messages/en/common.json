@@ -362,6 +362,10 @@
     "save_benefit_reminder": "Get reminded when the next batch opens",
     "save_within": "Save within",
     "save_expired": "The save window has closed. Your answers still count toward the study but can no longer be linked to you.",
+    "guard_title": "Save your report before you go?",
+    "guard_body": "Your answers still count toward the study, but this report can only be linked to you while the save window is open.",
+    "guard_save": "Save my report",
+    "guard_leave": "Leave without saving",
     "jump_label": "Jump to a questionnaire"
   },
   "schedule": {
