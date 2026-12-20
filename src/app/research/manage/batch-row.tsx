@@ -14,7 +14,7 @@ import { formatBatchDate } from '@/utils/format-batch-date';
 import { formatRelativeTime } from '@/utils/format-relative-time';
 import { differenceInCalendarDays, parseISO } from 'date-fns';
 import { ChevronDown } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type MouseEvent } from 'react';
 import BatchFindingComposer from './batch-finding-composer';
 
 /** State of one batch relative to the reference date. */
@@ -28,6 +28,7 @@ const STATE_KEY: Record<BatchState, string> = {
 const META_CLASS = 'text-muted-foreground text-xs';
 const CHIP_CLASS =
   'border-border bg-muted text-charcoal-700 rounded-full border px-2 py-0.5 text-xs';
+const INTERACTIVE_SELECTOR = 'button, input, textarea, select, a, label';
 
 /** Props of one manage-page batch row. */
 export interface BatchRowProps {
@@ -157,34 +158,21 @@ function PostItem({
   );
 }
 
-/** One-line preview of the latest update on a collapsed closed batch. */
-function PreviewLine({
-  post,
-  preview,
-  locale
-}: Readonly<{ post: StudyFinding; preview?: string; locale: Locale }>) {
-  const t = useTranslations('research');
-  return (
-    <p
-      data-testid='batch-preview'
-      className='text-charcoal-700 line-clamp-1 text-sm'
-    >
-      {preview ?? post.text}{' '}
-      <span className={META_CLASS}>
-        ·{' '}
-        {t('manage.last_update', {
-          time: formatRelativeTime(post.time, locale)
-        })}
-      </span>
-    </p>
-  );
+/** Tells whether a click on the row must not toggle the batch. */
+function blocksRowToggle(event: MouseEvent<HTMLLIElement>): boolean {
+  const insideInteractive =
+    event.target instanceof Element &&
+    event.target.closest(INTERACTIVE_SELECTOR) !== null;
+  return insideInteractive || Boolean(window.getSelection()?.toString());
 }
 
 /**
  * One manage-page batch row of the thread feed: a compact header line, the meta
- * line, the questionnaire count control, then either the expanded thread with
- * its composer or a latest-update preview for a collapsed closed batch, with
- * the disclosure control centered under the content.
+ * line, the questionnaire count control, then the expanded thread with its
+ * composer or the latest-update preview for a collapsed closed batch, with the
+ * disclosure control centered under the content. A collapsed row toggles from
+ * any click outside an interactive descendant or a text selection; an expanded
+ * row toggles from the disclosure control only.
  *
  * @param props - Study, batch, posts, counts, photos, composer and accordion state.
  * @returns The batch row element.
@@ -222,12 +210,18 @@ export default function BatchRow({
     year: 'numeric'
   }).formatRange(parseISO(batch.start), parseISO(batch.end));
 
+  const handleRowClick = (event: MouseEvent<HTMLLIElement>) => {
+    if (expanded || blocksRowToggle(event)) return;
+    onToggle?.();
+  };
+
   return (
     <li
       data-testid='batch-row'
       data-batch-id={batch.id}
       data-state={state}
-      className='flex flex-col gap-3'
+      onClick={handleRowClick}
+      className={cn('flex flex-col gap-3', !expanded && 'cursor-pointer')}
     >
       <div className='flex min-w-0 flex-wrap items-center gap-2'>
         <span
@@ -279,7 +273,18 @@ export default function BatchRow({
       </p>
       <QuestionnaireCount batch={batch} />
       {!expanded && state === 'closed' && latest ? (
-        <PreviewLine post={latest} preview={preview} locale={locale} />
+        <p
+          data-testid='batch-preview'
+          className='text-charcoal-700 line-clamp-1 text-sm'
+        >
+          {preview ?? latest.text}{' '}
+          <span className={META_CLASS}>
+            ·{' '}
+            {t('manage.last_update', {
+              time: formatRelativeTime(latest.time, locale)
+            })}
+          </span>
+        </p>
       ) : null}
       {expanded ? (
         <>

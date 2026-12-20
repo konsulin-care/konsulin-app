@@ -214,6 +214,54 @@ describe('BatchRow', () => {
     expect(onToggle).toHaveBeenCalledTimes(1);
   });
 
+  it('toggles the batch from any non-interactive area of a collapsed row', () => {
+    const onToggle = vi.fn();
+    renderRow({
+      batch: CLOSED_BATCH,
+      study: makeStudy(CLOSED_BATCH),
+      index: 0,
+      expanded: false,
+      onToggle,
+      posts: [post('Latest update body', '2026-02-08T12:00:00Z')]
+    });
+
+    fireEvent.click(screen.getByTestId('batch-number'));
+    expect(onToggle).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByTestId('batch-preview'));
+    expect(onToggle).toHaveBeenCalledTimes(2);
+  });
+
+  it('opens the questionnaire list without toggling the batch when the chip is clicked on a collapsed row', () => {
+    const onToggle = vi.fn();
+    renderRow({ expanded: false, onToggle });
+
+    fireEvent.click(screen.getByTestId('batch-questionnaire-count'));
+
+    expect(screen.getByTestId('batch-questionnaire-count')).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
+    expect(screen.getByTestId('batch-questionnaire-list')).toBeInTheDocument();
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+
+  it('leaves the expanded thread and composer body inert while the disclosure control toggles', () => {
+    const onToggle = vi.fn();
+    renderRow({
+      expanded: true,
+      onToggle,
+      posts: [post('One update', '2026-02-08T12:00:00Z')]
+    });
+
+    fireEvent.click(screen.getByTestId('finding-post-body'));
+    fireEvent.click(screen.getByTestId('composer-stub'));
+    expect(onToggle).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId('batch-disclosure'));
+    expect(onToggle).toHaveBeenCalledTimes(1);
+  });
+
   it('renders a clamped latest-update preview line for a collapsed closed batch with findings', () => {
     renderRow({
       batch: CLOSED_BATCH,
