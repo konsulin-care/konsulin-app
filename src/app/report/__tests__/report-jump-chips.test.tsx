@@ -27,6 +27,11 @@ describe('ReportJumpChips', () => {
     expect(links[0]).toHaveTextContent('PHQ-9');
     expect(links[1]).toHaveAttribute('href', '#result-who-5');
     expect(links[1]).toHaveTextContent('WHO-5');
+    for (const link of links) {
+      expect(link.className).toContain('w-fit');
+      expect(link.className).toContain('rounded-full');
+      expect(link.className).toContain('font-semibold');
+    }
   });
 
   it('renders nothing for a single item', () => {

@@ -3,8 +3,10 @@
 import LocationCombobox, {
   type ComboboxOption
 } from '@/components/shared/location-combobox';
+import { badgeVariants } from '@/components/ui/badge';
 import { NUCC_TAXONOMY } from '@/data/nucc-taxonomy';
 import { useTranslations } from '@/i18n';
+import { cn } from '@/lib/utils';
 import { useUpdatePractitionerInfo } from '@/services/clinicians';
 import { FhirSystems } from '@/utils/fhir/extensions';
 import {
@@ -143,7 +145,10 @@ export default function SpecialtySection({
           return (
             <span
               key={code}
-              className='border-input bg-muted/50 text-foreground flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm'
+              className={cn(
+                badgeVariants({ variant: 'outline' }),
+                'gap-1.5 text-sm'
+              )}
             >
               <span className='max-w-[16rem] truncate'>{label}</span>
               <span className='text-muted-foreground text-xs'>{code}</span>
@@ -165,7 +170,10 @@ export default function SpecialtySection({
         {externalConcepts.map(concept => (
           <span
             key={`external-${externalLabel(concept)}`}
-            className='border-input bg-background text-muted-foreground flex items-center gap-1.5 rounded-full border border-dashed px-3 py-1 text-sm'
+            className={cn(
+              badgeVariants({ variant: 'outline' }),
+              'text-muted-foreground gap-1.5 border-dashed text-sm'
+            )}
           >
             {externalLabel(concept)}
           </span>

@@ -1,6 +1,8 @@
 'use client';
 
+import { badgeVariants } from '@/components/ui/badge';
 import { useTranslations } from '@/i18n';
+import { cn } from '@/lib/utils';
 
 /** A single questionnaire link target. */
 export interface ReportJumpChipItem {
@@ -34,7 +36,7 @@ export function ReportJumpChips({ items }: Readonly<ReportJumpChipsProps>) {
         <a
           key={item.questionnaireId}
           href={`#result-${item.questionnaireId}`}
-          className='border-border min-h-8 rounded-full border px-3 py-1 text-xs'
+          className={cn(badgeVariants({ variant: 'outline' }), 'min-h-8')}
         >
           {item.title}
         </a>

@@ -85,7 +85,12 @@ describe('SpecialtySection', () => {
 
     // The trigger text and the chip both carry the label
     expect(screen.getAllByText('Psychologist').length).toBeGreaterThan(0);
-    expect(screen.getByLabelText('Remove Psychologist')).toBeInTheDocument();
+    const remove = screen.getByLabelText('Remove Psychologist');
+    expect(remove).toBeInTheDocument();
+    const chip = remove.closest('span');
+    expect(chip?.className).toContain('w-fit');
+    expect(chip?.className).toContain('rounded-full');
+    expect(chip?.className).toContain('font-semibold');
   });
 
   it('renders external non-NUCC specialties as read-only chips', () => {
@@ -95,6 +100,10 @@ describe('SpecialtySection', () => {
     expect(
       screen.queryByLabelText('Remove General medical practice')
     ).not.toBeInTheDocument();
+    const chip = screen.getByText('General medical practice').closest('span');
+    expect(chip?.className).toContain('w-fit');
+    expect(chip?.className).toContain('rounded-full');
+    expect(chip?.className).toContain('font-semibold');
   });
 
   it('adds a selected code as a chip and reports dirty', async () => {
