@@ -58,6 +58,11 @@ const STUDY: ResearchStudy = {
   description: 'A longitudinal survey.'
 };
 
+const STUDY_WITH_NOTE: ResearchStudy = {
+  ...STUDY,
+  note: [{ text: '5 min' }]
+};
+
 const QUESTIONNAIRE: Questionnaire = {
   resourceType: 'Questionnaire',
   id: 'phq2',
@@ -195,5 +200,21 @@ describe('AssessmentDrawerContent research navigation', () => {
     renderDrawer({ researchUrl: '', researchComplete: false });
 
     expect(screen.getByRole('button', { name: /mulai/i })).toBeDisabled();
+  });
+
+  it('renders the estimated-time badge as an accent pill with w-fit and turquoise ring', () => {
+    renderDrawer({ selectedAssessment: STUDY_WITH_NOTE });
+
+    const badge = screen.getByText('estimated_time').parentElement;
+
+    expect(badge).toHaveClass(
+      'bg-accent',
+      'text-accent-foreground',
+      'w-fit',
+      'ring-1',
+      'ring-turquoise-deep',
+      'rounded-full'
+    );
+    expect(badge).not.toHaveClass('rounded-[8px]', 'px-[10px]', 'py-[4px]');
   });
 });

@@ -130,8 +130,9 @@ export default function AssessmentDrawerContent({
 
   const renderBadge = showBadge && (
     <Badge
+      variant='accent'
       style={{ justifySelf: 'center' }}
-      className='bg-accent text-accent-foreground ring-turquoise-deep flex w-fit rounded-[8px] px-[10px] py-[4px] ring-1'
+      className='ring-turquoise-deep flex w-fit ring-1'
     >
       <div className='text-accent-foreground text-xs'>
         {t('estimated_time', {
