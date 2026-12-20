@@ -22,13 +22,13 @@ function AssessmentBadges() {
   const t = useTranslations('assessment');
   return (
     <div className='flex min-w-[192px] justify-end gap-2'>
-      <Badge className='bg-primary text-primary-foreground flex items-center rounded-[8px] px-[10px] py-[4px]'>
+      <Badge>
         <AwardIcon size={16} color='white' fill='white' />
         <div className='text-primary-foreground text-xs'>
           {t('best_impact')}
         </div>
       </Badge>
-      <Badge className='bg-primary text-primary-foreground rounded-[8px] px-[10px] py-[4px]'>
+      <Badge>
         <BookmarkIcon size={16} color='white' fill='white' />
       </Badge>
     </div>
