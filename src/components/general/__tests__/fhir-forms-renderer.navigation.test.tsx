@@ -8,7 +8,7 @@ import {
   waitFor,
   within
 } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockSearchParams } = vi.hoisted(() => ({
   mockSearchParams: new URLSearchParams()
@@ -619,5 +619,136 @@ describe('FhirFormsRenderer - navigation (router.replace vs push)', () => {
     const payload = mockSubmitQuestionnaire.mock.calls[0][0];
     expect(payload.subject).toEqual({ reference: 'Patient/pat-1' });
     expect(payload.author).toEqual({ reference: 'Patient/pat-1' });
+  });
+});
+
+describe('FhirFormsRenderer - auto-submit self assessment', () => {
+  const mockPush = vi.fn();
+  const mockReplace = vi.fn();
+  let mockSubmitQuestionnaire: any;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockSearchParams.delete('study');
+    mockSearchParams.delete('done');
+    mockResearchProgress.mockReturnValue({ data: undefined });
+    vi.mocked(useRouter).mockReturnValue({
+      push: mockPush,
+      replace: mockReplace,
+      back: vi.fn()
+    } as any);
+
+    mockSubmitQuestionnaire = vi.fn().mockResolvedValue({ id: 'resp-789' });
+    vi.mocked(useSubmitQuestionnaire).mockReturnValue({
+      mutateAsync: mockSubmitQuestionnaire,
+      isLoading: false
+    } as any);
+    vi.mocked(useRequiredValidation).mockReturnValue({
+      requiredItemEmpty: 0,
+      checkRequiredIsEmpty: vi.fn(),
+      invalidItems: {}
+    });
+    vi.mocked(getResponse).mockReturnValue({
+      resourceType: 'QuestionnaireResponse',
+      questionnaire: 'Questionnaire/q-123',
+      status: 'completed',
+      item: [{ linkId: 'q1', text: 'Answer 1' }]
+    } as any);
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const completeForm = async () => {
+    fireEvent.change(screen.getByTestId('mock-form-input'), {
+      target: { value: 'a' }
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(600);
+    });
+  };
+
+  const clickCta = (label: string) => {
+    const button = screen
+      .getAllByTestId('mock-button')
+      .find(btn => btn.textContent?.toLowerCase() === label.toLowerCase());
+    if (!button) throw new Error(`${label} CTA not found`);
+    fireEvent.click(button);
+  };
+
+  it('auto-submits a guest self assessment to /result', async () => {
+    render(
+      <FhirFormsRenderer
+        questionnaire={mockQuestionnaire}
+        isAuthenticated={false}
+      />
+    );
+
+    await completeForm();
+
+    expect(mockSubmitQuestionnaire).toHaveBeenCalledTimes(1);
+    expect(mockReplace).toHaveBeenCalledWith('/result?id=resp-789');
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('auto-submits a patient self assessment to the record view', async () => {
+    render(
+      <FhirFormsRenderer
+        questionnaire={mockQuestionnaire}
+        isAuthenticated
+        patientId='pat-1'
+        role='Patient'
+      />
+    );
+
+    await completeForm();
+
+    expect(mockSubmitQuestionnaire).toHaveBeenCalledTimes(1);
+    expect(mockReplace).toHaveBeenCalledWith(
+      '/record?id=pat-1&view=QuestionnaireResponse/resp-789'
+    );
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('does not auto-submit for a practitioner; the drawer CTA submits', async () => {
+    render(
+      <FhirFormsRenderer
+        questionnaire={mockQuestionnaire}
+        isAuthenticated
+        patientId='pat-1'
+        role='Practitioner'
+        practitionerId='prac-1'
+      />
+    );
+
+    await completeForm();
+    expect(mockSubmitQuestionnaire).not.toHaveBeenCalled();
+
+    clickCta('See Results');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(mockSubmitQuestionnaire).toHaveBeenCalled();
+  });
+
+  it('does not auto-submit in a research flow; the drawer CTA submits', async () => {
+    mockSearchParams.set('study', 'study-a');
+    render(
+      <FhirFormsRenderer
+        questionnaire={mockQuestionnaire}
+        isAuthenticated={false}
+      />
+    );
+
+    await completeForm();
+    expect(mockSubmitQuestionnaire).not.toHaveBeenCalled();
+
+    clickCta('See Results');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(mockSubmitQuestionnaire).toHaveBeenCalled();
   });
 });

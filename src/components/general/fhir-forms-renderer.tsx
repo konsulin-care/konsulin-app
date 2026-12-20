@@ -431,10 +431,21 @@ function FhirFormsRenderer(props: FhirFormsRendererProps) {
     !isBuilding &&
     !(isAuthenticated && !patientId);
 
+  const isSelfAutoSubmit =
+    !isResearchFlow && (role === Roles.Patient || !isAuthenticated);
+
   useAutoAdvance({
     ready: canAutoAdvance,
     resetKey: questionnaire.id,
-    onAdvance: () => setIsOpen(true)
+    onAdvance: () => {
+      if (isSelfAutoSubmit) {
+        if (!isSubmitting) {
+          handleSubmitQuestionnaire('result').catch(console.error);
+        }
+        return;
+      }
+      setIsOpen(true);
+    }
   });
 
   const drawerTitleText = (
