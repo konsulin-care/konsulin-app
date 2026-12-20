@@ -71,12 +71,8 @@ function countKey(count: number, base: string): string {
 
 /** Builds up to two initials from an author display name. */
 function initialsOf(name: string | undefined): string {
-  return (name ?? '')
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map(part => part.charAt(0).toUpperCase())
-    .join('');
+  const parts = (name ?? '').split(/\s+/).filter(Boolean).slice(0, 2);
+  return parts.map(part => part.charAt(0).toUpperCase()).join('');
 }
 
 /** Questionnaire count chip that reveals every title when opened. */
@@ -185,10 +181,10 @@ function PreviewLine({
 }
 
 /**
- * One manage-page batch row of the thread feed: a compact header line with the
- * disclosure control, the meta line, the questionnaire count control, then
- * either the expanded thread with its composer or a latest-update preview for
- * a collapsed closed batch.
+ * One manage-page batch row of the thread feed: a compact header line, the meta
+ * line, the questionnaire count control, then either the expanded thread with
+ * its composer or a latest-update preview for a collapsed closed batch, with
+ * the disclosure control centered under the content.
  *
  * @param props - Study, batch, posts, counts, photos, composer and accordion state.
  * @returns The batch row element.
@@ -233,15 +229,7 @@ export default function BatchRow({
       data-state={state}
       className='flex flex-col gap-3'
     >
-      <button
-        type='button'
-        data-testid='batch-disclosure'
-        aria-expanded={expanded}
-        aria-controls={`batch-thread-${batch.id}`}
-        aria-label={t('manage.toggle_batch', { index: index + 1 })}
-        onClick={onToggle}
-        className='flex w-full min-w-0 flex-wrap items-center gap-2 text-left'
-      >
+      <div className='flex min-w-0 flex-wrap items-center gap-2'>
         <span
           data-testid='batch-number'
           className='text-foreground text-sm font-medium'
@@ -258,15 +246,7 @@ export default function BatchRow({
         >
           {t(STATE_KEY[state])}
         </span>
-        <ChevronDown
-          data-testid='batch-disclosure-chevron'
-          aria-hidden='true'
-          className={cn(
-            'text-muted-foreground ml-auto size-4 shrink-0 transition-transform',
-            expanded && 'rotate-180'
-          )}
-        />
-      </button>
+      </div>
       <p data-testid='batch-meta' className={META_CLASS}>
         {state === 'upcoming' ? (
           t('researcher_status.upcoming', {
@@ -335,6 +315,24 @@ export default function BatchRow({
           />
         </>
       ) : null}
+      <button
+        type='button'
+        data-testid='batch-disclosure'
+        aria-expanded={expanded}
+        aria-controls={`batch-thread-${batch.id}`}
+        aria-label={t('manage.toggle_batch', { index: index + 1 })}
+        onClick={onToggle}
+        className='text-muted-foreground flex w-full items-center justify-center'
+      >
+        <ChevronDown
+          data-testid='batch-disclosure-chevron'
+          aria-hidden='true'
+          className={cn(
+            'size-4 shrink-0 transition-transform',
+            expanded && 'rotate-180'
+          )}
+        />
+      </button>
     </li>
   );
 }

@@ -157,25 +157,48 @@ describe('BatchRow', () => {
     );
   });
 
-  it('keeps the batch identity in one header line behind the disclosure control', () => {
+  it('renders the batch identity as plain row content outside the disclosure control', () => {
     renderRow();
 
     const disclosure = screen.getByTestId('batch-disclosure');
     expect(disclosure).toHaveAttribute('aria-expanded', 'true');
-    expect(disclosure).toContainElement(screen.getByTestId('batch-number'));
-    expect(disclosure).toContainElement(screen.getByTestId('batch-period'));
-    expect(disclosure).toContainElement(
+    expect(disclosure).not.toContainElement(screen.getByTestId('batch-number'));
+    expect(disclosure).not.toContainElement(screen.getByTestId('batch-period'));
+    expect(disclosure).not.toContainElement(
       screen.getByTestId('batch-state-badge')
     );
   });
 
-  it('spans the disclosure button across the row with the chevron inside', () => {
-    renderRow();
+  it('renders the disclosure control after the row content with the chevron centered inside it', () => {
+    renderRow({
+      batch: CLOSED_BATCH,
+      study: makeStudy(CLOSED_BATCH),
+      index: 0,
+      expanded: false,
+      posts: [post('Latest update body', '2026-02-08T12:00:00Z')]
+    });
 
     const disclosure = screen.getByTestId('batch-disclosure');
-    expect(disclosure.className).toContain('w-full');
+    const preview = screen.getByTestId('batch-preview');
+    const position = preview.compareDocumentPosition(disclosure);
+    expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(disclosure).toContainElement(
       screen.getByTestId('batch-disclosure-chevron')
+    );
+    expect(disclosure.className).toContain('justify-center');
+  });
+
+  it('rotates the chevron while expanded and points aria-controls at the thread id', () => {
+    renderRow({ posts: [post('One update', '2026-02-08T12:00:00Z')] });
+
+    const disclosure = screen.getByTestId('batch-disclosure');
+    expect(disclosure).toHaveAttribute('aria-controls', 'batch-thread-batch-2');
+    expect(screen.getByTestId('batch-thread')).toHaveAttribute(
+      'id',
+      'batch-thread-batch-2'
+    );
+    expect(screen.getByTestId('batch-disclosure-chevron')).toHaveClass(
+      'rotate-180'
     );
   });
 
