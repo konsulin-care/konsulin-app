@@ -1,6 +1,8 @@
 'use client';
 
+import { badgeVariants } from '@/components/ui/badge';
 import { useTranslations } from '@/i18n';
+import { cn } from '@/lib/utils';
 import type { ChiefComplaint } from '@/types/recommendation-interview';
 import {
   getQuickComplaints,
@@ -100,7 +102,10 @@ export function ComplaintSearch({ onSelect }: Readonly<ComplaintSearchProps>) {
                 onClick={() => {
                   onSelect(complaint);
                 }}
-                className='border-border bg-card text-charcoal-700 hover:border-turquoise-deep hover:text-turquoise-deep rounded-full border px-3 py-1.5 text-[12px]'
+                className={cn(
+                  badgeVariants({ variant: 'outline' }),
+                  'bg-card text-charcoal-700 hover:border-turquoise-deep hover:text-turquoise-deep'
+                )}
               >
                 {resolveLabel(complaint, t)}
               </button>

@@ -51,6 +51,15 @@ describe('ComplaintSearch', () => {
     }
   });
 
+  it('renders the quick chips with the shared badge pill classes', () => {
+    render(<ComplaintSearch onSelect={vi.fn()} />);
+    const chip = screen.getByRole('button', {
+      name: getQuickComplaints()[0].label
+    });
+    expect(chip.className).toContain('w-fit');
+    expect(chip.className).toContain('text-xs');
+  });
+
   it('emits the complaint when a quick chip is tapped', () => {
     const onSelect = vi.fn();
     render(<ComplaintSearch onSelect={onSelect} />);
