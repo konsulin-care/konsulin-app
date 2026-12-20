@@ -6,6 +6,8 @@ import { useCountdown } from '@/hooks/useCountdown';
 import { useTranslations } from '@/i18n';
 import type { ResearchBatch } from '@/utils/fhir/research';
 
+import { guestSaveBenefits } from './save-benefits';
+
 /** Props for the guest save card. */
 export interface ReportSaveCardProps {
   /** Study id used to build the post-claim report path. */
@@ -35,16 +37,9 @@ export function ReportSaveCard({
   const t = useTranslations('common');
   const handleClaim = useClaimReport({ path: `/report?id=${studyId}` });
   const countdown = useCountdown(deadline);
-  const hasNextBatch = nextBatch !== null;
   const expired = deadline !== null && countdown.expired;
 
-  const benefits = hasNextBatch
-    ? [
-        t('report.save_benefit_findings'),
-        t('report.save_benefit_compare'),
-        t('report.save_benefit_reminder')
-      ]
-    : [t('report.save_benefit_findings')];
+  const benefits = guestSaveBenefits(t, nextBatch);
 
   return (
     <section
