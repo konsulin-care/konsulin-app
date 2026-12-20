@@ -11,4 +11,12 @@ describe('Badge', () => {
     expect(badge.className).toContain('text-accent-foreground');
     expect(badge.className).not.toContain('bg-secondary');
   });
+
+  it('sizes to its content without wrapping', () => {
+    render(<Badge>Pill</Badge>);
+
+    const badge = screen.getByText('Pill');
+    expect(badge.className).toContain('w-fit');
+    expect(badge.className).toContain('whitespace-nowrap');
+  });
 });
