@@ -8,10 +8,11 @@ vi.mock('@/services/api', () => ({
 }));
 
 vi.mock('@/services/api-request', () => ({
-  apiRequest: vi.fn()
+  apiRequest: vi.fn(),
+  apiRequestWithStatus: vi.fn()
 }));
 
-import { apiRequest } from '@/services/api-request';
+import { apiRequest, apiRequestWithStatus } from '@/services/api-request';
 import {
   checkEmailExists,
   createProfile,
@@ -148,13 +149,20 @@ describe('profile service — Practitioner resource support', () => {
   });
 
   it('returns the modify-profile result when the request resolves', async () => {
-    vi.mocked(apiRequest).mockResolvedValue([
-      {
-        chatwoot_id: 12,
-        email: 'jane@konsulin.care',
-        phone_number: '+628123'
+    vi.mocked(apiRequestWithStatus).mockResolvedValue({
+      status: 200,
+      data: {
+        success: true,
+        message: 'ok',
+        data: [
+          {
+            chatwoot_id: 12,
+            email: 'jane@konsulin.care',
+            phone_number: '+628123'
+          }
+        ]
       }
-    ]);
+    });
 
     const result = await modifyProfile({
       name: 'Jane Doe',
@@ -162,9 +170,9 @@ describe('profile service — Practitioner resource support', () => {
       phoneNumber: '628123'
     });
 
-    expect(apiRequest).toHaveBeenCalledWith(
+    expect(apiRequestWithStatus).toHaveBeenCalledWith(
       'POST',
-      '/api/v1/hook/synchronous/modify-profile',
+      '/api/v1/hook/automation/modify-profile',
       {
         body: {
           name: 'Jane Doe',
@@ -180,9 +188,33 @@ describe('profile service — Practitioner resource support', () => {
     });
   });
 
+  it('prefers camelCase phoneNumber over phone_number in modify-profile', async () => {
+    vi.mocked(apiRequestWithStatus).mockResolvedValue({
+      status: 200,
+      data: {
+        success: true,
+        message: 'ok',
+        data: [
+          {
+            chatwoot_id: 12,
+            phone_number: '+620000',
+            phoneNumber: '+628123'
+          }
+        ]
+      }
+    });
+
+    const result = await modifyProfile({
+      name: 'Jane Doe',
+      phoneNumber: '628123'
+    });
+
+    expect(result.phoneNumber).toBe('+628123');
+  });
+
   it('propagates modify-profile rejection', async () => {
     const error = new Error('request failed');
-    vi.mocked(apiRequest).mockRejectedValue(error);
+    vi.mocked(apiRequestWithStatus).mockRejectedValue(error);
 
     await expect(
       modifyProfile({ name: 'Jane Doe', email: 'jane@konsulin.care' })
@@ -190,15 +222,20 @@ describe('profile service — Practitioner resource support', () => {
   });
 
   it('returns the uploaded avatar url when the request resolves', async () => {
-    vi.mocked(apiRequest).mockResolvedValue([
-      { avatar_url: 'https://chatwoot.example/avatar.png' }
-    ]);
+    vi.mocked(apiRequestWithStatus).mockResolvedValue({
+      status: 200,
+      data: {
+        success: true,
+        message: 'ok',
+        data: [{ avatar_url: 'https://chatwoot.example/avatar.png' }]
+      }
+    });
 
     const result = await uploadAvatar('12', new Blob(['x']));
 
-    expect(apiRequest).toHaveBeenCalledWith(
+    expect(apiRequestWithStatus).toHaveBeenCalledWith(
       'POST',
-      '/api/v1/hook/synchronous/update-avatar',
+      '/api/v1/hook/automation/update-avatar',
       {
         body: expect.any(FormData),
         headers: { 'Content-Type': 'multipart/form-data' }
@@ -209,7 +246,7 @@ describe('profile service — Practitioner resource support', () => {
 
   it('propagates uploadAvatar rejection', async () => {
     const error = new Error('upload failed');
-    vi.mocked(apiRequest).mockRejectedValue(error);
+    vi.mocked(apiRequestWithStatus).mockRejectedValue(error);
 
     await expect(uploadAvatar('12', new Blob(['x']))).rejects.toBe(error);
   });

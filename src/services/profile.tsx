@@ -2,6 +2,7 @@ import { validateEmail } from '@/utils/validation';
 import { useMutation } from '@tanstack/react-query';
 import { Bundle, Patient, Practitioner } from 'fhir/r4';
 import { apiRequest } from './api-request';
+import { invokeHook } from './hook';
 
 type IProfileRequest = {
   payload: Patient | Practitioner;
@@ -20,6 +21,7 @@ type ModifyProfileResponseItem = {
   chatwoot_id?: number | string;
   email?: string;
   phone_number?: string;
+  phoneNumber?: string;
 };
 
 /** Create a new FHIR profile for the given user and role type. */
@@ -197,9 +199,9 @@ export const modifyProfile = async ({
   if (trimmedEmail) body.email = trimmedEmail;
   if (phoneForRequest) body.phoneNumber = phoneForRequest;
 
-  const data = await apiRequest<ModifyProfileResponseItem[]>(
-    'POST',
-    '/api/v1/hook/synchronous/modify-profile',
+  const data = await invokeHook<ModifyProfileResponseItem[]>(
+    'automation',
+    'modify-profile',
     { body }
   );
   const first: ModifyProfileResponseItem | null =
@@ -210,11 +212,11 @@ export const modifyProfile = async ({
     throw new Error('Invalid modify-profile response');
   }
 
+  const phone = first?.phoneNumber ?? first?.phone_number;
   return {
     chatwootId: String(chatwootId),
     ...(first?.email != null && first.email !== '' && { email: first.email }),
-    ...(first?.phone_number != null &&
-      first.phone_number !== '' && { phoneNumber: first.phone_number })
+    ...(phone != null && phone !== '' && { phoneNumber: phone })
   };
 };
 
@@ -229,9 +231,9 @@ export const uploadAvatar = async (
   formData.append('chatwoot_id', chatwootId);
   formData.append('avatar', file);
 
-  const data = await apiRequest<Array<{ avatar_url?: string }>>(
-    'POST',
-    '/api/v1/hook/synchronous/update-avatar',
+  const data = await invokeHook<Array<{ avatar_url?: string }>>(
+    'automation',
+    'update-avatar',
     {
       body: formData,
       headers: {
