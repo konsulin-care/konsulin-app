@@ -6,7 +6,11 @@ vi.mock('@/services/api-request', () => ({
 }));
 
 import { apiRequest, apiRequestWithStatus } from '@/services/api-request';
-import { HOOK_POLL_INTERVAL_MS, invokeHook } from '@/services/hook';
+import {
+  HOOK_POLL_INTERVAL_MS,
+  HOOK_POLL_TIMEOUT_MS,
+  invokeHook
+} from '@/services/hook';
 
 describe('invokeHook', () => {
   beforeEach(() => {
@@ -93,5 +97,43 @@ describe('invokeHook', () => {
     );
 
     expect(result).toEqual([{ chatwoot_id: 12, phoneNumber: '+628123' }]);
+  });
+
+  it('rejects when a polled request status is failed', async () => {
+    vi.mocked(apiRequestWithStatus).mockResolvedValue({
+      status: 202,
+      data: { success: true, message: 'queued', data: { requestId: 'req-3' } }
+    });
+    vi.mocked(apiRequest).mockResolvedValue({
+      success: true,
+      data: { status: 'failed', result: 'provider boom' }
+    });
+
+    await expect(invokeHook('automation', 'modify-profile')).rejects.toThrow(
+      'Hook request req-3 failed'
+    );
+  });
+
+  it('rejects after the polling timeout while status stays active', async () => {
+    vi.useFakeTimers();
+    vi.mocked(apiRequestWithStatus).mockResolvedValue({
+      status: 202,
+      data: { success: true, message: 'queued', data: { requestId: 'req-4' } }
+    });
+    vi.mocked(apiRequest).mockResolvedValue({
+      success: true,
+      data: { status: 'active', result: '' }
+    });
+
+    const outcome = invokeHook('automation', 'modify-profile').then(
+      () => 'resolved',
+      (error: Error) => error.message
+    );
+    await vi.advanceTimersByTimeAsync(
+      HOOK_POLL_TIMEOUT_MS + HOOK_POLL_INTERVAL_MS
+    );
+    const settled = await Promise.race([outcome, Promise.resolve('pending')]);
+
+    expect(settled).toContain('timed out');
   });
 });

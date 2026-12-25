@@ -13,6 +13,14 @@ export const HOOK_POLL_INTERVAL_MS = 1000;
 /** Total time budget for polling an async hook request in milliseconds. */
 export const HOOK_POLL_TIMEOUT_MS = 30_000;
 
+/** Terminal poll statuses that mean the hook request failed. */
+const FAILED_HOOK_STATUSES = new Set([
+  'failed',
+  'error',
+  'entered-in-error',
+  'revoked'
+]);
+
 /** Body of an async 202 hook reply carrying the request to poll. */
 interface HookRequestPayload {
   requestId?: string;
@@ -49,17 +57,25 @@ function parseResult(result: unknown): unknown {
 export async function waitForHookResult<TResult>(
   requestId: string
 ): Promise<TResult> {
+  const deadline = Date.now() + HOOK_POLL_TIMEOUT_MS;
   for (;;) {
     const response = await apiRequest<HookEnvelope<HookRequestView>>(
       'GET',
       `/api/v1/hook/requests/${encodeURIComponent(requestId)}`
     );
     const view = response?.data;
-    if (view?.status === 'completed') {
-      return parseResult(view.result) as TResult;
+    const status = view?.status ?? '';
+    if (status === 'completed') {
+      return parseResult(view?.result) as TResult;
     }
-    if (view?.status !== 'active') {
-      throw new Error(`Unexpected hook request status ${view?.status}`);
+    if (FAILED_HOOK_STATUSES.has(status)) {
+      throw new Error(`Hook request ${requestId} failed with status ${status}`);
+    }
+    if (status !== 'active') {
+      throw new Error(`Unexpected hook request status ${status}`);
+    }
+    if (Date.now() >= deadline) {
+      throw new Error(`Hook request ${requestId} timed out`);
     }
     await delay(HOOK_POLL_INTERVAL_MS);
   }
