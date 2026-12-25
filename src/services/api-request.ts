@@ -17,8 +17,15 @@ export interface ApiRequestOptions {
 /** Request config type derived from the client's method signature. */
 type RequestConfig = NonNullable<Parameters<ApiClient['get']>[1]>;
 
-/** Response shape carrying the data resolved by an HTTP call. */
+/** Response shape carrying the status and data resolved by an HTTP call. */
 interface DataResponse<TResponse> {
+  status: number;
+  data: TResponse;
+}
+
+/** Result of a request that exposes both HTTP status and parsed body. */
+export interface ApiResponse<TResponse> {
+  status: number;
   data: TResponse;
 }
 
@@ -90,18 +97,19 @@ function requestWithBody<TResponse>(
 
 /**
  * Performs a data request through the shared Axios instance, resolving the
- * default client only when no explicit `client` is provided.
+ * default client only when no explicit `client` is provided, and exposes the
+ * HTTP status alongside the parsed body.
  *
  * @param method - HTTP verb to use.
  * @param path - Request path.
  * @param options - Request body, config, and optional client instance.
- * @returns A promise resolving to the response body.
+ * @returns A promise resolving to the response status and body.
  */
-export async function apiRequest<TResponse>(
+export async function apiRequestWithStatus<TResponse>(
   method: HttpMethod,
   path: string,
   options: ApiRequestOptions = {}
-): Promise<TResponse> {
+): Promise<ApiResponse<TResponse>> {
   const { body, client, ...rest } = options;
   const api = client ?? (await getAPI());
   const config: RequestConfig = {};
@@ -126,5 +134,23 @@ export async function apiRequest<TResponse>(
           path,
           bodyArgs(body, config, hasConfig)
         );
+  return { status: response.status, data: response.data };
+}
+
+/**
+ * Performs a data request through the shared Axios instance, resolving the
+ * default client only when no explicit `client` is provided.
+ *
+ * @param method - HTTP verb to use.
+ * @param path - Request path.
+ * @param options - Request body, config, and optional client instance.
+ * @returns A promise resolving to the response body.
+ */
+export async function apiRequest<TResponse>(
+  method: HttpMethod,
+  path: string,
+  options: ApiRequestOptions = {}
+): Promise<TResponse> {
+  const response = await apiRequestWithStatus<TResponse>(method, path, options);
   return response.data;
 }

@@ -1,6 +1,10 @@
 import { getAPI, type ApiClient } from '@/services/api';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { apiRequest, type HttpMethod } from '../api-request';
+import {
+  apiRequest,
+  apiRequestWithStatus,
+  type HttpMethod
+} from '../api-request';
 
 vi.mock('@/services/api', () => ({ getAPI: vi.fn() }));
 
@@ -129,6 +133,36 @@ describe('apiRequest', () => {
     client.get.mockRejectedValue(error);
     await expect(
       apiRequest('GET', '/items', { client: client as unknown as ApiClient })
+    ).rejects.toBe(error);
+  });
+
+  it('resolves status and body through apiRequestWithStatus', async () => {
+    const post = vi
+      .fn()
+      .mockResolvedValue({ status: 202, data: { requestId: 'sr-1' } });
+    const customClient = { post } as unknown as ApiClient;
+
+    const result = await apiRequestWithStatus(
+      'POST',
+      '/api/v1/hook/automation/modify-profile',
+      { body: { name: 'Jane' }, client: customClient }
+    );
+
+    expect(result).toEqual({ status: 202, data: { requestId: 'sr-1' } });
+    expect(post).toHaveBeenCalledWith(
+      '/api/v1/hook/automation/modify-profile',
+      { name: 'Jane' }
+    );
+  });
+
+  it('propagates the client rejection through apiRequestWithStatus', async () => {
+    const error = new Error('status boom');
+    client.get.mockRejectedValue(error);
+
+    await expect(
+      apiRequestWithStatus('GET', '/items', {
+        client: client as unknown as ApiClient
+      })
     ).rejects.toBe(error);
   });
 });
