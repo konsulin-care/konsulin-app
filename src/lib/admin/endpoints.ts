@@ -108,7 +108,7 @@ function buildFhirEndpoints(): AdminEndpoint[] {
 const SPECIAL_ENDPOINTS: AdminEndpoint[] = [
   { path: '/fhir/metadata', methods: ['GET'] },
   { path: '/api/v1/tx', methods: ['GET'] },
-  { path: '/hook/synchronous/send-wa-link', methods: ['POST'] },
+  { path: '/api/v1/hook/automation/send-wa-link', methods: ['POST'] },
   { path: '/api/v1/auth/magiclink', methods: ['POST'] }
 ];
 

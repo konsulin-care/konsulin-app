@@ -54,6 +54,15 @@ describe('getEndpointOptionsGrouped', () => {
     expect(grouped.size).toBe(0);
   });
 
+  it('lists the generic automation send-wa-link hook endpoint', () => {
+    const postEndpoints = getEndpointsForMethod('POST');
+    expect(
+      postEndpoints.some(
+        endpoint => endpoint.path === '/api/v1/hook/automation/send-wa-link'
+      )
+    ).toBe(true);
+  });
+
   it('preserves all endpoints that support the method', () => {
     const grouped = getEndpointOptionsGrouped('POST');
     const flatFromGrouped = [...grouped.values()].flat();
